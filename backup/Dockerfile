@@ -1,6 +1,6 @@
 # Sicherung von Datenbank und Dateien (Kap. 18).
 # Gleiche PostgreSQL-Version wie der Dienst db, damit pg_dump/pg_restore passen.
-FROM postgres:17-alpine
+FROM postgres:19-alpine
 LABEL org.opencontainers.image.source=https://github.com/extrempro/intranet \
 	org.opencontainers.image.description="Sicherung für das Intranet" \
 	org.opencontainers.image.licenses=MIT
