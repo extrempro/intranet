@@ -80,6 +80,7 @@ function hubNewsFor(p: Principal) {
 
 /** Hub-Seite besucht: Zähler „n neu“ zurücksetzen (nur mit Abo). */
 export async function markHubSeen(p: Principal, unitId: string) {
+	if (p.ansicht) return; // Ansicht als …: nur lesen (Kap. 14)
 	await db
 		.update(hubSubscriptions)
 		.set({ seenAt: new Date() })

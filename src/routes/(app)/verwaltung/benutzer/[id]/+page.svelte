@@ -97,6 +97,24 @@
 		</form>
 	</section>
 
+	{#if data.ansicht}
+		<section class="karte stapel" aria-labelledby="h-ansicht">
+			<h2 id="h-ansicht">Rechte prüfen</h2>
+			<p class="hinweis">
+				Sieh das Intranet 30 Minuten lang mit den Rechten von {x.name}: dieselben Menüpunkte,
+				Inhalte und Knöpfe, aber nur lesen. Nachrichten, Benachrichtigungen und Konto bleiben
+				gesperrt, interne Inhalte der Abteilungen zeigen nur den Titel. {x.name} wird benachrichtigt.
+			</p>
+			{#if data.ansicht.grund}
+				<p class="hinweis">{data.ansicht.grund}</p>
+			{:else}
+				<form method="POST" action="?/ansicht" use:enhance>
+					<button class="knopf zweit" type="submit">Ansicht als {x.name}</button>
+				</form>
+			{/if}
+		</section>
+	{/if}
+
 	{#if !x.ich}
 		<section class="karte stapel" aria-labelledby="h-konto">
 			<h2 id="h-konto">Konto</h2>

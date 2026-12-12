@@ -16,9 +16,20 @@ Die Verwaltung erreichst du über das Konto-Menü. Mandanten-Admins verwalten ih
 
 Gesperrte Konten werden nach der Löschfrist (Standard 90 Tage) gelöscht; Inhalte der Einheiten bleiben.
 
+## Ansicht als … (Rechte prüfen)
+
+Als System-Admin kannst du das Intranet mit den Rechten einer Person ansehen, zum Beispiel wenn jemand einen Knopf nicht findet. Öffne unter **Benutzer und Rollen** die Person und wähle unter **Rechte prüfen** „Ansicht als …“. Danach bestätigst du deine Anmeldung.
+
+- Oben steht ein Band „Du siehst das Intranet als …“. Du siehst dieselben Menüpunkte, Inhalte und Knöpfe wie die Person, kannst aber nichts ändern.
+- Nachrichten, Benachrichtigungen, Konto und Entwürfe der Person bleiben gesperrt. Interne Inhalte einer Abteilung zeigen nur den Titel.
+- Die Ansicht endet nach 30 Minuten oder mit **Beenden** im Band.
+- Die Person bekommt eine Benachrichtigung, Start und Ende stehen im Protokoll.
+
+Für andere System-Admins, gesperrte Konten und Betreiber-Konten gibt es keine Ansicht.
+
 ## Erneute Anmeldung
 
-Bei besonders wichtigen Änderungen fragt das Intranet noch einmal nach, ob wirklich du es bist: beim Vergeben und Entziehen von Rollen (auch Mandanten-Admins und Rollen aus Entra-Gruppen), beim Sperren und Freigeben von Konten, bei den Einstellungen unter **Anmeldung** und beim **SMTP-Server**. So kann niemand eine offen gelassene Sitzung dafür nutzen.
+Bei besonders wichtigen Änderungen fragt das Intranet noch einmal nach, ob wirklich du es bist: beim Vergeben und Entziehen von Rollen (auch Mandanten-Admins und Rollen aus Entra-Gruppen), beim Sperren und Freigeben von Konten, vor der „Ansicht als …“, bei den Einstellungen unter **Anmeldung** und beim **SMTP-Server**. So kann niemand eine offen gelassene Sitzung dafür nutzen.
 
 - Mit **Microsoft-Konto** meldest du dich in einem kleinen Fenster noch einmal bei Microsoft an.
 - Mit **lokalem Konto** bestätigst du mit dem Code aus deiner Authenticator-App, einem Wiederherstellungscode oder deinem Passkey.

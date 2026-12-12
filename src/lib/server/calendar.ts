@@ -27,8 +27,18 @@ import {
 	eventUnitIds,
 	siehtIntern,
 	teamBedingung,
+	verdeckt,
 	type Principal
 } from './auth/access.ts';
+
+/** Ansicht als … (Kap. 14): interne Termine nur mit Titel und Zeit */
+function abdecken<T extends { place: string | null; description?: string | null }>(
+	p: Principal,
+	teamScope: string | null,
+	r: T
+): T {
+	return verdeckt(p, teamScope) ? { ...r, place: null, description: null } : r;
+}
 import { decryptSecret, encryptSecret, randomToken, sha256Hex } from './crypto.ts';
 import { doc, matches } from './fts.ts';
 import { getRetention } from './retention.ts';
@@ -169,7 +179,7 @@ export async function listEvents(p: Principal, o: ListOptions) {
 	const { subscribedHubIds } = await import('./hubs.ts');
 	const abos = new Set(await subscribedHubIds(p));
 	return rows.map((r) => ({
-		...r,
+		...abdecken(p, r.teamScope, r),
 		/** Art der Einheit fürs Schild, z. B. „Abteilung“ oder „Hub“ */
 		art: unitTypeLabel({ type: r.unitType }),
 		canEdit: writable.has(r.unitId),
@@ -198,7 +208,8 @@ export async function getEvent(p: Principal, id: string) {
 	]);
 	const [ev] = await db.select({ all: events.allTenants }).from(events).where(eq(events.id, id));
 	return {
-		...row,
+		...abdecken(p, row.teamScope, row),
+		verdeckt: verdeckt(p, row.teamScope),
 		allTenants: ev.all,
 		targets,
 		canEdit: writable.some((u) => u.id === row.unitId)
@@ -209,7 +220,7 @@ export async function getEvent(p: Principal, id: string) {
 export async function interneTermine(p: Principal, unitId: string) {
 	if (!GUID.test(unitId)) return [];
 	const today = berlinNow().date;
-	return db
+	const rows = await db
 		.select({
 			id: events.id,
 			title: events.title,
@@ -217,7 +228,8 @@ export async function interneTermine(p: Principal, unitId: string) {
 			allDay: events.allDay,
 			startTime: events.startTime,
 			endTime: events.endTime,
-			place: events.place
+			place: events.place,
+			teamScope: events.teamScope
 		})
 		.from(events)
 		.where(
@@ -231,6 +243,7 @@ export async function interneTermine(p: Principal, unitId: string) {
 		)
 		.orderBy(asc(events.date), asc(events.startTime))
 		.limit(50);
+	return rows.map(({ teamScope, ...r }) => abdecken(p, teamScope, r));
 }
 
 /** Startseite „Heute und morgen“. */
@@ -595,7 +608,7 @@ export async function searchEvents(p: Principal, tsq: string, limit = 20) {
 		events.title,
 		sql`coalesce(${events.place}, '') || ' ' || coalesce(${events.description}, '')`
 	);
-	return db
+	const rows = await db
 		.select({
 			id: events.id,
 			title: events.title,
@@ -604,7 +617,8 @@ export async function searchEvents(p: Principal, tsq: string, limit = 20) {
 			startTime: events.startTime,
 			endTime: events.endTime,
 			place: events.place,
-			unitName: units.name
+			unitName: units.name,
+			teamScope: events.teamScope
 		})
 		.from(events)
 		.innerJoin(units, eq(units.id, events.unitId))
@@ -614,9 +628,14 @@ export async function searchEvents(p: Principal, tsq: string, limit = 20) {
 				forTenants([p.tenantId, ...(await getCalendarTenants(p))]),
 				isNull(units.archivedAt),
 				teamBedingung(p, events),
-				matches(document, tsq)
+				matches(document, tsq),
+				// Ansicht als …: interne Termine nur über den Titel finden
+				p.ansicht
+					? or(isNull(events.teamScope), matches(doc(events.title, sql`''`), tsq))
+					: undefined
 			)
 		)
 		.orderBy(asc(events.date), asc(events.startTime))
 		.limit(limit);
+	return rows.map(({ teamScope, ...r }) => abdecken(p, teamScope, r));
 }

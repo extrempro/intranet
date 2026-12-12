@@ -1,7 +1,14 @@
 import { brandingFor, headLinks, mainBranding } from '#lib/server/tenant-branding.ts';
-import { redirect } from '@sveltejs/kit';
+import { json, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { loadPrincipal } from '#lib/server/auth/access.ts';
+import { isSystemAdmin, loadPrincipal } from '#lib/server/auth/access.ts';
+import {
+	AnsichtFehler,
+	ansichtBeenden,
+	ansichtZiel,
+	erlaubteAktion,
+	persoenlicherBereich
+} from '#lib/server/auth/ansicht.ts';
 import { getPreferences } from '#lib/server/preferences.ts';
 import {
 	deleteSessionCookie,
@@ -102,6 +109,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 				getPreferences(session.person.id)
 			]);
 			event.locals.principal = principal;
+			if (session.ansicht) await ansichtAnwenden(event, session.id, principal, session.ansicht);
 			event.locals.theme = prefs.theme;
 			event.locals.teams = Boolean(teamsToken);
 		} else if (teamsToken) {
@@ -117,6 +125,16 @@ export const handle: Handle = async ({ event, resolve }) => {
 		if (event.request.headers.get('sec-fetch-dest') === 'iframe')
 			redirect(303, `/teams/app?ziel=${encodeURIComponent(ziel)}`);
 		redirect(303, ziel === '/' ? '/anmelden' : `/anmelden?ziel=${encodeURIComponent(ziel)}`);
+	}
+
+	// Ansicht als … (Kap. 14): nur lesen, persönliche Bereiche gesperrt
+	if (event.locals.ansicht) {
+		const { pathname, search } = event.url;
+		const method = event.request.method;
+		if (method !== 'GET' && method !== 'HEAD' && !erlaubteAktion(pathname, search))
+			return mitKoepfen(ansichtSperre(event));
+		if (persoenlicherBereich(pathname))
+			redirect(303, `/ansicht?gesperrt=${encodeURIComponent(pathname)}`);
 	}
 
 	if (
@@ -144,7 +162,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 		response.headers.set(name, value);
 	}
 	// Verweigerte Zugriffe angemeldeter Personen protokollieren (ASVS 5.0 V16.3.2)
-	if (response.status === 403 && event.locals.person && !event.locals.bestaetigungVerlangt) {
+	if (
+		response.status === 403 &&
+		event.locals.person &&
+		!event.locals.bestaetigungVerlangt &&
+		!event.locals.ansicht
+	) {
 		const { zugriffVerweigert } = await import('#lib/server/audit-zugriff.ts');
 		await zugriffVerweigert(event);
 	}
@@ -154,3 +177,74 @@ export const handle: Handle = async ({ event, resolve }) => {
 		response.headers.set('Cache-Control', 'private, no-store');
 	return response;
 };
+
+/**
+ * Ansicht als … (Kap. 14): Für die Dauer gelten Person und Rechte der
+ * angesehenen Person. Abgelaufen, Admin-Recht entzogen oder Person nicht mehr
+ * geeignet: Die Ansicht endet sofort und der Admin sieht wieder sich selbst.
+ */
+async function ansichtAnwenden(
+	event: RequestEvent,
+	sessionId: string,
+	admin: App.Locals['principal'] & object,
+	ansicht: { personId: string; bis: Date }
+) {
+	const abgelaufen = ansicht.bis.getTime() <= Date.now();
+	let ziel: Awaited<ReturnType<typeof ansichtZiel>> | null = null;
+	if (!abgelaufen && isSystemAdmin(admin)) {
+		try {
+			ziel = await ansichtZiel(admin, ansicht.personId);
+		} catch (err) {
+			if (!(err instanceof AnsichtFehler)) throw err;
+		}
+	}
+	if (!ziel) {
+		await ansichtBeenden(
+			sessionId,
+			admin.personId,
+			{ id: ansicht.personId, tenantId: null },
+			abgelaufen ? 'abgelaufen' : 'ungueltig',
+			event.getClientAddress()
+		);
+		return;
+	}
+	const adminPerson = event.locals.person!;
+	event.locals.person = {
+		id: ziel.id,
+		tenantId: ziel.tenantId,
+		email: ziel.email,
+		displayName: ziel.displayName
+	};
+	event.locals.principal = { ...ziel.principal, ansicht: true };
+	event.locals.ansicht = {
+		adminId: adminPerson.id,
+		adminName: adminPerson.displayName,
+		name: ziel.displayName,
+		bis: ansicht.bis
+	};
+}
+
+/** Änderungen in der Ansicht ablehnen, passend zur Art der Anfrage. */
+function ansichtSperre(event: RequestEvent): Response {
+	const fehler = `In der Ansicht als ${event.locals.ansicht!.name} kannst du nichts ändern.`;
+	// Formular-Aktion mit JavaScript: als Fehler des Formulars (devalue-Format)
+	if (event.request.headers.get('x-sveltekit-action') === 'true')
+		return json({
+			type: 'failure',
+			status: 403,
+			data: JSON.stringify([{ fehler: 1, ansicht: 2 }, fehler, true])
+		});
+	// Formular ohne JavaScript: zur Seite der Ansicht mit Hinweis
+	if (
+		event.url.search.startsWith('?/') ||
+		event.request.headers.get('sec-fetch-mode') === 'navigate'
+	)
+		return new Response(null, { status: 303, headers: { location: '/ansicht?gesperrt=aktion' } });
+	return json({ fehler }, { status: 403 });
+}
+
+function mitKoepfen(res: Response): Response {
+	for (const [name, value] of Object.entries(securityHeaders)) res.headers.set(name, value);
+	res.headers.set('Cache-Control', 'private, no-store');
+	return res;
+}

@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
+	import AnsichtBand from '#lib/components/AnsichtBand.svelte';
 	import BestaetigenDialog from '#lib/components/BestaetigenDialog.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Kontomenue from '#lib/components/Kontomenue.svelte';
@@ -104,6 +105,8 @@
 		hilfe.setzeGesehen(data.hilfeGesehen);
 	});
 	let gestartetFuer = '';
+	/** Höhe des Bands „Ansicht als …“ für die Kopfzeile darunter */
+	let bandHoehe = $state(0);
 	$effect(() => {
 		const href = page.url.href;
 		if (page.url.pathname !== '/' || gestartetFuer === href) return;
@@ -262,7 +265,13 @@
 	class:teams={data.inTeams}
 	style={data.akzent}
 	data-menue={menue.zu === null ? 'auto' : menue.zu ? 'zu' : 'auf'}
+	style:--ansicht-h={data.ansicht ? `${bandHoehe}px` : null}
 >
+	{#if data.ansicht}<AnsichtBand
+			name={data.ansicht.name}
+			bis={data.ansicht.bis}
+			bind:hoehe={bandHoehe}
+		/>{/if}
 	<header class="kopf">
 		{#if zurueck}
 			<a
@@ -439,7 +448,8 @@
 	/* ---- Kopfzeile ---- */
 	.kopf {
 		position: sticky;
-		top: 0;
+		/* Unter dem Band „Ansicht als …“ (Kap. 14), sonst ganz oben */
+		top: var(--ansicht-h, 0px);
 		z-index: 30;
 		display: flex;
 		align-items: center;

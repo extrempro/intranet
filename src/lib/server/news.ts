@@ -40,6 +40,7 @@ import {
 	newsUnitIds,
 	siehtIntern,
 	teamBedingung,
+	verdeckt,
 	type Principal
 } from './auth/access.ts';
 import { db, scoped } from './db/index.ts';
@@ -306,10 +307,13 @@ async function decorate(p: Principal, rows: Row[], now: Date) {
 	return rows.map((r) => {
 		const state = newsState(r, now);
 		const tenantNames = targets.filter((t) => t.newsId === r.id).map((t) => t.name);
+		// Ansicht als … (Kap. 14): interne Beiträge nur mit Titel
+		const zu = verdeckt(p, r.teamScope);
 		return {
 			id: r.id,
 			title: r.title,
-			excerpt: excerpt(r.ohneTabellen === null ? r.bodyText : htmlToText(r.ohneTabellen)),
+			verdeckt: zu,
+			excerpt: zu ? '' : excerpt(r.ohneTabellen === null ? r.bodyText : htmlToText(r.ohneTabellen)),
 			publishAt: r.publishAt,
 			expiresAt: r.expiresAt,
 			pinnedUntil: state.pinned ? r.pinnedUntil : null,
@@ -336,16 +340,18 @@ async function decorate(p: Principal, rows: Row[], now: Date) {
 						? tenantNames.join(', ')
 						: (tenantNames[0] ?? ''),
 			canEdit: writable.has(r.unitId),
-			attachmentCount: attachmentCounts.find((a) => a.newsId === r.id)?.n ?? 0,
-			vorschau: vorschauVon(
-				bilder.filter((b) => b.news_id === r.id),
-				r.tableHtml,
-				r.bodyText
-			),
+			attachmentCount: zu ? 0 : (attachmentCounts.find((a) => a.newsId === r.id)?.n ?? 0),
+			vorschau: zu
+				? vorschauVon([], null, '')
+				: vorschauVon(
+						bilder.filter((b) => b.news_id === r.id),
+						r.tableHtml,
+						r.bodyText
+					),
 			reactions: rules.reactions.map((emoji) => ({
 				emoji,
 				n: counts.find((c) => c.newsId === r.id && c.emoji === emoji)?.n ?? 0,
-				mine: mine.some((m) => m.newsId === r.id && m.emoji === emoji)
+				mine: !p.ansicht && mine.some((m) => m.newsId === r.id && m.emoji === emoji)
 			}))
 		};
 	});
@@ -494,6 +500,7 @@ export async function getNews(p: Principal, id: string) {
 	);
 	if (!row) return null;
 	const [item] = await decorate(p, [row], now);
+	if (item.verdeckt) return { ...item, bodyHtml: '', attachments: [] };
 	return { ...item, bodyHtml: row.bodyHtml, attachments: await attachmentsOf(id) };
 }
 
@@ -613,7 +620,8 @@ export async function newsOfFile(p: Principal, fileId: string) {
 		.from(newsAttachments)
 		.where(eq(newsAttachments.fileId, fileId));
 	if (!link) return null;
-	return (await getNews(p, link.newsId)) ? link.newsId : null;
+	const beitrag = await getNews(p, link.newsId);
+	return beitrag && !beitrag.verdeckt ? link.newsId : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -971,7 +979,10 @@ export async function searchNews(p: Principal, tsq: string, limit = 20) {
 				publishAt: news.publishAt,
 				unitName: absender.name,
 				isHub: sql<boolean>`${absender.type} = 'hub'`,
-				snippet: headline(news.bodyText, tsq)
+				// Ansicht als … (Kap. 14): bei internen Beiträgen kein Ausschnitt
+				snippet: p.ansicht
+					? sql<string>`case when ${news.teamScope} is null then ${headline(news.bodyText, tsq)} else '' end`
+					: headline(news.bodyText, tsq)
 			})
 			.from(news)
 			.innerJoin(absender, eq(absender.id, news.unitId))
@@ -981,7 +992,9 @@ export async function searchNews(p: Principal, tsq: string, limit = 20) {
 					lte(news.publishAt, now),
 					isNull(absender.archivedAt),
 					eq(news.channel, 'news'),
-					matches(document, tsq)
+					matches(document, tsq),
+					// Ansicht als …: interne Beiträge nur über den Titel finden
+					p.ansicht ? or(isNull(news.teamScope), matches(doc(news.title, sql`''`), tsq)) : undefined
 				)
 			)
 			.orderBy(desc(rank(document, tsq)), desc(news.publishAt))

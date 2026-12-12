@@ -46,6 +46,7 @@ export async function fortschrittLoeschen(p: Principal): Promise<number> {
 
 /** Gespeicherte Position (null = keine oder Schalter aus) */
 export async function position(p: Principal, videoId: string): Promise<number | null> {
+	if (p.ansicht) return null;
 	const [r] = await scoped(p, (tx) =>
 		tx
 			.select({ s: videoProgress.positionSec })
@@ -85,7 +86,8 @@ export async function merken(p: Principal, videoId: string, sek: number): Promis
 
 /** „Weiter ansehen“: eigene angefangene, veröffentlichte Videos */
 export async function weiterAnsehen(p: Principal, limit = 6) {
-	if (!(await fortschrittAn(p.personId))) return [];
+	// Ansicht als … (Kap. 14): Fortschritt ist persönlich
+	if (p.ansicht || !(await fortschrittAn(p.personId))) return [];
 	return scoped(p, (tx) =>
 		tx
 			.select({

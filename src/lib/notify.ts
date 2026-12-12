@@ -73,6 +73,13 @@ export const TOPICS: TopicDefinition[] = [
 	},
 	{ key: 'nachrichten', label: 'Nachrichten', defaults: { bell: true, push: true, email: true } },
 	{
+		key: 'ansicht',
+		label: 'Ansicht durch System-Admins',
+		hint: 'wenn jemand deine Rechte prüft',
+		defaults: { bell: true, push: false, email: false },
+		fixed: ['bell']
+	},
+	{
 		key: 'moderation',
 		label: 'Schwarzes Brett prüfen',
 		hint: 'nur Moderation',

@@ -39,7 +39,10 @@
 			<dt>Für</dt>
 			<dd>{zielgruppe}</dd>
 		</dl>
-		{#if t.description}<p class="beschreibung">{t.description}</p>{/if}
+		{#if t.verdeckt}<p class="meldung warnung" role="status">
+				Interner Termin: In der Ansicht siehst du nur Titel und Zeit.
+			</p>
+		{:else if t.description}<p class="beschreibung">{t.description}</p>{/if}
 	</section>
 
 	<div class="aktionen">

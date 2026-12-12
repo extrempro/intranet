@@ -386,6 +386,13 @@
       "when": 1795606400000,
       "tag": "0054_intern_abteilung",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797000000000,
+      "tag": "0055_ansicht_als",
+      "breakpoints": true
     }
   ]
 }

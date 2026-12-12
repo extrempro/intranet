@@ -481,7 +481,13 @@ export const sessions = pgTable(
 		/** Gekürzte IP (IPv4 /24, IPv6 /48). */
 		ipPrefix: text('ip_prefix'),
 		/** Letzte erneute Anmeldung vor kritischen Verwaltungsaktionen (gilt 10 Minuten). */
-		confirmedAt: timestamp('confirmed_at', { withTimezone: true })
+		confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+		/** „Ansicht als …“ (Kap. 14): Person, deren Rechte ein System-Admin gerade nur lesend ansieht. */
+		ansichtPersonId: uuid('ansicht_person_id').references((): AnyPgColumn => persons.id, {
+			onDelete: 'set null'
+		}),
+		/** Ende der Ansicht (höchstens 30 Minuten nach dem Start). */
+		ansichtBis: timestamp('ansicht_bis', { withTimezone: true })
 	},
 	(t) => [index('sessions_person').on(t.personId), index('sessions_expires').on(t.expiresAt)]
 );

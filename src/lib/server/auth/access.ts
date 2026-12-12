@@ -46,6 +46,16 @@ export interface Principal {
 	ohnePflege?: string[];
 	/** Abteilungen, in denen die Person Leitung oder Stellvertretung ist (interne Inhalte). */
 	leitung?: string[];
+	/**
+	 * „Ansicht als …“ (Kap. 14): Ein System-Admin sieht mit diesen Rechten nur
+	 * lesend. Persönliches der Person und Inhalte „Nur für unser Team“ bleiben verdeckt.
+	 */
+	ansicht?: boolean;
+}
+
+/** In der Ansicht als … zeigen interne Inhalte (Kap. 8.17) nur Titel. */
+export function verdeckt(p: Principal, teamScope: string | null | undefined): boolean {
+	return Boolean(p.ansicht && teamScope);
 }
 
 /** Die für Rechte nötigen Angaben einer Einheit. */

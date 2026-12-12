@@ -25,6 +25,11 @@
 	Nur für das Team {h.name}: Mitglieder, Leitung und Stellvertretung. Alle anderen sehen diesen
 	Bereich nicht, auch nicht die Redaktion.
 </p>
+{#if data.ansicht}
+	<p class="meldung warnung" role="status">
+		In der Ansicht siehst du nur Titel und Anzahl: Texte, Orte und Dateien bleiben ausgeblendet.
+	</p>
+{/if}
 
 {#if leer}
 	<section class="karte stapel eng">
