@@ -43,13 +43,13 @@ insert into video_topics (video_id, topic_id) values ('00000000-0000-4000-8000-0
 insert into person_preferences (person_id, help_seen, version_hint)
 select id, '["fuehrung","seite:neuigkeiten","seite:kalender","seite:brett","seite:nachrichten","seite:mediathek","rolle:abteilungsverwaltung","rolle:hub_team","rolle:redaktion","rolle:moderation"]'::jsonb, false
 from persons;
--- Ida: eigener System-Admin für „Ansicht als …“ (verändert ihre Sitzung), Anmeldung bereits bestätigt
-update sessions set confirmed_at = now() + interval '1 day'
-where person_id = '00000000-0000-4000-8000-0000000000c6';
 
 insert into sessions (id, person_id, auth_method, expires_at)
 select encode(sha256(convert_to('e2e-' || split_part(email, '@', 1), 'UTF8')), 'hex'), id, 'local', now() + interval '1 day'
 from persons;
+-- Ida: eigener System-Admin für „Ansicht als …“ (verändert ihre Sitzung), Anmeldung bereits bestätigt
+update sessions set confirmed_at = now() + interval '1 day'
+where person_id = '00000000-0000-4000-8000-0000000000c6';
 
 -- Umfragen eingeschaltet (in der Verwaltung voreingestellt aus)
 insert into settings (key, value) values ('regeln.inhalte', '{"surveys": true}')
