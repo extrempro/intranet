@@ -113,7 +113,8 @@ export interface ErgebnisZeile {
 /** Umfrage eines Beitrags für die Anzeige; null ohne Umfrage oder ohne Sicht. */
 export async function umfrageFuerBeitrag(p: Principal, newsId: string) {
 	const beitrag = await getNews(p, newsId);
-	if (!beitrag) return null;
+	// Ansicht als … (Kap. 14): bei internen Beiträgen auch keine Umfrage
+	if (!beitrag || beitrag.verdeckt) return null;
 	const [u] = await db.select().from(surveys).where(eq(surveys.newsId, newsId));
 	if (!u) return null;
 	const einheit = (await einheitVon(newsId))!;
@@ -125,7 +126,8 @@ export async function umfrageFuerBeitrag(p: Principal, newsId: string) {
 		.where(
 			and(eq(surveyParticipations.surveyId, u.id), eq(surveyParticipations.personId, p.personId))
 		);
-	const teilgenommen = Boolean(teil);
+	// Ansicht als …: Teilnahme und Antworten der Person bleiben verborgen
+	const teilgenommen = Boolean(teil) && !p.ansicht;
 	const beendet = u.endsAt.getTime() <= Date.now();
 	const sichtbar = ergebnisSichtbar({
 		team,

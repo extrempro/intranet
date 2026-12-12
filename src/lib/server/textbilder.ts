@@ -129,7 +129,8 @@ export async function textBildErlaubt(p: Principal, fileId: string): Promise<boo
 			return Boolean(await getPost(p, row.newsId));
 		}
 		const { getNews } = await import('./news.ts');
-		return Boolean(await getNews(p, row.newsId));
+		const beitrag = await getNews(p, row.newsId);
+		return Boolean(beitrag && !beitrag.verdeckt);
 	}
 	if (row.faqId) {
 		const faqId = row.faqId;

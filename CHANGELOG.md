@@ -10,6 +10,13 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.43.0 · 12.12.2026 · Ansicht als … für System-Admins
+
+- Neu: Als System-Admin siehst du das Intranet mit den Rechten einer Person, um zu prüfen, wie Rechte greifen. Du findest es in der Verwaltung bei der Person unter „Rechte prüfen“.
+- Oben steht ein Band „Du siehst das Intranet als …“. Ändern kannst du nichts, nach 30 Minuten endet die Ansicht von selbst.
+- Nachrichten, Benachrichtigungen, Konto und Entwürfe der Person bleiben gesperrt. Interne Inhalte einer Abteilung zeigen nur den Titel.
+- Die Person bekommt eine Benachrichtigung, Start und Ende stehen im Protokoll.
+
 ## 0.42.1 · 25.11.2026 · Startseite aufgeräumt
 
 - Die Neuigkeiten unter dem ersten Beitrag auf der Startseite haben wieder Luft zwischen Vorschaubild und Text.

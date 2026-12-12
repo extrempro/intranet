@@ -1,4 +1,6 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
+import { isSystemAdmin } from '#lib/server/auth/access.ts';
+import { AnsichtFehler, ansichtGrund, ansichtStarten } from '#lib/server/auth/ansicht.ts';
 import { bestaetigungFehlt } from '#lib/server/auth/bestaetigung.ts';
 import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import {
@@ -13,7 +15,11 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	try {
-		return { person: await getPerson(requirePrincipal(locals), params.id) };
+		const p = requirePrincipal(locals);
+		const person = await getPerson(p, params.id);
+		// Ansicht als … (Kap. 14): nur System-Admins; Grund, falls es nicht geht
+		const ansicht = isSystemAdmin(p) ? { grund: await ansichtGrund(p, params.id) } : null;
+		return { person, ansicht };
 	} catch (err) {
 		if (err instanceof UserError) error(404, err.message);
 		throw err;
@@ -57,6 +63,23 @@ export const actions: Actions = {
 		return guarded(() =>
 			setPersonHidden(requirePrincipal(locals), params.id, an, getClientAddress())
 		);
+	},
+	ansicht: async ({ locals, params, getClientAddress }) => {
+		const b = bestaetigungFehlt(locals);
+		if (b) return b;
+		const p = requirePrincipal(locals);
+		try {
+			await ansichtStarten(
+				{ ...p, name: locals.person!.displayName },
+				locals.session!.id,
+				params.id,
+				getClientAddress()
+			);
+		} catch (err) {
+			if (err instanceof AnsichtFehler) return fail(400, { fehler: err.message });
+			throw err;
+		}
+		redirect(303, '/');
 	},
 	freigeben: async ({ locals, params, getClientAddress }) =>
 		bestaetigungFehlt(locals) ??

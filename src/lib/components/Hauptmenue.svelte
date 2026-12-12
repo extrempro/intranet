@@ -297,11 +297,11 @@
 	.schmal {
 		display: none;
 		position: sticky;
-		top: var(--menue-oben, 61px);
+		top: calc(var(--menue-oben, 61px) + var(--ansicht-h, 0px));
 		flex-direction: column;
 		box-sizing: border-box;
 		/* Feste Höhe: lange Listen scrollen, die Symbole unten bleiben sichtbar */
-		height: calc(100dvh - var(--menue-oben, 61px));
+		height: calc(100dvh - var(--menue-oben, 61px) - var(--ansicht-h, 0px));
 	}
 	.voll {
 		width: 260px;

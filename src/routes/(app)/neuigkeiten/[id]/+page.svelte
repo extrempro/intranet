@@ -67,9 +67,16 @@
 				Dieser Beitrag war bis {formatWhen(b.urgentUntil)} eine dringende Meldung.
 			</p>
 		{/if}
-		<!-- Inhalt ist serverseitig bereinigt (src/lib/server/html.ts) -->
-		<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-		<div use:animierteBilder class="karte text">{@html b.bodyHtml}</div>
+		{#if b.verdeckt}
+			<p class="meldung warnung" role="status">
+				Interner Beitrag: In der Ansicht siehst du nur den Titel, Text und Anhänge sind
+				ausgeblendet.
+			</p>
+		{:else}
+			<!-- Inhalt ist serverseitig bereinigt (src/lib/server/html.ts) -->
+			<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+			<div use:animierteBilder class="karte text">{@html b.bodyHtml}</div>
+		{/if}
 		{#if b.attachments.length}
 			<section aria-labelledby="h-anhaenge" class="karte">
 				<h2 id="h-anhaenge" class="klein">Anhänge</h2>

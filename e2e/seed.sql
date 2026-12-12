@@ -17,11 +17,13 @@ insert into persons (id, tenant_id, email, display_name, auth_source, position) 
 	('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-000000000001', 'nils@haus-a.test', 'Nils Normal', 'local', 'Bühnentechnik'),
 	('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-000000000001', 'hanna@haus-a.test', 'Hanna Hub', 'local', 'Kostüm'),
 	('00000000-0000-4000-8000-0000000000c4', '00000000-0000-4000-8000-000000000002', 'bea@zweithaus.test', 'Bea Bauer', 'local', 'Tanz'),
-	('00000000-0000-4000-8000-0000000000c5', '00000000-0000-4000-8000-000000000001', 'rita@haus-a.test', 'Rita Redaktion', 'local', 'Kommunikation');
+	('00000000-0000-4000-8000-0000000000c5', '00000000-0000-4000-8000-000000000001', 'rita@haus-a.test', 'Rita Redaktion', 'local', 'Kommunikation'),
+	('00000000-0000-4000-8000-0000000000c6', '00000000-0000-4000-8000-000000000001', 'ida@haus-a.test', 'Ida Ansicht', 'local', 'IT');
 
 insert into role_assignments (person_id, role, scope) values
 	('00000000-0000-4000-8000-0000000000c1', 'system_admin', 'all'),
-	('00000000-0000-4000-8000-0000000000c5', 'redaktion', 'all');
+	('00000000-0000-4000-8000-0000000000c5', 'redaktion', 'all'),
+	('00000000-0000-4000-8000-0000000000c6', 'system_admin', 'all');
 insert into role_assignments (person_id, role, scope, scope_unit_id) values
 	('00000000-0000-4000-8000-0000000000c3', 'hub_team', 'unit', '00000000-0000-4000-8000-0000000000b1');
 
@@ -45,6 +47,9 @@ from persons;
 insert into sessions (id, person_id, auth_method, expires_at)
 select encode(sha256(convert_to('e2e-' || split_part(email, '@', 1), 'UTF8')), 'hex'), id, 'local', now() + interval '1 day'
 from persons;
+-- Ida: eigener System-Admin für „Ansicht als …“ (verändert ihre Sitzung), Anmeldung bereits bestätigt
+update sessions set confirmed_at = now() + interval '1 day'
+where person_id = '00000000-0000-4000-8000-0000000000c6';
 
 -- Umfragen eingeschaltet (in der Verwaltung voreingestellt aus)
 insert into settings (key, value) values ('regeln.inhalte', '{"surveys": true}')

@@ -165,7 +165,8 @@ export async function hubDateiErlaubt(p: Principal, fileId: string): Promise<boo
 				.leftJoin(unitDocumentFolders, eq(unitDocumentFolders.id, unitDocuments.folderId))
 				.where(eq(unitDocuments.fileId, fileId));
 	// Dokumente in internen Ordnern nur für das Team (Kap. 8.17)
-	if (dok?.intern && !siehtIntern(p, dok.id)) return false;
+	// In der Ansicht als … (Kap. 14) nur der Dateiname, kein Download
+	if (dok?.intern && (p.ansicht || !siehtIntern(p, dok.id))) return false;
 	const unitId = bild?.id ?? dok?.id;
 	return unitId ? hubSichtbar(p, unitId) : false;
 }

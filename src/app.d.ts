@@ -17,6 +17,16 @@ declare global {
 			teams: boolean;
 			/** 403 nur wegen fehlender erneuter Anmeldung (kein verweigerter Zugriff fürs Protokoll) */
 			bestaetigungVerlangt?: boolean;
+			/**
+			 * „Ansicht als …“ (Kap. 14): person und principal sind dann die der
+			 * angesehenen Person; hier stehen der System-Admin und das Ende.
+			 */
+			ansicht?: {
+				adminId: string;
+				adminName: string;
+				name: string;
+				bis: Date;
+			} | null;
 		}
 		// interface PageData {}
 		// interface PageState {}

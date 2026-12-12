@@ -19,6 +19,7 @@ import { unreadCount } from '#lib/server/notify.ts';
 import { accentStyle, brandingFor } from '#lib/server/tenant-branding.ts';
 import { MENUE_COOKIE, menueLesen } from '#lib/menue.ts';
 import { navAreas } from '#lib/nav.ts';
+import { ALL_TOUR_KEYS } from '#lib/tours.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
@@ -26,15 +27,17 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
 	void url.pathname;
 	const principal = requirePrincipal(locals);
 	const person = locals.person!;
+	// Ansicht als … (Kap. 14): nichts Persönliches der Person, nichts als gesehen merken
+	const ansicht = locals.ansicht ?? null;
 	const [branding, ungelesen, nachrichten, fotos, hilfeGesehen, neueBeitraege, neuInVersion] =
 		await Promise.all([
 			brandingFor(person.tenantId),
-			unreadCount(person.id),
-			unreadConversations(principal),
+			ansicht ? 0 : unreadCount(person.id),
+			ansicht ? 0 : unreadConversations(principal),
 			photosOf([person.id]),
-			getHelpSeen(person.id),
-			neueNeuigkeiten(principal, url.pathname),
-			neuerungen(person.id, url.pathname)
+			ansicht ? [...ALL_TOUR_KEYS] : getHelpSeen(person.id),
+			ansicht ? 0 : neueNeuigkeiten(principal, url.pathname),
+			ansicht ? null : neuerungen(person.id, url.pathname)
 		]);
 	return {
 		ich: {
@@ -69,7 +72,9 @@ export const load: LayoutServerLoad = async ({ locals, url, cookies }) => {
 			navAreas().map((a) => a.key)
 		),
 		/** Nach einem Update einmal: „Neu in Version …“ */
-		neuInVersion
+		neuInVersion,
+		/** Ansicht als … (Kap. 14): Band oben auf jeder Seite */
+		ansicht: ansicht ? { name: ansicht.name, bis: ansicht.bis } : null
 	};
 };
 

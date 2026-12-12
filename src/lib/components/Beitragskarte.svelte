@@ -14,6 +14,8 @@
 		id: string;
 		title: string;
 		excerpt: string;
+		/** Ansicht als … (Kap. 14): interner Beitrag, nur der Titel */
+		verdeckt?: boolean;
 		publishAt: Date;
 		expiresAt: Date | null;
 		urgentUntil: Date | null;
@@ -132,7 +134,8 @@
 				{/if}
 				<span>{item.sender.label} · {formatDay(item.publishAt)}</span>
 			</div>
-			{#if item.excerpt}<p class="auszug">{item.excerpt}</p>{/if}
+			{#if item.verdeckt}<p class="auszug">Inhalt in der Ansicht ausgeblendet.</p>
+			{:else if item.excerpt}<p class="auszug">{item.excerpt}</p>{/if}
 			{#if !kompakt}
 				<span class="weiter" aria-hidden="true">
 					Weiterlesen <Icon d={PFEIL} size={16} stroke={2.2} />

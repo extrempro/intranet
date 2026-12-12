@@ -213,6 +213,15 @@ Umfang: alles seit Version 0.10.1, besonders Bereiche ohne eigene Nachprüfung (
 - **Dokumente**: Wer die Seite pflegt, aber nicht zum Team gehört, sieht und ändert interne Ordner nicht; Dateien darin liefert `/dateien/<id>` nur an das Team (DB-Test).
 - **Benachrichtigungen**: nur an aktive Personen im Team (DB-Test).
 
+## Nachprüfung Ansicht als … (12.12.2026, Version 0.43.0)
+
+- **Zugriff:** Start nur für System-Admins nach erneuter Anmeldung (V7.5), nicht für sich selbst, andere System-Admins, gesperrte Konten und Betreiber-Konten (DB-Test, e2e). Die Sitzung merkt Person und Ende; jede Anfrage prüft erneut das Recht als System-Admin und die Eignung der Person, sonst endet die Ansicht sofort. Höchstens 30 Minuten. Die Umstellung gilt nur für die eigene Sitzung (DB-Test).
+- **Nur lesen (V8.2):** Der Hook lehnt in der Ansicht jede Anfrage außer GET/HEAD ab, ausgenommen „Beenden“ und Abmelden, auch Formular-Aktionen und Endpunkte direkt gegen den Server (e2e). Lesende Seiten merken nichts als gesehen.
+- **Persönliche Daten (V14):** Nachrichten, Benachrichtigungen, Konto, Entwürfe, Push und Rückmeldung sind gesperrt; Zähler, Mediathek-Fortschritt, eigene Umfrage-Teilnahme und Reaktionen werden nicht geladen (DB-Test, e2e).
+- **Interne Inhalte (Kap. 8.17):** In der Ansicht nur Titel; Text, Anhänge, Bilder, Umfrage, Ort und Beschreibung von Terminen sowie Downloads aus internen Ordnern sind gesperrt; die Suche findet interne Beiträge und Termine nur über den Titel (DB-Test).
+- **Protokoll (V16):** `ansicht.start` und `ansicht.ende` (beendet, abgelaufen, ungültig) im Sicherheitsprotokoll; verweigerte Zugriffe in der Ansicht werden nicht der angesehenen Person zugeschrieben. Die Person wird in der Glocke benachrichtigt (nicht abschaltbar).
+- **Rest-Risiko:** In der Ansicht sieht ein System-Admin alles, was die Person lesen darf (außer den genannten Bereichen). Das ist der Zweck; Grenze sind Protokoll, Benachrichtigung und Dauer.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel                                    | Stand             | Umsetzung, Belege                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |

@@ -52,7 +52,8 @@ RUN mkdir /modelle \
 	&& echo "$LLM_SHA256  /modelle/sprachmodell.gguf" | sha256sum -c -
 
 FROM alpine:3.24
-RUN apk add --no-cache ffmpeg libstdc++ libgomp \
+# apk upgrade: Sicherheitskorrekturen von Alpine, auch wenn das Basis-Image noch älter ist.
+RUN apk upgrade --no-cache && apk add --no-cache ffmpeg libstdc++ libgomp \
 	&& addgroup -g 1000 umwandlung \
 	&& adduser -D -H -u 1000 -G umwandlung umwandlung \
 	&& mkdir -p /arbeit && chown umwandlung:umwandlung /arbeit && chmod 700 /arbeit

@@ -62,6 +62,8 @@ export interface ValidSession {
 	/** Letzte erneute Anmeldung (Bestätigung vor kritischen Aktionen) */
 	confirmedAt: Date | null;
 	person: SessionPerson;
+	/** „Ansicht als …“ (Kap. 14): Person und Ende, sonst null */
+	ansicht: { personId: string; bis: Date } | null;
 }
 
 export async function createSession(
@@ -90,6 +92,8 @@ export async function validateSession(token: string): Promise<ValidSession | nul
 			id: sessions.id,
 			authMethod: sessions.authMethod,
 			confirmedAt: sessions.confirmedAt,
+			ansichtPersonId: sessions.ansichtPersonId,
+			ansichtBis: sessions.ansichtBis,
 			lastActiveAt: sessions.lastActiveAt,
 			expiresAt: sessions.expiresAt,
 			person: {
@@ -124,7 +128,11 @@ export async function validateSession(token: string): Promise<ValidSession | nul
 		id: row.id,
 		authMethod: row.authMethod,
 		confirmedAt: row.confirmedAt,
-		person: { id: personId, tenantId, email, displayName }
+		person: { id: personId, tenantId, email, displayName },
+		ansicht:
+			row.ansichtPersonId && row.ansichtBis
+				? { personId: row.ansichtPersonId, bis: row.ansichtBis }
+				: null
 	};
 }
 

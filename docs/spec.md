@@ -475,6 +475,7 @@ Arbeitsliste (keine Einstellungen). Sichtbar mit der Rolle Redaktion; mit der Ro
 | Pläne (KBB)                   | an                     | aus       | an     | aus   |
 | Schwarzes Brett               | aus                    | aus       | aus    | aus   |
 | Nachrichten                   | an                     | an        | an     | an    |
+| Ansicht durch System-Admins   | an (fest)              | aus       | aus    | aus   |
 | Hubs                          | je Hub in „Meine Hubs“ |           |        |       |
 
 Teams ist für alle Themen wählbar und wie Push voreingestellt; Hubs nur mit Glocke, Push und E-Mail.
@@ -530,6 +531,20 @@ Nur Mandanten-Admins (eigener Mandant) und System-Admins.
 
 Jede Änderung in der Verwaltung wird protokolliert (wer, was, wann; ohne Inhalte von Beiträgen).
 
+### 14.1 Ansicht als … (Rechte prüfen)
+
+System-Admins können das Intranet mit den Rechten einer Person ansehen, um zu prüfen, wie Rechte greifen.
+
+- **Start:** Verwaltung → Benutzer → Person → „Rechte prüfen“ → „Ansicht als …“, nach erneuter Anmeldung (Kap. 16). Nicht für sich selbst, andere System-Admins, gesperrte Konten und Betreiber-Konten.
+- **Echte Rechte:** Für die Dauer gelten Rollen, Mitgliedschaften, Leitung und Mandant der Person, auch in der Datenbank (Row-Level Security). Menüpunkte, Inhalte und Knöpfe sind die der Person.
+- **Nur lesen:** Jede Änderung lehnt der Server ab („In der Ansicht als … kannst du nichts ändern.“); nichts wird als gesehen gemerkt (Neuigkeiten, Hubs, „Neu in Version“), keine Führungen.
+- **Persönliches bleibt gesperrt:** Nachrichten, Benachrichtigungen, Konto, Entwürfe, Push und Rückmeldung zeigen nur einen Hinweis; Glocke und Nachrichten ohne Zähler; kein Fortschritt der Mediathek, keine eigene Teilnahme an Umfragen, keine eigenen Reaktionen.
+- **Nur für unser Team (8.17):** Interne Beiträge und Termine zeigen nur Titel und Zeit, Dateien in internen Ordnern nur den Namen; kein Text, Ort, Anhang, keine Umfrage, kein Download. Die Suche findet sie nur über den Titel, ohne Ausschnitt.
+- **Band:** Oben auf jeder Seite „Du siehst das Intranet als … · nur lesen · noch … Min“ mit „Beenden“, auf PC, Tablet und Handy.
+- **Dauer:** höchstens 30 Minuten; endet auch beim Abmelden und sofort, wenn das Recht als System-Admin fehlt oder die Person nicht mehr geeignet ist. Nach „Beenden“ zurück zur Person in der Verwaltung.
+- **Transparenz:** Start und Ende stehen im Sicherheitsprotokoll (wer, als wen, wann). Die Person bekommt eine Benachrichtigung in der Glocke (nicht abschaltbar, 11.2) mit Name des Admins und Zeitpunkt.
+- **Mitbestimmung:** gehört in die Unterlage für den Betriebsrat (15).
+
 ---
 
 ## 15. Datenschutz und Löschfristen
@@ -572,7 +587,7 @@ Weitere Regeln:
 
 - **Authentisierung** nach Kap. 4; Passwörter mit Argon2id gehasht.
 - **Sitzungen**: sichere, HttpOnly-, SameSite-Cookies; Abmelden nach Inaktivität; Sitzungen beendbar.
-- **Erneute Anmeldung** vor kritischen Verwaltungsaktionen (Rollen vergeben und entziehen, Konten sperren und freigeben, Anmeldung und Entra, SMTP): Microsoft-Konten melden sich neu bei Microsoft an, lokale Konten bestätigen mit dem zweiten Faktor; gilt 10 Minuten. In der Teams-App nicht möglich, dort Link in den Browser.
+- **Erneute Anmeldung** vor kritischen Verwaltungsaktionen (Rollen vergeben und entziehen, Konten sperren und freigeben, Anmeldung und Entra, SMTP, Ansicht als … nach 14.1): Microsoft-Konten melden sich neu bei Microsoft an, lokale Konten bestätigen mit dem zweiten Faktor; gilt 10 Minuten. In der Teams-App nicht möglich, dort Link in den Browser.
 - **Zugriffskontrolle** serverseitig für jede Anfrage: Rolle, Geltungsbereich und Mandant. Mandantentrennung zusätzlich auf Datenbankebene mit Row-Level Security in PostgreSQL.
 - **Eingaben**: Validierung serverseitig; HTML aus dem Editor wird bereinigt; Schutz gegen CSRF; Content Security Policy und übliche Sicherheits-Header.
 - **Dateien**: Verschlüsselung je Datei mit eigenem Schlüssel; Schlüssel werden mit einem Hauptschlüssel geschützt; Auslieferung nur nach Rechteprüfung; Typprüfung und Größenlimits beim Hochladen.
