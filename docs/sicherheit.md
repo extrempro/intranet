@@ -264,4 +264,6 @@ Umfang: alles seit Version 0.10.1, besonders Bereiche ohne eigene Nachprüfung (
 
 - **Begrenzungen im Speicher**: gelten je Anwendungsprozess und beginnen nach einem Neustart neu; für eine Instanz ausreichend.
 - **Bedingter Zugriff (Conditional Access):** Richtlinien, die die App-Registrierung des Intranets einschließen (z. B. MFA, konforme Geräte), gelten auch für die Anmeldung in der Teams-App. Prüfen, dass das Intranet in den gewünschten Richtlinien enthalten ist.
-- **Externer Penetrationstest** vor dem Start empfohlen.
+- **Schutzbedarf hoch** (spec.md Kap. 16): externer Penetrationstest vor dem Echtbetrieb und nach großen Änderungen; die eigene Prüfung ersetzt ihn nicht.
+- **DAST:** automatischer Scan gegen die laufende Anwendung in der CI (z. B. OWASP ZAP gegen das E2E-Image, angemeldet mit Testkonten) ist noch nicht eingerichtet.
+- **Berechtigungen** bei anderen Systemen: [berechtigungen.md](berechtigungen.md), halbjährlich abgleichen.
