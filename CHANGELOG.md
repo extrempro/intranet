@@ -10,6 +10,10 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.43.1 · 13.12.2026 · Beispieltexte
+
+- Beispiele in Eingabefeldern (z. B. Ort eines Termins, Bildbeschreibung, Titel einer Einheit) sind allgemeiner formuliert.
+
 ## 0.43.0 · 12.12.2026 · Ansicht als … für System-Admins
 
 - Neu: Als System-Admin siehst du das Intranet mit den Rechten einer Person, um zu prüfen, wie Rechte greifen. Du findest es in der Verwaltung bei der Person unter „Rechte prüfen“.

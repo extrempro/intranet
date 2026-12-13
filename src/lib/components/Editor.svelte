@@ -684,7 +684,7 @@
 							rows="2"
 							maxlength="250"
 							required
-							placeholder="z. B. Der Chor bei der Probe auf der Probebühne"></textarea>
+							placeholder="z. B. Das Team beim Sommerfest im Innenhof"></textarea>
 						<span class="hinweis">
 							Was ist zu sehen? Bildschirmleser lesen das vor. Pflicht für jedes Bild.
 						</span>

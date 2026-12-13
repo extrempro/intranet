@@ -8,7 +8,7 @@ test('Mediathek: Video ansehen ohne Bearbeiten, Kapitel sichtbar', async ({ page
 	await anmelden(page, 'nils');
 	await page.goto('/mediathek');
 	await expect(page.getByRole('link', { name: /Drucker einrichten/ })).toBeVisible();
-	await expect(page.getByText('Probe im Entwurf')).toHaveCount(0);
+	await expect(page.getByText('Video im Entwurf')).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'Video hochladen' })).toHaveCount(0);
 	await page.goto(`/mediathek/${VIDEO}`);
 	await expect(page.getByRole('heading', { level: 1, name: 'Drucker einrichten' })).toBeVisible();
@@ -30,7 +30,7 @@ test('Mediathek: Hub-Team pflegt Videos seines Hubs', async ({ page }) => {
 	await page.goto('/hubs/chor');
 	await expect(page.getByRole('link', { name: 'Video hochladen' })).toBeVisible();
 	await page.goto(`/mediathek/${ENTWURF}/bearbeiten`);
-	await expect(page.getByRole('heading', { level: 1 })).toContainText('Probe im Entwurf');
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Video im Entwurf');
 	await expect(page.getByRole('button', { name: 'Veröffentlichen' })).toBeDisabled();
 	await keineA11yFehler(page);
 	// Fremde Herkunft: kein Upload

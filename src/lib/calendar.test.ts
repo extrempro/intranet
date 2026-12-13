@@ -67,7 +67,7 @@ describe('iCalendar', () => {
 				{
 					id: 'a',
 					...base,
-					place: 'Probebühne 1',
+					place: 'Raum 2',
 					sender: 'IT',
 					description: 'geheim',
 					updatedAt: new Date('2026-11-20T10:00:00Z')
@@ -90,7 +90,7 @@ describe('iCalendar', () => {
 		expect(ics).toContain('DTEND:20261125T100000Z');
 		expect(ics).toContain('DTSTART;VALUE=DATE:20260701');
 		expect(ics).toContain('DTEND;VALUE=DATE:20260702');
-		expect(ics).toContain('LOCATION:Probebühne 1');
+		expect(ics).toContain('LOCATION:Raum 2');
 		expect(ics).toContain('UID:a@intranet.test');
 		expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
 	});

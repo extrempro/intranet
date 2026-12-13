@@ -13,7 +13,7 @@ const FREMD = '00000000-0000-0000-0000-00000000f003';
 
 describe('Bildbeschreibungen', () => {
 	it('Alternativtext: eigene Beschreibung, sonst allgemeiner Text', () => {
-		expect(bildAlt('  Chor auf der Probebühne ', 'Foto 1')).toBe('Chor auf der Probebühne');
+		expect(bildAlt('  Team im Innenhof ', 'Foto 1')).toBe('Team im Innenhof');
 		expect(bildAlt('', 'Foto 1')).toBe('Foto 1');
 		expect(bildAlt(null, 'Foto 1')).toBe('Foto 1');
 	});
@@ -40,30 +40,30 @@ describe.skipIf(!url)('Bildbeschreibungen speichern', () => {
 		b = await import('./beschreibung.ts');
 		await db.execute(sql`
 			insert into files (id, name, mime, kind, size, key_enc) values
-				(${BILD}, 'probe.jpg', 'image/jpeg', 'jpeg', 1, 'x'),
+				(${BILD}, 'bild.jpg', 'image/jpeg', 'jpeg', 1, 'x'),
 				(${PDF}, 'plan.pdf', 'application/pdf', 'pdf', 1, 'x'),
 				(${FREMD}, 'fremd.png', 'image/png', 'png', 1, 'x')`);
 	});
 
 	it('liest Felder aus dem Formular, kürzt und entfernt Zeilenumbrüche', () => {
 		const f = new FormData();
-		f.set(`beschreibung_${BILD}`, '  Chor\nauf der  Bühne ');
+		f.set(`beschreibung_${BILD}`, '  Team\nim  Innenhof ');
 		f.set('beschreibung_kaputt', 'x');
 		f.set(`beschreibung_${PDF}`, 'y'.repeat(400));
 		const m = b.beschreibungenAusForm(f);
-		expect(m.get(BILD)).toBe('Chor auf der Bühne');
+		expect(m.get(BILD)).toBe('Team im Innenhof');
 		expect(m.get(PDF)).toHaveLength(250);
 		expect(m.size).toBe(2);
 	});
 
 	it('speichert nur für Bilder aus der Liste', async () => {
 		const m = new Map([
-			[BILD, 'Chor auf der Bühne'],
+			[BILD, 'Team im Innenhof'],
 			[PDF, 'Plan'],
 			[FREMD, 'Fremdes Bild']
 		]);
 		await b.beschreibungenSpeichern(db, [BILD, PDF], m);
-		expect(await beschreibung(BILD)).toBe('Chor auf der Bühne');
+		expect(await beschreibung(BILD)).toBe('Team im Innenhof');
 		expect(await beschreibung(PDF)).toBeNull();
 		expect(await beschreibung(FREMD)).toBeNull();
 		// Leeres Feld entfernt die Beschreibung
@@ -72,7 +72,7 @@ describe.skipIf(!url)('Bildbeschreibungen speichern', () => {
 	});
 
 	it('übernimmt Eingaben beim erneuten Anzeigen', () => {
-		const liste = [{ id: BILD, name: 'probe.jpg', description: 'alt' }];
+		const liste = [{ id: BILD, name: 'bild.jpg', description: 'alt' }];
 		expect(b.mitBeschreibungen(liste, new Map([[BILD, 'neu']]))[0].description).toBe('neu');
 		expect(b.mitBeschreibungen(liste, new Map())[0].description).toBe('alt');
 	});

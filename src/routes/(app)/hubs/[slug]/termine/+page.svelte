@@ -25,7 +25,7 @@
 {:else}
 	<HubLeer
 		titel="Keine anstehenden Termine"
-		text="Hier erscheinen Proben, Treffen und andere Termine dieses Hubs."
+		text="Hier erscheinen Treffen und andere Termine dieses Hubs."
 		aktion={r.pflegbar ? { href: anlegen, label: 'Termin anlegen' } : null}
 	/>
 {/if}

@@ -45,7 +45,7 @@
 			name="position"
 			maxlength="80"
 			bind:value={k.position}
-			placeholder="z. B. Referentin der Intendanz"
+			placeholder="z. B. Referentin der Direktion"
 			aria-invalid={f.position ? 'true' : undefined}
 			aria-describedby={f.position ? 'f-position' : undefined}
 		/>

@@ -102,7 +102,7 @@
 		name="ort"
 		maxlength={PLACE_MAX}
 		bind:value={v.place}
-		placeholder="z. B. Probebühne 1 oder online"
+		placeholder="z. B. Raum 2 oder online"
 	/>
 	{#if fehler.place}<span class="feldfehler">{fehler.place}</span>{/if}
 </label>

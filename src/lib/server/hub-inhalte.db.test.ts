@@ -180,9 +180,9 @@ describe.skipIf(!url)('Hub-Inhalte', () => {
 		const hp = await import('./hub-pflege.ts');
 		const daten = hp.hubDatenLesen(
 			JSON.stringify({
-				kurz: 'Proben',
+				kurz: 'Treffen',
 				koordination: TEAM,
-				hinweis: { an: true, text: 'Probe fällt aus', bis: '2099-01-01' },
+				hinweis: { an: true, text: 'Treffen fällt aus', bis: '2099-01-01' },
 				aufbau: { main: ['schnellzugriff'], side: ['hubteam'] },
 				ruhen: false,
 				team: [
@@ -190,7 +190,7 @@ describe.skipIf(!url)('Hub-Inhalte', () => {
 					{ personId: DOKS, hubteam: false, dokumente: true, news: true }
 				],
 				kontakte: [{ personId: FREMD, aufgabe: 'Kostüme' }],
-				links: [{ label: 'Plan', description: 'Proben', url: '/kalender', icon: 'kalender' }],
+				links: [{ label: 'Plan', description: 'Treffen', url: '/kalender', icon: 'kalender' }],
 				dokumente: [],
 				termine: []
 			})
@@ -200,7 +200,7 @@ describe.skipIf(!url)('Hub-Inhalte', () => {
 		);
 		const inhalte = await hi.hubInhalte(ZENTRAL, TEAM);
 		expect(inhalte.links.map((l) => [l.label, l.description, l.url])).toEqual([
-			['Plan', 'Proben', '/kalender']
+			['Plan', 'Treffen', '/kalender']
 		]);
 		expect(inhalte.kontakte.map((k) => k.task)).toEqual(['Kostüme']);
 		expect(inhalte.team.find((t) => t.id === TEAM)).toMatchObject({
