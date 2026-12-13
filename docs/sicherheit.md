@@ -239,6 +239,7 @@ Umfang: alles seit Version 0.10.1, besonders Bereiche ohne eigene Nachprüfung (
 - **Herkunftsnachweis:** `release.yml` signiert jedes Image mit `actions/attest` (v4.2.1, per Commit) und legt den Nachweis in der Registry ab; prüfbar mit `gh attestation verify oci://ghcr.io/extrempro/<Image>:<Version> --owner extrempro`. Der Job `images` hat eigene, minimale Rechte.
 - **Abhängigkeiten aktualisieren:** nur noch Minor- und Patch-Versionen (`--target minor`, mindestens 7 Tage alt), npm-check-updates auf feste Version. Kein Push mehr auf `main`, sondern auf einen eigenen Branch; den Pull Request legt ein Mensch an.
 - **Unabhängiger Prüfer:** Fand, dass im Update-Workflow die neuen Pakete (samt Installationsskripten) mit Schreibrecht und abgelegtem Token liefen → getrennt: Prüfen ohne Schreibrecht und ohne Token, Übernehmen in einem zweiten Job ohne npm. Zweiter Lauf am selben Tag scheiterte am vorhandenen Branch → Lauf-ID im Namen. Speicher-Eintrag des Nachweises nur für Organisationen → abgeschaltet. Ohne Fund: Einschleusen über Eingaben, Matrix oder Branch-Namen; Ausgabe `digest`.
+- **Musterliste (Entscheidung der Betreuung):** `package.json` und `package-lock.json` sind nicht mehr sicherheitskritisch, weil jede Versionsanhebung sie ändert. Abhängigkeiten prüfen `npm audit`, Trivy und der Update-Workflow; `.npmrc` bleibt überwacht.
 - **Offen:** npm-check-updates wird per `npx` ohne Lock-Datei geholt (Integrität nur gegen die Registry); Basis-Images per Digest folgen.
 
 ## Nachprüfung Scanner (13.12.2026)
