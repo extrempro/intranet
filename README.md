@@ -108,9 +108,10 @@ Logs: Docker behält je Container höchstens 3 Dateien à 10 MB (`x-logging` in 
 
 ## Aktualität der Pakete
 
-- **Wöchentlich** (montags) hebt der Workflow _Abhängigkeiten aktualisieren_ alle npm-Pakete auf die neueste Version,
-  auch auf neue Hauptversionen, sobald diese 7 Tage alt ist. Er prüft Typen, Lint, Tests, Build und bekannte Sicherheitslücken und committet
-  nur, wenn alles grün ist. Ist er rot, braucht es eine Anpassung im Code.
+- **Wöchentlich** (montags) hebt der Workflow _Abhängigkeiten aktualisieren_ alle npm-Pakete auf die neueste Minor- oder
+  Patch-Version, sobald diese 7 Tage alt ist. Neue Hauptversionen nur von Hand nach Rückfrage. Er prüft Typen, Lint, Tests,
+  Build und bekannte Sicherheitslücken und legt das Ergebnis nur bei Grün auf einen Branch `chore/abhaengigkeiten-…`; den
+  Pull Request legt ein Mensch an. Ist er rot, braucht es eine Anpassung im Code.
 - **Täglich** läuft die CI zusätzlich, damit neu bekannte Sicherheitslücken auffallen.
 - **Monatlich** schlägt Dependabot neue Versionen für GitHub Actions und das Docker-Basis-Image vor, ebenfalls erst nach
   7 Tagen. GitHub Actions sind auf Commits festgelegt (Version als Kommentar).
