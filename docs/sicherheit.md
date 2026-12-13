@@ -222,6 +222,18 @@ Umfang: alles seit Version 0.10.1, besonders Bereiche ohne eigene Nachprüfung (
 - **Protokoll (V16):** `ansicht.start` und `ansicht.ende` (beendet, abgelaufen, ungültig) im Sicherheitsprotokoll; verweigerte Zugriffe in der Ansicht werden nicht der angesehenen Person zugeschrieben. Die Person wird in der Glocke benachrichtigt (nicht abschaltbar).
 - **Rest-Risiko:** In der Ansicht sieht ein System-Admin alles, was die Person lesen darf (außer den genannten Bereichen). Das ist der Zweck; Grenze sind Protokoll, Benachrichtigung und Dauer.
 
+## Nachprüfung Pflichtprüfung sicherheitskritischer Pfade (13.12.2026)
+
+- **Neu:** `.github/sicherheitskritisch.txt` (Glob-Muster) und Job `sicherheitskritisch` in der CI (`scripts/sicherheitskritisch.sh`). Ändert ein Pull Request eine passende Datei, muss er `docs/sicherheit.md` ergänzen. Arbeitsregeln in `CLAUDE.md`, Prüfliste in `.github/pull_request_template.md`.
+- **Unabhängiger Prüfer** (separater Agent ohne Kenntnis der Absicht) hat versucht, den Schritt zu umgehen; alle Funde behoben und mit Wegwerf-Commits nachgeprüft:
+  - Pfade mit Umlauten wurden von Git in Anführungszeichen ausgegeben und passten auf kein Muster → `-z` und `core.quotePath=false`.
+  - Fehlender Basis-Commit ließ den Schritt durch → Abbruch, wenn der Basis-Commit fehlt.
+  - Prüfung auf `docs/sicherheit.md` als regulärer Ausdruck → feste Zeichenkette.
+  - Lücken in den Mustern (Betreiber- und Verwaltungsbereich, Layout mit Zugangsschutz, Uploads der Mediathek, Fotos, Marke, Kalender-Abo, Teams, Datei-Parser, Paketdateien, Sicherung und Video-Dienst) → ergänzt, wo möglich ganze Verzeichnisse.
+  - Symlinks könnten überwachte Pfade umlenken → neue oder geänderte Symlinks schlagen fehl.
+- **Ohne Fund:** Muster im selben PR abschwächen (es gilt die Liste aus dem Basis-Commit), Umbenennen und Verschieben (alter und neuer Pfad zählen), Pfade mit Klammern.
+- **Grenzen:** Eine Änderung an `docs/sicherheit.md` zählt auch, wenn sie inhaltlich nichts sagt, und ein Pull Request kann den Workflow selbst ändern. Beides fängt die Prüfung beim Mergen ab (Branch-Schutz mit Pflichtprüfung, Diff der kritischen Dateien lesen).
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel                                    | Stand             | Umsetzung, Belege                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |

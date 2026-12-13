@@ -158,3 +158,12 @@ Zurück auf die vorige Version geht nur, wenn das Update keine Migration enthiel
 - **Sicherung rot**: Verwaltung → System zeigt den Grund; System-Admins bekommen zusätzlich eine Benachrichtigung.
 - **Kein lokaler Admin erreichbar** (Zugang verloren, nach einer Wiederherstellung): `docker compose exec app node scripts/notfall-admin.mjs` erzeugt einen Link für einen weiteren lokalen System-Admin (24 Stunden, einmalig, im Protokoll). Nimm eine eigene E-Mail-Adresse, z. B. `it-notfall@…`.
 - **Daten wiederherstellen**: [backup/README.md](../backup/README.md).
+
+## 12. Einstellungen auf GitHub (Repository)
+
+Einmalig im Repository einstellen; hier steht, was eingestellt sein soll (ohne Namen und Token). Ob es erledigt ist, wird nicht im Repo festgehalten.
+
+- **Branch-Schutz für `main`:** nur per Pull Request, Pflichtprüfungen der CI (`check`, `docs`, `docker`, `e2e`, `sicherheitskritisch`), kein Force-Push, kein Löschen, **auch für Admins**.
+- **Actions:** Standardrechte des `GITHUB_TOKEN` nur lesend; „Allow GitHub Actions to create and approve pull requests“ aus; Workflows aus Forks fremder Personen erst nach Freigabe.
+- **Zugriff von Claude-Sitzungen** (GitHub App oder Token) nur auf dieses Repository, Tokens mit kurzer Laufzeit.
+- **Private Vulnerability Reporting** an, **Secret Scanning** mit **Push Protection** an.
