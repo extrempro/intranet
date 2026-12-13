@@ -63,8 +63,6 @@ docker-compose.yml
 docker-compose.build.yml
 backup/*
 video/*
-package.json
-package-lock.json
 .npmrc
 .github/*
 
