@@ -584,7 +584,7 @@ Weitere Regeln:
 
 ## 16. Sicherheit (OWASP ASVS Level 2)
 
-- **Schutzbedarf: hoch**, weil das Intranet aus dem Internet erreichbar ist und Anwendungsberechtigungen in Microsoft Entra hält. Zusätzlich Pflicht: Nachweis der Berechtigungen bei anderen Systemen ([berechtigungen.md](berechtigungen.md)), automatischer Scan gegen die laufende Anwendung in der CI (DAST, offen) und ein externer Penetrationstest vor dem Echtbetrieb und nach großen Änderungen (neue Anbindung mit Schreibrechten, neue öffentliche Route, neues Anmeldeverfahren).
+- **Schutzbedarf: hoch**, weil das Intranet aus dem Internet erreichbar ist und Anwendungsberechtigungen in Microsoft Entra hält. Zusätzlich Pflicht: Nachweis der Berechtigungen bei anderen Systemen ([berechtigungen.md](berechtigungen.md)), automatischer Scan gegen die laufende Anwendung in der CI (DAST, passiv mit ZAP) und ein externer Penetrationstest vor dem Echtbetrieb und nach großen Änderungen (neue Anbindung mit Schreibrechten, neue öffentliche Route, neues Anmeldeverfahren).
 - **Authentisierung** nach Kap. 4; Passwörter mit Argon2id gehasht.
 - **Sitzungen**: sichere, HttpOnly-, SameSite-Cookies; Abmelden nach Inaktivität; Sitzungen beendbar.
 - **Erneute Anmeldung** vor kritischen Verwaltungsaktionen (Rollen vergeben und entziehen, Konten sperren und freigeben, Anmeldung und Entra, SMTP, Ansicht als … nach 14.1): Microsoft-Konten melden sich neu bei Microsoft an, lokale Konten bestätigen mit dem zweiten Faktor; gilt 10 Minuten. In der Teams-App nicht möglich, dort Link in den Browser.

@@ -1,0 +1,22 @@
+# Betterleaks (Secret-Scan über den ganzen Git-Verlauf), Standardregeln plus
+# Ausnahmen für bekannte Platzhalter und Testwerte. Nur genaue Werte (verankert),
+# keine ganzen Dateien: Ein echtes Geheimnis in denselben Dateien fällt weiter auf.
+title = "Intranet"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Platzhalter in .env.example und Testpasswörter der CI"
+regexTarget = "secret"
+regexes = [
+  '''^bitte-ein-(anderes-)?langes-zufaelliges-passwort$''',
+  '''^ci-(app-)?nur-zum-testen$''',
+]
+
+[[allowlists]]
+description = "Test-Adresse mit Zugangsdaten (Push-Endpunkt wird abgelehnt)"
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^pw$''']
+paths = ['''^src/lib/push\.test\.ts$''']
