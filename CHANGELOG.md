@@ -10,6 +10,10 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.43.2 · 13.12.2026 · Rückfragen einheitlich
+
+- In Rückfragen steht der Knopf für die Aktion jetzt vorne und „Abbrechen“ dahinter, wie in Formularen. Bei endgültigen Aktionen liegt die Auswahl weiterhin zuerst auf „Abbrechen“.
+
 ## 0.43.1 · 13.12.2026 · Beispieltexte
 
 - Beispiele in Eingabefeldern (z. B. Ort eines Termins, Bildbeschreibung, Titel einer Einheit) sind allgemeiner formuliert.
