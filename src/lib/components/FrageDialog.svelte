@@ -1,8 +1,10 @@
 <script lang="ts">
 	/**
 	 * Fenster für Bestätigungen (src/lib/frage.svelte.ts). Einmal im Layout.
-	 * PC und Tablet: in der Mitte, Knöpfe rechts nebeneinander.
-	 * Handy: von unten, große Knöpfe untereinander (Bestätigen oben).
+	 * Knöpfe wie in Formularen: Aktion zuerst, dann „Abbrechen“ (linksbündig).
+	 * Bei Gefährlichem liegt der Fokus zuerst auf „Abbrechen“.
+	 * PC und Tablet: in der Mitte. Handy: von unten, große Knöpfe untereinander
+	 * (Aktion oben).
 	 * Escape oder ein Klick daneben bricht ab; danach Fokus zurück.
 	 */
 	import { tick } from 'svelte';
@@ -52,20 +54,20 @@
 			{#if f.text}<p id="frage-text">{f.text}</p>{/if}
 			<div class="knoepfe">
 				<button
-					bind:this={neinKnopf}
-					class="knopf zweit"
-					type="button"
-					onclick={() => antworte(false)}
-				>
-					{f.nein ?? 'Abbrechen'}
-				</button>
-				<button
 					bind:this={jaKnopf}
 					class={['knopf', f.gefahr && 'rot']}
 					type="button"
 					onclick={() => antworte(true)}
 				>
 					{f.ja}
+				</button>
+				<button
+					bind:this={neinKnopf}
+					class="knopf zweit"
+					type="button"
+					onclick={() => antworte(false)}
+				>
+					{f.nein ?? 'Abbrechen'}
 				</button>
 			</div>
 		</div>
@@ -102,13 +104,13 @@
 	}
 	.knoepfe {
 		display: flex;
-		justify-content: flex-end;
+		justify-content: flex-start;
 		flex-wrap: wrap;
 		gap: 8px;
 		margin-top: 10px;
 	}
 
-	/* Handy: von unten, Knöpfe über die ganze Breite, Bestätigen oben */
+	/* Handy: von unten, Knöpfe über die ganze Breite, Aktion oben */
 	@media (max-width: 599px) {
 		.frage {
 			width: 100%;
@@ -124,7 +126,7 @@
 			padding: 22px 18px calc(18px + env(safe-area-inset-bottom));
 		}
 		.knoepfe {
-			flex-direction: column-reverse;
+			flex-direction: column;
 		}
 		.knoepfe .knopf {
 			width: 100%;
