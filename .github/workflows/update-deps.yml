@@ -1,8 +1,11 @@
 name: Abhängigkeiten aktualisieren
 
-# Hebt jede Woche alle npm-Pakete auf die neueste Version (auch neue Hauptversionen),
-# soweit die Pakete untereinander zusammenpassen (--peer),
-# prüft das Ergebnis vollständig und committet nur, wenn alles grün ist.
+# Hebt jede Woche alle npm-Pakete auf die neueste Minor- oder Patch-Version
+# (--target minor; neue Hauptversionen nur von Hand nach Rückfrage), soweit die
+# Pakete untereinander zusammenpassen (--peer) und mindestens 7 Tage alt sind,
+# prüft das Ergebnis vollständig und legt es nur bei Grün auf einen eigenen
+# Branch (chore/abhaengigkeiten-…). Den Pull Request legt ein Mensch an:
+# main ist geschützt, Actions dürfen keine Pull Requests anlegen.
 # Schlägt ein Schritt fehl, wird nichts übernommen und der Lauf ist rot.
 on:
   schedule:
@@ -10,28 +13,34 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: update-deps
   cancel-in-progress: false
 
 jobs:
+  # Prüfen ohne Schreibrecht: Hier laufen npm install, Tests und Build mit den
+  # neuen Paketen (auch deren Installationsskripte). Kein Token im Klon.
   update:
     runs-on: ubuntu-latest
+    outputs:
+      geaendert: ${{ steps.ergebnis.outputs.geaendert }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
       - name: Versionen auf den neuesten Stand heben
-        run: npx --yes npm-check-updates@latest --upgrade --peer --cooldown 7
+        run: npx --yes npm-check-updates@23.1.1 --upgrade --peer --target minor --cooldown 7
       - name: Installieren und Lock-Datei erzeugen
         run: npm install
       - name: Pakete der Browser-Tests aktualisieren (e2e)
         working-directory: e2e
         run: |
-          npx --yes npm-check-updates@latest --upgrade --peer --cooldown 7
+          npx --yes npm-check-updates@23.1.1 --upgrade --peer --target minor --cooldown 7
           npm install
           npx tsc -p .
           npm audit --audit-level=high
@@ -47,14 +56,47 @@ jobs:
         run: npm audit --audit-level=high
       - name: Docker-Image bauen
         run: docker build -t intranet:update .
-      - name: Änderungen übernehmen
+      - name: Ergebnis festhalten
+        id: ergebnis
         run: |
           if git diff --quiet -- package.json package-lock.json e2e/package.json e2e/package-lock.json; then
             echo "Alles ist aktuell."
-            exit 0
+            echo "geaendert=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "geaendert=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Geänderte Paketdateien sichern
+        if: steps.ergebnis.outputs.geaendert == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paketdateien
+          path: |
+            package.json
+            package-lock.json
+            e2e/package.json
+            e2e/package-lock.json
+          retention-days: 7
+
+  # Übernehmen mit Schreibrecht, aber ohne npm: nur die vier geprüften Dateien
+  # auf einen eigenen Branch. Den Pull Request legt ein Mensch an.
+  branch:
+    needs: update
+    if: needs.update.outputs.geaendert == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paketdateien
+      - name: Auf Branch legen
+        run: |
+          ZWEIG="chore/abhaengigkeiten-$(date -u +%Y-%m-%d)-${GITHUB_RUN_ID}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$ZWEIG"
           git add package.json package-lock.json e2e/package.json e2e/package-lock.json
-          git commit -m "Abhängigkeiten aktualisieren"
-          git push
+          git commit -m "chore: Abhängigkeiten aktualisieren (Minor/Patch)"
+          git push origin "$ZWEIG"
+          echo "::notice::Branch $ZWEIG angelegt, Pull Request bitte von Hand anlegen."
