@@ -150,7 +150,9 @@ jobs:
         run: |
           fehlt=0
           for f in README.md LICENSE SECURITY.md CHANGELOG.md .env.example \
-            docs/spec.md docs/sicherheit.md docs/barrierefreiheit.md docs/inbetriebnahme.md; do
+            CLAUDE.md CONTRIBUTING.md .github/pull_request_template.md .github/sicherheitskritisch.txt \
+            docs/spec.md docs/sicherheit.md docs/barrierefreiheit.md docs/inbetriebnahme.md \
+            docs/berechtigungen.md docs/entscheidungen.md; do
             if [ ! -s "$f" ]; then echo "::error file=$f::fehlt oder ist leer"; fehlt=1; fi
           done
           exit $fehlt
@@ -165,6 +167,21 @@ jobs:
           [ "$E" = "$V" ] || { echo "::error file=.env.example::INTRANET_VERSION=$E statt $V"; exit 1; }
           grep -Eq "^## ${V//./\\.} · [0-9]{2}\.[0-9]{2}\.[0-9]{4} · .+" CHANGELOG.md \
             || { echo "::error file=CHANGELOG.md::Eintrag „## $V · TT.MM.JJJJ · Titel“ fehlt"; exit 1; }
+
+  # Sicherheitskritische Pfade (.github/sicherheitskritisch.txt): Ändert ein Pull
+  # Request eine dieser Dateien, muss er docs/sicherheit.md ergänzen (Nachprüfung
+  # mit unabhängigem Prüfer). Als Pflichtprüfung im Branch-Schutz eintragen.
+  sicherheitskritisch:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Nachprüfung bei sicherheitskritischen Änderungen
+        env:
+          BASIS: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/sicherheitskritisch.sh "$BASIS"
 
   # Browser-Tests (Playwright) gegen das gebaute Image mit Testdaten:
   # wichtige Seiten auf PC, Tablet und Handy mit axe (WCAG 2.2 AA) und ohne

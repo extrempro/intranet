@@ -1,0 +1,73 @@
+# Sicherheitskritische Pfade (Baukasten: Pflichtprüfung)
+# Ändert ein Pull Request eine dieser Dateien, muss er docs/sicherheit.md ergänzen
+# (Abschnitt „Nachprüfung …“ mit unabhängigem Prüfer und Angriffstests).
+# Glob-Muster, ein Muster pro Zeile; * passt auch über / hinweg.
+
+# Anmeldung, Sitzungen, Rechte, „Ansicht als …“
+src/hooks.server.ts
+src/app.html
+src/lib/server/auth/*
+src/lib/server/users.ts
+src/lib/server/tenants.ts
+src/lib/server/audit.ts
+src/routes/(auth)/*
+src/routes/(betreiber)/*
+src/routes/(app)/+layout.server.ts
+src/routes/(app)/verwaltung/*
+src/routes/abmelden/*
+src/routes/teams/*
+
+# Mandanten- und Bereichstrennung, Datenbank-Richtlinien (RLS)
+src/lib/server/db/*
+drizzle/*
+
+# Kryptografie und Geheimnisse
+src/lib/server/crypto.ts
+src/lib/server/files/crypto.ts
+src/lib/server/push.ts
+
+# Uploads und Dateiauslieferung
+src/lib/server/files/*
+src/lib/server/zip.ts
+src/lib/server/png.ts
+src/routes/(app)/dateien/*
+src/routes/(app)/mediathek/hochladen/*
+src/routes/(app)/mediathek/*/ersetzen/*
+src/routes/(app)/mediathek/*/medien/*
+src/routes/(app)/personen/*/foto/*
+src/routes/marke/*
+src/routes/ical/*
+src/lib/server/hub-inhalte.ts
+src/lib/server/textbilder.ts
+
+# Rich-Text-Bereinigung
+src/lib/server/html.ts
+
+# Ausgehende Verbindungen (SSRF), Begrenzungen
+src/lib/server/sicheres-netz.ts
+src/lib/server/net.ts
+src/lib/server/rate-limit.ts
+
+# Anbindungen mit Rechten in anderen Systemen
+src/lib/server/teams.ts
+src/lib/server/teams-sso.ts
+src/lib/server/personen-suche.ts
+
+# CSP, Header, Service Worker
+vite.config.ts
+src/service-worker/*
+
+# Betrieb und Lieferkette
+Dockerfile
+docker-compose.yml
+docker-compose.build.yml
+backup/*
+video/*
+package.json
+package-lock.json
+.npmrc
+.github/*
+
+# Arbeitsregeln und diese Prüfung
+CLAUDE.md
+scripts/sicherheitskritisch.sh
