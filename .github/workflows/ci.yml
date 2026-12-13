@@ -213,6 +213,24 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: e2e
         run: npx lhci autorun
+      # DAST (Schutzbedarf hoch): ZAP gegen die laufende Testinstanz, angemeldet,
+      # nur passiv (e2e/zap/plan.yaml). Release 2.17.1 vom 20.11.2026, Prüfsumme
+      # aus ZapVersions.xml (zaproxy/zap-admin).
+      - name: DAST mit ZAP
+        if: ${{ !cancelled() }}
+        env:
+          ZAP_VERSION: 2.17.1
+          ZAP_SHA256: 422ef5424c291a6ed7154894e83df3f4e6fbad511465c0ceaf0fc47b0eb24a58
+        run: |
+          curl -fsSL -o zap.tar.gz \
+            "https://github.com/zaproxy/zaproxy/releases/download/v${ZAP_VERSION}/ZAP_${ZAP_VERSION}_Linux.tar.gz"
+          echo "${ZAP_SHA256}  zap.tar.gz" | sha256sum -c -
+          tar -xzf zap.tar.gz -C "$RUNNER_TEMP"
+          rm zap.tar.gz
+          mkdir -p /tmp/zap-bericht
+          "$RUNNER_TEMP/ZAP_${ZAP_VERSION}/zap.sh" -cmd -config start.checkForUpdates=false \
+            -autorun "$PWD/e2e/zap/plan.yaml"
+          node e2e/zap/auswerten.mjs /tmp/zap-bericht/zap.json
       - name: Logs der Anwendung
         if: ${{ failure() }}
         run: bash e2e/start.sh logs
@@ -225,6 +243,7 @@ jobs:
             e2e/playwright-report
             e2e/test-results
             e2e/lighthouse
+            /tmp/zap-bericht
           retention-days: 14
           if-no-files-found: ignore
       - name: Aufräumen

@@ -239,7 +239,18 @@ Umfang: alles seit Version 0.10.1, besonders Bereiche ohne eigene Nachprüfung (
 - **Herkunftsnachweis:** `release.yml` signiert jedes Image mit `actions/attest` (v4.2.1, per Commit) und legt den Nachweis in der Registry ab; prüfbar mit `gh attestation verify oci://ghcr.io/extrempro/<Image>:<Version> --owner extrempro`. Der Job `images` hat eigene, minimale Rechte.
 - **Abhängigkeiten aktualisieren:** nur noch Minor- und Patch-Versionen (`--target minor`, mindestens 7 Tage alt), npm-check-updates auf feste Version. Kein Push mehr auf `main`, sondern auf einen eigenen Branch; den Pull Request legt ein Mensch an.
 - **Unabhängiger Prüfer:** Fand, dass im Update-Workflow die neuen Pakete (samt Installationsskripten) mit Schreibrecht und abgelegtem Token liefen → getrennt: Prüfen ohne Schreibrecht und ohne Token, Übernehmen in einem zweiten Job ohne npm. Zweiter Lauf am selben Tag scheiterte am vorhandenen Branch → Lauf-ID im Namen. Speicher-Eintrag des Nachweises nur für Organisationen → abgeschaltet. Ohne Fund: Einschleusen über Eingaben, Matrix oder Branch-Namen; Ausgabe `digest`.
-- **Offen:** npm-check-updates wird per `npx` ohne Lock-Datei geholt (Integrität nur gegen die Registry); Opengrep statt Semgrep, Betterleaks statt gitleaks und Basis-Images per Digest folgen.
+- **Offen:** npm-check-updates wird per `npx` ohne Lock-Datei geholt (Integrität nur gegen die Registry); Basis-Images per Digest folgen.
+
+## Nachprüfung Scanner (13.12.2026)
+
+- **DAST:** OWASP ZAP 2.17.1 (Prüfsumme aus der offiziellen Versionsliste) läuft in der CI nach den Browser-Tests gegen das E2E-Image mit Testdaten, angemeldet als System-Admin (`e2e/zap/plan.yaml`). Nur passiv: Spider ohne Formulare, passive Regeln, keine Angriffe. Die Auswertung (`e2e/zap/auswerten.mjs`) schlägt bei jedem Fund ab Risiko „Low“ fehl, außer bei diesen, bewusst ausgenommenen:
+  - fehlende CSRF-Tokens: Der Schutz läuft über die Origin-Prüfung von SvelteKit.
+  - `style-src 'unsafe-inline'` in der CSP: akzeptiert (P2).
+  - `X-Content-Type-Options` fehlt an den festen statischen Dateien des Builds: am Reverse Proxy setzen (inbetriebnahme.md, Kap. 5).
+    Erster Lauf lokal: 264 Adressen, sonst nur Hinweise ohne Risiko.
+- **Secret-Scan:** Betterleaks 1.10.1 (Prüfsumme aus dem Release) statt gitleaks. Er fand 14 Stellen im Verlauf, alle Platzhalter aus `.env.example`, Testpasswörter der CI und eine Test-Adresse; sie sind in `.betterleaks.toml` als genaue Werte ausgenommen, nicht als Pfade.
+- **Unabhängiger Prüfer:** Ein leerer Bericht oder eine abgelaufene Testsitzung hätte den Scan grün gelassen → Auswertung verlangt die Testinstanz im Bericht, der Spider muss mindestens 100 Adressen finden (ohne Anmeldung sind es rund 70; beides lokal nachgeprüft). Ausnahmen waren zu breit → nur `style-src` (10055-6) und `nosniff` nur für statische Pfade. Testsitzung nur an die Testinstanz, keine Update-Abfragen von ZAP. Ausnahmen für Betterleaks verankert und auf den Wert des Geheimnisses bezogen, die Test-Adresse nur in ihrer Datei.
+- **Offen:** Opengrep statt Semgrep (lokaler Probelauf steht aus).
 
 ## Stand je ASVS-Kapitel (5.0)
 
@@ -284,5 +295,5 @@ Umfang: alles seit Version 0.10.1, besonders Bereiche ohne eigene Nachprüfung (
 - **Begrenzungen im Speicher**: gelten je Anwendungsprozess und beginnen nach einem Neustart neu; für eine Instanz ausreichend.
 - **Bedingter Zugriff (Conditional Access):** Richtlinien, die die App-Registrierung des Intranets einschließen (z. B. MFA, konforme Geräte), gelten auch für die Anmeldung in der Teams-App. Prüfen, dass das Intranet in den gewünschten Richtlinien enthalten ist.
 - **Schutzbedarf hoch** (spec.md Kap. 16): externer Penetrationstest vor dem Echtbetrieb und nach großen Änderungen; die eigene Prüfung ersetzt ihn nicht.
-- **DAST:** automatischer Scan gegen die laufende Anwendung in der CI (z. B. OWASP ZAP gegen das E2E-Image, angemeldet mit Testkonten) ist noch nicht eingerichtet.
+- **DAST:** passiver ZAP-Scan in der CI (siehe Nachprüfung Scanner); ein aktiver Scan (Angriffe) gegen die Testinstanz ist noch nicht eingerichtet.
 - **Berechtigungen** bei anderen Systemen: [berechtigungen.md](berechtigungen.md), halbjährlich abgleichen.

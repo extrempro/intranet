@@ -81,6 +81,7 @@ Tenant-ID und Client-ID stehen auf der Übersichtsseite der Registrierung.
 - Header **`X-Forwarded-For`** an die Anwendung weitergeben. Mit `ADDRESS_HEADER=X-Forwarded-For` und `XFF_DEPTH=1` sieht das Intranet dann die echte Adresse (Begrenzungen je IP, Anmeldeprotokoll). Reihenfolge: zuerst im Proxy aktivieren, dann die Variable setzen; fehlt der Header, antwortet die Anwendung mit einem Fehler.
 - Anfragen bis **21 MB** zulassen (Hochladen von Dateien), Zeitlimit mindestens 60 Sekunden.
 - Nichts zwischenspeichern; die Anwendung setzt eigene `Cache-Control`-Header.
+- Header **`X-Content-Type-Options: nosniff`** für alle Antworten setzen. Die Anwendung setzt ihn selbst, nur für die festen statischen Dateien des Builds (`/_app/…`, Symbole, Manifest) nicht.
 
 ## 6. Erster Start
 
