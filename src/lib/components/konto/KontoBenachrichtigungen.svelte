@@ -75,7 +75,7 @@
 			new Date(`${d}T12:00:00Z`)
 		);
 	const ZUSATZ: Record<string, string> = {
-		dringend: 'z. B. von Intendanz, Geschäftsführung, Betriebsrat oder KBB',
+		dringend: 'z. B. von Leitung, Geschäftsführung, Betriebsrat oder KBB',
 		angeheftet: 'Oben in Neuigkeiten und auf der Startseite',
 		neuigkeiten: 'Geschäftsführung, Stabsstellen, Abteilungen'
 	};

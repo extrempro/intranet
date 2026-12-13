@@ -51,7 +51,7 @@
 		required
 		maxlength="160"
 		bind:value={titel}
-		placeholder="z. B. So entsteht ein Bühnenbild"
+		placeholder="z. B. Ein Tag in der Werkstatt"
 	/>
 	{#if fehler.title}<span class="feldfehler">{fehler.title}</span>{/if}
 </label>

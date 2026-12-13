@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { anmelden, keineA11yFehler, nichtZuBreit } from './helpers';
 
 test('Hub-Team pflegt den Hub auf einer Seite', async ({ page }, info) => {
-	const kurz = `Proben und Auftritte (${info.project.name} ${info.retry})`;
+	const kurz = `Treffen und Auftritte (${info.project.name} ${info.retry})`;
 	await anmelden(page, 'hanna');
 	await page.goto('/hubs/chor/bearbeiten');
 	await expect(page.getByRole('heading', { level: 1, name: /Chor bearbeiten/ })).toBeVisible();

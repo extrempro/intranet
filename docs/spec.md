@@ -27,8 +27,7 @@ Ein gemeinsames Intranet für mehrere Mandanten (Häuser) mit Neuigkeiten, Organ
 | Zentral      | Eine Einheit, die für alle Mandanten zuständig ist (z. B. Personal, IT, kaufmännische Geschäftsführung). |
 | Einheit      | Oberbegriff für Geschäftsführung, Stabsstelle, Abteilung und Hub.                                        |
 | Hub          | Themen- oder Interessengruppe quer zu den Abteilungen (z. B. „Neu im Haus“).                             |
-| Spielzeit    | Geschäftsjahr, 01.08. bis 31.07.                                                                         |
-| KBB          | Künstlerisches Betriebsbüro. Es gibt mehrere, je Mandant.                                                |
+| KBB          | Planungsbüro. Es gibt mehrere, je Mandant.                                                               |
 | Betreiber    | Externe Kantinenbetreiber, die den Speiseplan ihres Standorts pflegen.                                   |
 
 ### 1.3 Verbindliche Anforderungen
@@ -67,7 +66,7 @@ Ein gemeinsames Intranet für mehrere Mandanten (Häuser) mit Neuigkeiten, Organ
 - Name, Kürzel, Mandanten-Admins, Branding (Logos für hell und dunkel, Akzent- und Hintergrundfarbe, App-Symbol und Favicon).
 - **E-Mail-Domains**: Der Mandant einer Person wird immer aus der Domain ihrer E-Mail-Adresse abgeleitet.
 - **Leitung je Mandant** (Auswahl aus Einheiten vom Typ Geschäftsführung):
-  - Künstlerische Leitung, z. B. Intendanz oder Generalmusikdirektion.
+  - Fachliche Leitung des Mandanten (eigene Einheit je Mandant).
   - Kaufmännische Geschäftsführung. Ist bei allen Mandanten dieselbe Einheit eingetragen, gilt sie als zentral.
 - **Zuordnungen**: KBB des Mandanten, Interessenvertretung (Verweis auf eine Seite im Intranet).
 - **Startseite für neue Personen**: Reihenfolge und Sichtbarkeit der Startseiten-Karten (Kap. 7).
@@ -81,7 +80,7 @@ Ein gemeinsames Intranet für mehrere Mandanten (Häuser) mit Neuigkeiten, Organ
 | Abteilung        | Gehört zu einem Mandanten oder ist zentral. |
 | Hub              | Themengruppe, eigene Regeln (Kap. 8.12).    |
 
-- **Titel (Freitext, optional)** für Geschäftsführung und Stabsstelle, z. B. „Intendanz“, „Kaufmännischer Direktor“, „Datenschutzbeauftragte“. Erscheint statt der Typbezeichnung auf der Seite, in Listen und in der Suche. Rechte, Gruppierung und Auswahl hängen weiter am Typ.
+- **Titel (Freitext, optional)** für Geschäftsführung und Stabsstelle, z. B. „Direktion“, „Kaufmännische Leitung“, „Datenschutzbeauftragte“. Erscheint statt der Typbezeichnung auf der Seite, in Listen und in der Suche. Rechte, Gruppierung und Auswahl hängen weiter am Typ.
 - **Ausgeblendet**: erscheint nicht in Listen und Suche.
 - Den **Typ** legt die Verwaltung beim Anlegen fest.
 - **Leitung, Stellvertretung und zweite Leitung** (gleichrangig, für Doppelspitzen) pflegt jede Einheit selbst auf ihrer Seite, jeweils als Auswahl aus dem eigenen Team.
@@ -270,7 +269,7 @@ Listen, die mit der Zeit wachsen (Neuigkeiten, Pläne, Mitglieder, Mediathek …
 ### 8.2 Dringende Meldungen
 
 - Erlaubt für Einheiten mit dem Recht „Dringend“ (Standard: Typen Geschäftsführung, KBB, Betriebsrat; je Einheit in der Verwaltung).
-- **Reichweite**: kaufmännische Geschäftsführung (zentral) erreicht alle Mandanten, eine Intendanz nur den eigenen.
+- **Reichweite**: kaufmännische Geschäftsführung (zentral) erreicht alle Mandanten, die fachliche Leitung nur den eigenen.
 - **„Dringend bis“ ist Pflicht**, höchstens 3 Tage; höchstens 1 dringende Meldung je Einheit gleichzeitig (beides einstellbar).
 - Anzeige als rotes Banner auf der Startseite unter der Begrüßung; „Gelesen, zuklappen“ je Person.
 - **Push wird immer gesendet**; der Editor sperrt „Benachrichtigen“ auf Push und zeigt eine Live-Vorschau sowie „So läuft der Beitrag ab“.
@@ -635,9 +634,9 @@ Weitere Regeln:
 ### Zurückgestellt
 
 - **Spielplan-Import per ICS-Abo.** Offen:
-  - Woher kommt die Art der Veranstaltung (Premiere, Vorstellung, Gastspiel …): aus der Quelle (Kategorien), per Zuordnung von Kürzeln/Titeln oder von Hand durch das KBB? Im Entwurf sind das nur Beispielwörter.
+  - Woher kommt die Art der Veranstaltung: aus der Quelle (Kategorien), per Zuordnung von Kürzeln/Titeln oder von Hand durch das KBB? Im Entwurf sind das nur Beispielwörter.
   - Ein Abo je Mandant oder eines für alle?
-  - Abgesagte Vorstellungen markieren oder entfernen?
+  - Abgesagte Veranstaltungen markieren oder entfernen?
   - Vorgesehen: Abruf durch den Server im Intervall, Wiedererkennung über die UID, Zeitfenster, Termine im Intranet nur lesbar, Adresse verschlüsselt gespeichert.
 
 ### Verworfen
@@ -646,7 +645,7 @@ Weitere Regeln:
 - Urlaubsbeantragung
 - Organigramm als eigene Darstellung im Intranet, Strukturpflege („Gehört zu“, „Nur im Organigramm“, Beziehungen) und Rolle „Organisation pflegen“
 - Notfall-Upload des Speiseplans durch die Verwaltung
-- Gemeinsame Einheit „Geschäftsführung“ (ersetzt durch künstlerische Leitung und kaufmännische Geschäftsführung)
+- Gemeinsame Einheit „Geschäftsführung“ (ersetzt durch fachliche Leitung und kaufmännische Geschäftsführung)
 
 ---
 

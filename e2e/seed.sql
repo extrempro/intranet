@@ -7,14 +7,14 @@ insert into tenants (id, name, short_name, is_main) values
 
 insert into units (id, tenant_id, type, name, slug, is_central, about) values
 	('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-000000000001', 'abteilung', 'IT', 'it', true, null),
-	('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-000000000001', 'hub', 'Chor', 'chor', true, 'Proben und Auftritte des Betriebschors'),
+	('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-000000000001', 'hub', 'Chor', 'chor', true, 'Treffen und Auftritte des Betriebschors'),
 	('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-000000000001', 'hub', 'Laufgruppe', 'laufgruppe', false, 'Gemeinsam laufen nach Feierabend'),
 	-- Ohne eigene Pflege: hier schreibt die Redaktion
 	('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-000000000001', 'abteilung', 'Lager', 'lager', false, null);
 
 insert into persons (id, tenant_id, email, display_name, auth_source, position) values
 	('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-000000000001', 'ada@haus-a.test', 'Ada Admin', 'local', 'IT-Leitung'),
-	('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-000000000001', 'nils@haus-a.test', 'Nils Normal', 'local', 'Bühnentechnik'),
+	('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-000000000001', 'nils@haus-a.test', 'Nils Normal', 'local', 'Technik'),
 	('00000000-0000-4000-8000-0000000000c3', '00000000-0000-4000-8000-000000000001', 'hanna@haus-a.test', 'Hanna Hub', 'local', 'Kostüm'),
 	('00000000-0000-4000-8000-0000000000c4', '00000000-0000-4000-8000-000000000002', 'bea@zweithaus.test', 'Bea Bauer', 'local', 'Tanz'),
 	('00000000-0000-4000-8000-0000000000c5', '00000000-0000-4000-8000-000000000001', 'rita@haus-a.test', 'Rita Redaktion', 'local', 'Kommunikation'),
@@ -36,7 +36,7 @@ insert into unit_members (unit_id, person_id, is_primary, may_write_news) values
 insert into topics (id, name) values ('00000000-0000-4000-8000-0000000000e1', 'Software');
 insert into videos (id, unit_id, title, description, status, tenant_ids, key_enc, bytes, duration_sec, heights, captions_vtt, captions_text, chapters, created_by, published_at) values
 	('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000a1', 'Drucker einrichten', 'So richtest du den Drucker ein.', 'veroeffentlicht', '{00000000-0000-4000-8000-000000000001}', 'x', 1000, 125, '{360}', E'WEBVTT\n\n00:00.000 --> 00:02.000\nHallo\n', 'Hallo', '[{"s":0,"t":"Einleitung"},{"s":60,"t":"Treiber"}]', '00000000-0000-4000-8000-0000000000c1', now()),
-	('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000b1', 'Probe im Entwurf', '', 'entwurf', null, 'x', 1000, 60, '{360}', null, '', '[]', '00000000-0000-4000-8000-0000000000c3', null);
+	('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000b1', 'Video im Entwurf', '', 'entwurf', null, 'x', 1000, 60, '{360}', null, '', '[]', '00000000-0000-4000-8000-0000000000c3', null);
 insert into video_topics (video_id, topic_id) values ('00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000e1');
 
 -- Einführungen und „Neu in Version“ als gesehen, damit nichts die Seiten überdeckt

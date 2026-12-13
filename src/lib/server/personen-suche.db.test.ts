@@ -36,7 +36,12 @@ const pr = (personId: string, roles: Principal['roles'] = []): Principal => ({
 
 const graphSuche = {
 	suchen: async () => [
-		{ id: OID.neu, displayName: 'Lena Neu', mail: 'lena@haus-a.example', jobTitle: 'Inspizienz' },
+		{
+			id: OID.neu,
+			displayName: 'Lena Neu',
+			mail: 'lena@haus-a.example',
+			jobTitle: 'Projektleitung'
+		},
 		{ id: OID.schonDa, displayName: 'Lena Lokal', mail: 'lokal@haus-a.example' },
 		{ id: OID.andererMandant, displayName: 'Lena Fremd', mail: 'lena@haus-b.example' },
 		{
@@ -134,7 +139,7 @@ describe.skipIf(!url)('Personensuche für Teams', () => {
 		expect(t[1]).toMatchObject({
 			id: `entra:${OID.neu}`,
 			entra: true,
-			position: 'Inspizienz',
+			position: 'Projektleitung',
 			mandant: 'HA'
 		});
 	});

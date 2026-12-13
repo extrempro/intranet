@@ -31,7 +31,7 @@ describe('isRole', () => {
 
 describe('unitTypeLabel', () => {
 	it('nimmt den Titel bei Geschäftsführung und Stabsstelle', () => {
-		expect(unitTypeLabel({ type: 'geschaeftsfuehrung', title: 'Intendanz' })).toBe('Intendanz');
+		expect(unitTypeLabel({ type: 'geschaeftsfuehrung', title: 'Direktion' })).toBe('Direktion');
 		expect(unitTypeLabel({ type: 'stabsstelle', title: 'Datenschutzbeauftragte' })).toBe(
 			'Datenschutzbeauftragte'
 		);

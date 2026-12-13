@@ -5,7 +5,7 @@ import { slugify } from './slug';
 describe('slugify', () => {
 	it('ersetzt Umlaute und Sonderzeichen', () => {
 		expect(slugify('Personal (HR)')).toBe('personal-hr');
-		expect(slugify('Bühnentechnik & Maske')).toBe('buehnentechnik-maske');
+		expect(slugify('Grünflächen & Wege')).toBe('gruenflaechen-wege');
 		expect(slugify('  Kaufmännische Geschäftsführung ')).toBe('kaufmaennische-geschaeftsfuehrung');
 		expect(slugify('Straße')).toBe('strasse');
 	});
