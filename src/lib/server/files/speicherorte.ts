@@ -154,7 +154,9 @@ const MEDIEN =
 	/^videos\/[0-9a-f-]{36}(\/[a-z0-9_-]{1,40})*(\/[a-z0-9_-]{1,60}\.(m3u8|mp4|m4s|jpg))?$/;
 
 function medienSchluessel(key: string): string {
-	if (!MEDIEN.test(key) || key.includes('..')) throw new SpeicherFehler('Ungültiger Pfad');
+	// nosemgrep: javascript.lang.security.audit.detect-redos -- Länge begrenzt, Teile durch Trennzeichen eindeutig (kein katastrophales Backtracking)
+	if (key.length > 400 || !MEDIEN.test(key) || key.includes('..'))
+		throw new SpeicherFehler('Ungültiger Pfad');
 	return key;
 }
 

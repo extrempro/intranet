@@ -107,7 +107,7 @@
 				new Promise((_, nein) => setTimeout(() => nein(new Error('timeout')), 5000))
 			]);
 		} catch {
-			// nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- ziel ist durch sicher() auf einen Pfad derselben Herkunft begrenzt
+			// nosemgrep: javascript.browser.security.js-open-redirect -- ziel ist durch sicher() auf einen Pfad derselben Herkunft begrenzt
 			return location.replace(ziel);
 		}
 		let ctx = null;

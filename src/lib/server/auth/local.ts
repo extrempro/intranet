@@ -109,6 +109,7 @@ export async function inviteLocalPerson(input: {
 			to: email,
 			subject: 'Deine Einladung ins Intranet',
 			text: `Hallo ${name},\n\ndu bist ins Intranet eingeladen. Leg dein Passwort und deinen zweiten Faktor hier fest:\n${link}\n\nDer Link gilt 7 Tage und nur einmal.`,
+			// nosemgrep: javascript.lang.security.html-in-template-string -- Name und Link mit escapeHtml
 			html: `<p>Hallo ${escapeHtml(name)},</p><p>du bist ins Intranet eingeladen. Leg dein Passwort und deinen zweiten Faktor hier fest:</p><p><a href="${escapeHtml(link)}">Einladung annehmen</a></p><p>Der Link gilt 7 Tage und nur einmal.</p>`
 		});
 	} catch (err) {
@@ -543,6 +544,7 @@ export async function changePassword(input: {
 			to: p.email,
 			subject: 'Dein Passwort für das Intranet wurde geändert',
 			text: `Hallo ${p.name},\n\ndein Passwort für das Intranet wurde soeben im Konto geändert. Andere Anmeldungen wurden beendet.\n\nWarst du das nicht? Dann wende dich bitte sofort an die IT.`,
+			// nosemgrep: javascript.lang.security.html-in-template-string -- Name und Link mit escapeHtml
 			html: `<p>Hallo ${escapeHtml(p.name)},</p><p>dein Passwort für das Intranet wurde soeben im Konto geändert. Andere Anmeldungen wurden beendet.</p><p>Warst du das nicht? Dann wende dich bitte sofort an die IT.</p>`
 		}).catch((err) => console.error('Bestätigung nicht verschickt:', err));
 	return { ok: true, beendet };

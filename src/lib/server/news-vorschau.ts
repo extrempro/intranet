@@ -24,6 +24,7 @@ export function tabellenVorschau(html: string | null | undefined): string[][] | 
 			.slice(1)
 			.slice(0, SPALTEN)
 			.map((z) => {
+				// nosemgrep: javascript.lang.security.html-in-template-string -- kein HTML in der Ausgabe: htmlToText liefert Text aus bereits bereinigtem HTML
 				const t = htmlToText(`<p>${z.replace(/^[^>]*>/, '')}`);
 				return t.length > ZELLE ? `${t.slice(0, ZELLE - 1)}…` : t;
 			});
