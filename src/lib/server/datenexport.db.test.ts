@@ -36,6 +36,7 @@ function entpacken(zip: Uint8Array): Record<string, string> {
 type Locals = Record<string, unknown>;
 type Handler = (e: {
 	locals: Locals;
+	request: Request;
 	params: Record<string, string>;
 	getClientAddress: () => string;
 }) => Promise<Response>;
@@ -123,7 +124,7 @@ describe.skipIf(!url)('Datenexport', () => {
 		const person = JSON.parse(d['person.json']);
 		expect(person.profil.email).toBe('ich@example.org');
 		expect(person.mitgliedschaften[0].name).toBe('Technik');
-		const gespraeche = JSON.parse(d['nachrichten.json']);
+		const gespraeche = JSON.parse(d['nachrichten.json']).gespraeche;
 		expect(gespraeche).toHaveLength(1);
 		expect(gespraeche[0].nachrichten.map((n: { body: string }) => n.body)).toEqual([
 			'Hallo von mir',
@@ -163,8 +164,9 @@ describe.skipIf(!url)('Datenexport', () => {
 				: null
 		};
 	}
-	const event = (l: Locals, id = '') => ({
+	const event = (l: Locals, id = '', site = 'same-origin') => ({
 		locals: l,
+		request: new Request('http://localhost/x', { headers: { 'sec-fetch-site': site } }),
 		params: { id },
 		getClientAddress: () => '192.0.2.1'
 	});
@@ -215,6 +217,54 @@ describe.skipIf(!url)('Datenexport', () => {
 			sql`select count(*)::int as n from audit_log where action = 'datenexport' and actor_id = ${ADMIN} and entity_id = ${ICH}`
 		);
 		expect(n).toBe(1);
+	});
+
+	it('von einer fremden Seite ausgelöst: 403, kein Protokoll, kein Hinweis', async () => {
+		const vorher = await db.execute<{ n: number }>(
+			sql`select count(*)::int as n from audit_log where action = 'datenexport'`
+		);
+		for (const site of ['cross-site', 'same-site'])
+			expect(await status(async () => admin(event(await locals(ADMIN, true), ICH, site)))).toBe(
+				403
+			);
+		expect(await status(async () => selbst(event(await locals(ICH, true), '', 'cross-site')))).toBe(
+			403
+		);
+		const nachher = await db.execute<{ n: number }>(
+			sql`select count(*)::int as n from audit_log where action = 'datenexport'`
+		);
+		expect(nachher[0].n).toBe(vorher[0].n);
+		// Direkter Aufruf (Adresszeile) ist erlaubt
+		expect(await status(async () => selbst(event(await locals(FREMD, true), '', 'none')))).toBe(
+			200
+		);
+	});
+
+	it('Postfach-Antworten nur mit dem Namen des Postfachs, fremde Adressen nicht', async () => {
+		const G3 = '00000000-0000-0000-0000-0000000000f3';
+		await db.execute(
+			sql`insert into conversations (id, kind, subject, role_box) values (${G3}, 'anfrage', 'Frage an Moderation', 'moderation')`
+		);
+		await db.execute(
+			sql`insert into conversation_members (conversation_id, person_id) values (${G3}, ${ICH})`
+		);
+		await db.execute(sql`
+			insert into messages (conversation_id, author_id, as_role, body) values
+				(${G3}, ${DU}, true, 'Antwort der Moderation')`);
+		await db.execute(sql`
+			insert into audit_log (category, action, actor_id, entity_type, entity_id, details, ip_prefix)
+			values ('admin', 'person.update', ${ADMIN}, 'person', ${ICH}, '{"feld":"position"}', '198.51.100.0/24')`);
+		const d = entpacken((await exportieren(ICH)).data);
+		const g = JSON.parse(d['nachrichten.json']).gespraeche.find(
+			(x: { subject: string }) => x.subject === 'Frage an Moderation'
+		);
+		expect(g.nachrichten[0].von).not.toBe('Udo Beispiel');
+		expect(g.nachrichten[0].von).toMatch(/Moderation/);
+		expect(g.beteiligte).toEqual(['Ina Beispiel']);
+		expect(d['protokoll.json']).not.toContain('198.51.100.0/24');
+		// Postfach-Antworten erscheinen beim Verfasser
+		const du = JSON.parse(entpacken((await exportieren(DU)).data)['nachrichten.json']);
+		expect(JSON.stringify(du)).toContain('Antwort der Moderation');
 	});
 
 	it('höchstens 5 Exporte je Stunde', async () => {

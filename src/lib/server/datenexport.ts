@@ -10,6 +10,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { db } from './db/index.ts';
 import { readStored } from './files/store.ts';
+import { ROLE_LABEL } from './messages.ts';
 import { zip } from './zip.ts';
 
 type Zeile = Record<string, unknown>;
@@ -23,19 +24,28 @@ const LIES_MICH = `Kopie deiner Daten aus dem Intranet
 Diese Datei enthält alle Daten, die das Intranet über dich speichert, als JSON
 (maschinenlesbar, z. B. mit einem Texteditor oder Browser zu öffnen):
 
-- person.json: Profil, Mandant, Abteilungen und Hubs, Rollen, Standorte, Leitung, Zuständigkeiten
+- person.json: Profil, Mandant, Abteilungen und Hubs, Rollen, Standorte, Leitung, Ansprechperson,
+  Zuständigkeiten, Einladungen
 - einstellungen.json: Darstellung, Startseite, Favoriten, Benachrichtigungen
 - anmeldung.json: Sitzungen (gekürzte Adresse), Passkeys, lokales Konto, Kalender-Abos, Push-Geräte
-- protokoll.json: Einträge im Protokoll, die dich betreffen oder die du ausgelöst hast
+- protokoll.json: Einträge im Protokoll, die dich betreffen oder die du ausgelöst hast (bei
+  Einträgen über andere Personen ohne Einzelheiten)
 - benachrichtigungen.json: deine Benachrichtigungen
-- nachrichten.json: Gespräche, an denen du beteiligt bist, mit allen Nachrichten
+- nachrichten.json: Gespräche, an denen du beteiligt bist, mit allen Nachrichten (Antworten eines
+  Postfachs mit dem Namen des Postfachs), und deine eigenen Antworten für ein Postfach
 - beitraege.json: was du angelegt hast (Titel und Datum; die Inhalte gehören der Einheit)
-- beteiligung.json: Reaktionen, Umfragen, Fortschritt in der Mediathek, Hubs, Anträge, Rückmeldungen, Entwürfe
+- beteiligung.json: Reaktionen, Umfragen, Fortschritt in der Mediathek, Hubs, Anträge, Rückmeldungen,
+  Meldungen zu Anzeigen, Themenvorschläge, ausgeblendete dringende Meldungen, Entwürfe
 - profilfoto.*: dein Profilfoto, falls vorhanden
 
 Nicht enthalten sind Geheimnisse wie Passwort, Schlüssel und Zugangscodes sowie
 Bildschirmfotos zu Rückmeldungen. Zeiten in UTC.
 `;
+
+const postfach = (box: unknown) =>
+	typeof box === 'string' && box in ROLE_LABEL
+		? ROLE_LABEL[box as keyof typeof ROLE_LABEL]
+		: 'Postfach';
 
 const json = (wert: unknown) => new TextEncoder().encode(JSON.stringify(wert, null, 2) + '\n');
 
@@ -80,6 +90,14 @@ export async function datenexport(
 					when second_lead_person_id = ${P} then 'zweite Leitung' else 'Vertretung' end as rolle
 			from units where ${P} in (lead_person_id, second_lead_person_id, deputy_person_id)
 			order by name`),
+		ansprechperson: await q(sql`
+			select u.name as einheit, c.task from unit_contacts c join units u on u.id = c.unit_id
+			where c.person_id = ${P} order by u.name, c.position`),
+		standort_betrieb: await q(sql`
+			select l.name, o.created_at from location_operators o join locations l on l.id = o.location_id
+			where o.person_id = ${P}`),
+		einladungen: await q(sql`
+			select created_at, expires_at, used_at from invitations where person_id = ${P} order by created_at`),
 		zustaendigkeiten: await q(sql`
 			select u.name as einheit, r.topic, r.description,
 				case when r.person_id = ${P} then 'zuständig' else 'Vertretung' end as rolle
@@ -87,7 +105,11 @@ export async function datenexport(
 			where ${P} in (r.person_id, r.deputy_id) order by u.name, r.topic`)
 	};
 
-	const [vorlieben] = await q(sql`select * from person_preferences where person_id = ${P}`);
+	// Spalten einzeln, damit neue Spalten (etwa mit Geheimnissen) nicht ungeprüft im Export landen
+	const [vorlieben] = await q(sql`
+		select theme, home_layout, calendar_tenants, notify, board_tenants, behind_tenants, help_seen,
+			news_seen_at, hub_defaults, version_hint, version_seen, video_progress, list_view, updated_at
+		from person_preferences where person_id = ${P}`);
 	const einstellungen = {
 		einstellungen: vorlieben ?? null,
 		favoriten: await q(
@@ -121,7 +143,10 @@ export async function datenexport(
 	};
 
 	const protokoll = await q(sql`
-		select a.at, a.category, a.action, a.entity_type, a.entity_id, a.details, a.ip_prefix,
+		select a.at, a.category, a.action, a.entity_type, a.entity_id,
+			-- Einzelheiten nicht, wenn sie eine andere Person betreffen; Adresse nur bei eigenen Einträgen
+			case when a.entity_type = 'person' and a.entity_id <> ${P}::text then null else a.details end as details,
+			case when a.actor_id = ${P} then a.ip_prefix end as ip_prefix,
 			case when a.actor_id = ${P} then 'du' else coalesce(p.display_name, 'unbekannt') end as ausgeloest_von
 		from audit_log a left join persons p on p.id = a.actor_id
 		where a.actor_id = ${P} or (a.entity_type = 'person' and a.entity_id = ${P}::text)
@@ -145,13 +170,23 @@ export async function datenexport(
 					select p.display_name from conversation_members m join persons p on p.id = m.person_id
 					where m.conversation_id = ${g.id as string} order by p.display_name`)
 			).map((r) => r.display_name),
-			nachrichten: await q(sql`
-				select coalesce(p.display_name, 'unbekannt') as von, m.author_id = ${P} as von_dir,
-					m.as_role as als_postfach, m.body, m.created_at
-				from messages m left join persons p on p.id = m.author_id
-				where m.conversation_id = ${g.id as string} order by m.created_at`)
+			// Für ein Postfach geschrieben: wie in der Oberfläche nur der Name des Postfachs
+			nachrichten: (
+				await q(sql`
+					select coalesce(p.display_name, 'unbekannt') as von, m.author_id = ${P} as von_dir,
+						m.as_role as als_postfach, m.body, m.created_at
+					from messages m left join persons p on p.id = m.author_id
+					where m.conversation_id = ${g.id as string} order by m.created_at`)
+			).map((n) => (n.als_postfach && !n.von_dir ? { ...n, von: postfach(g.role_box) } : n))
 		});
 	}
+	// Eigene Antworten für ein Postfach in Gesprächen, an denen die Person nicht beteiligt ist
+	const alsPostfach = await q(sql`
+		select c.subject, c.role_box, m.body, m.created_at from messages m
+		join conversations c on c.id = m.conversation_id
+		where m.author_id = ${P} and m.as_role and not exists (
+			select 1 from conversation_members cm where cm.conversation_id = c.id and cm.person_id = ${P}
+		) order by m.created_at`);
 
 	const beitraege = {
 		neuigkeiten: await q(
@@ -201,6 +236,13 @@ export async function datenexport(
 			select kind, text, page, status, answer, created_at, closed_at,
 				screenshot_file_id is not null as bildschirmfoto
 			from feedback where person_id = ${P} order by created_at`),
+		meldungen_zu_anzeigen: await q(sql`
+			select b.title as anzeige, r.reason, r.created_at, r.resolved_at from board_reports r
+			left join board_ads b on b.id = r.ad_id where r.reporter_id = ${P} order by r.created_at`),
+		themen_vorgeschlagen: await q(sql`
+			select name, created_at from topic_suggestions where suggested_by = ${P} order by created_at`),
+		dringende_ausgeblendet: await q(sql`
+			select n.title from urgent_dismissals d join news n on n.id = d.news_id where d.person_id = ${P}`),
 		entwuerfe: await q(sql`
 			select art, title, fields, created_at, updated_at from drafts
 			where person_id = ${P} order by updated_at desc`)
@@ -216,7 +258,10 @@ export async function datenexport(
 		{ name: 'anmeldung.json', data: json(anmeldung) },
 		{ name: 'protokoll.json', data: json(protokoll) },
 		{ name: 'benachrichtigungen.json', data: json(benachrichtigungen) },
-		{ name: 'nachrichten.json', data: json(nachrichten) },
+		{
+			name: 'nachrichten.json',
+			data: json({ gespraeche: nachrichten, als_postfach: alsPostfach })
+		},
 		{ name: 'beitraege.json', data: json(beitraege) },
 		{ name: 'beteiligung.json', data: json(beteiligung) }
 	];
@@ -225,5 +270,5 @@ export async function datenexport(
 		if (foto) dateien.push({ name: `profilfoto.${ENDUNG[foto.mime] ?? 'bin'}`, data: foto.data });
 	}
 	const tag = jetzt.toISOString().slice(0, 10);
-	return { name: `meine-daten-${tag}.zip`, data: zip(dateien) };
+	return { name: `meine-daten-${tag}.zip`, data: zip(dateien, jetzt) };
 }
