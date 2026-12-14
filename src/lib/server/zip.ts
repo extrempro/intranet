@@ -15,7 +15,19 @@ export function crc32(data: Uint8Array): number {
 	return (c ^ 0xffffffff) >>> 0;
 }
 
-export function zip(files: { name: string; data: Uint8Array }[]): Uint8Array {
+/** Zeit und Datum im DOS-Format (lokale Felder des ZIP), in UTC */
+function dosZeit(d: Date): number {
+	const zeit =
+		(d.getUTCHours() << 11) | (d.getUTCMinutes() << 5) | Math.floor(d.getUTCSeconds() / 2);
+	const datum =
+		((Math.max(d.getUTCFullYear(), 1980) - 1980) << 9) |
+		((d.getUTCMonth() + 1) << 5) |
+		d.getUTCDate();
+	return ((datum << 16) | zeit) >>> 0;
+}
+
+export function zip(files: { name: string; data: Uint8Array }[], jetzt = new Date()): Uint8Array {
+	const stempel = dosZeit(jetzt);
 	const parts: Buffer[] = [];
 	const central: Buffer[] = [];
 	let offset = 0;
@@ -27,7 +39,7 @@ export function zip(files: { name: string; data: Uint8Array }[]): Uint8Array {
 		local.writeUInt16LE(20, 4); // Version
 		local.writeUInt16LE(0x0800, 6); // UTF-8-Namen
 		local.writeUInt16LE(0, 8); // ohne Kompression
-		local.writeUInt32LE(0, 10); // Zeit/Datum
+		local.writeUInt32LE(stempel, 10); // Zeit/Datum
 		local.writeUInt32LE(crc, 14);
 		local.writeUInt32LE(f.data.length, 18);
 		local.writeUInt32LE(f.data.length, 22);
@@ -40,7 +52,7 @@ export function zip(files: { name: string; data: Uint8Array }[]): Uint8Array {
 		c.writeUInt16LE(20, 6);
 		c.writeUInt16LE(0x0800, 8);
 		c.writeUInt16LE(0, 10);
-		c.writeUInt32LE(0, 12);
+		c.writeUInt32LE(stempel, 12);
 		c.writeUInt32LE(crc, 16);
 		c.writeUInt32LE(f.data.length, 20);
 		c.writeUInt32LE(f.data.length, 24);

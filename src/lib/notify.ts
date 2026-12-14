@@ -88,7 +88,7 @@ export const TOPICS: TopicDefinition[] = [
 	{
 		key: 'ansicht',
 		label: 'Ansicht durch System-Admins',
-		hint: 'wenn jemand deine Rechte prüft',
+		hint: 'wenn jemand deine Rechte prüft oder deine Daten exportiert',
 		defaults: { bell: true, push: false, email: false },
 		fixed: ['bell'],
 		pushOhneInhalt: true,

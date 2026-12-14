@@ -10,6 +10,11 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.47.0 · 14.12.2026 · Meine Daten herunterladen
+
+- Neu unter Konto: „Meine Daten herunterladen“. Du bekommst eine Kopie von allem, was das Intranet über dich speichert, als ZIP-Datei.
+- System-Admins können denselben Export für eine Person erstellen, wenn jemand nach seinen Daten fragt. Die Person bekommt dann einen Hinweis.
+
 ## 0.46.1 · 14.12.2026 · Rückmeldungen ohne Text auf dem Sperrbildschirm
 
 - Push-Nachrichten zu neuen Rückmeldungen (nur Verwaltung) zeigen auf dem Handy keinen Text mehr, sondern nur „Neue Rückmeldung im Intranet“.

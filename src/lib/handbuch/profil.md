@@ -13,3 +13,7 @@ Unter **Mein Konto** (Menü oben rechts, auf dem Handy **Konto**) pflegst du dei
 - **Profilfoto**: freiwillig. Du wählst den Ausschnitt selbst. Gespeichert wird verschlüsselt und ohne Metadaten wie Ort oder Kamera. Du kannst es jederzeit löschen.
 
 Deinen Standort für den Speiseplan wählst du unter **Konto → Meine Standorte**. Wie andere dich sehen, zeigt „So sehen dich andere“.
+
+## Meine Daten herunterladen
+
+Unter **Konto → Meine Daten herunterladen** bekommst du eine Kopie von allem, was das Intranet über dich speichert, als ZIP-Datei: Profil, Rollen, Einstellungen, Anmeldungen, Benachrichtigungen, deine Gespräche mit allen Nachrichten, was du angelegt hast, Reaktionen, Umfragen, Rückmeldungen, Entwürfe und dein Profilfoto. Vorher bestätigst du kurz deine Anmeldung. Passwort und Schlüssel sind nicht enthalten.

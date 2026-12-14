@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.46.1 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.47.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -497,6 +497,7 @@ Gruppen:
 
 - **Persönlich**: Profil (Foto), Standorte, Kontaktdaten.
 - **Benachrichtigungen**: Tabelle (11.2); Meine Hubs; Zusammenfassung; Ruhezeiten.
+- **Meine Daten**: Kopie aller Daten über die Person als ZIP (Kap. 15, Einzelheiten in `docs/datenschutz.md`); nach erneuter Anmeldung, nie in „Ansicht als …“. System-Admins erzeugen denselben Export unter Verwaltung → Benutzer → Person → Auskunft (Protokoll, Hinweis an die Person, Thema „Ansicht durch System-Admins“).
 - **Weitere Einstellungen**: Darstellung, Sicherheit (zweiter Faktor, Passkeys, Wiederherstellungscodes, Sitzungen), Hilfe und Verwaltung (Handbuch, Führung erneut starten, Einführungen wieder anbieten, Rückmeldung, Redaktion, Verwaltung).
 
 ---
