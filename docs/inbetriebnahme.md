@@ -190,7 +190,7 @@ Das Intranet prüft sich alle 5 Minuten selbst und meldet Änderungen den System
    echo "STATUS_TOKEN=$(openssl rand -hex 32)" >> .env
    ```
    Ohne `STATUS_TOKEN` gibt es `/status` nicht. Verwaltung → System zeigt „Abfrage für einen Monitor: eingerichtet“.
-2. **Am Proxy** `/status` nach außen sperren. Der Monitor fragt intern ab, direkt `http://<APP_BIND>:<APP_PORT>/status`.
+2. **Am Proxy** `/status` nach außen sperren. Der Monitor fragt intern ab, direkt `http://<APP_BIND>:<APP_PORT>/status`. Für `/status` zählt immer die Adresse der Verbindung, `ADDRESS_HEADER` gilt dort nicht. Der Token geht dabei unverschlüsselt durchs interne Netz: Monitor und Docker-Host im selben geschützten Netz (oder VPN) betreiben.
 3. **Zabbix 7.0:** Die Vorlage [`docs/zabbix/intranet.yaml`](zabbix/intranet.yaml) importieren (Datenerfassung → Vorlagen → Importieren), dem Host zuweisen und dort die Makros setzen:
 
    | Makro                      | Wert                                                      |
@@ -203,7 +203,7 @@ Das Intranet prüft sich alle 5 Minuten selbst und meldet Änderungen den System
 
 4. **Doppelte Mails vermeiden:** Verschickt Zabbix die Alarme, das Feld „Alarm-Adresse“ unter Verwaltung → System leer lassen.
 
-Andere Monitore: `GET /status` mit `Authorization: Bearer <Token>`; HTTP 200 heißt in Ordnung oder Warnung, 503 Fehler. Aufbau der Antwort in `docs/spec.md`, Kap. 14.2. Mehr als 30 Abfragen in der Minute oder 10 falsche Tokens in 10 Minuten je Adresse beantwortet das Intranet mit 429.
+Andere Monitore: `GET /status` mit `Authorization: Bearer <Token>`; HTTP 200 heißt in Ordnung oder Warnung, 503 Fehler. Aufbau der Antwort in `docs/spec.md`, Kap. 14.2. Mehr als 30 Abfragen in der Minute oder mehr als 10 falsche Tokens in 10 Minuten je Adresse beantwortet das Intranet mit 429; ein richtiger Token wird wegen fremder Fehlversuche nicht gesperrt.
 
 ### Häufige Störungen
 

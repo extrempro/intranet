@@ -14,7 +14,10 @@ const ADMIN = '00000000-0000-0000-0000-0000000000a1';
 const NORMAL = '00000000-0000-0000-0000-0000000000a2';
 const TOKEN = 'z'.repeat(48);
 
-type Get = (e: { request: Request; getClientAddress: () => string }) => Promise<Response>;
+type Get = (e: {
+	request: Request;
+	platform: { req: { socket: { remoteAddress: string } } };
+}) => Promise<Response>;
 
 describe.skipIf(!url)('Überwachung und Alarm', () => {
 	let db: typeof import('./db/index.ts').db;
@@ -26,7 +29,7 @@ describe.skipIf(!url)('Überwachung und Alarm', () => {
 			request: new Request('http://localhost/status', {
 				headers: auth ? { authorization: auth } : {}
 			}),
-			getClientAddress: () => ip
+			platform: { req: { socket: { remoteAddress: ip } } }
 		});
 
 	beforeAll(async () => {
@@ -80,13 +83,23 @@ describe.skipIf(!url)('Überwachung und Alarm', () => {
 		expect(n).toBe(4);
 	});
 
-	it('nach 10 Fehlversuchen gesperrt, auch mit richtigem Token (429)', async () => {
+	it('nach 10 Fehlversuchen: falsche Tokens 429, der richtige wird nie gesperrt', async () => {
 		for (let i = 0; i < 10; i++) await abfrage('Bearer falsch', '192.0.2.30');
-		const r = await abfrage(`Bearer ${TOKEN}`, '192.0.2.30');
+		const r = await abfrage('Bearer falsch', '192.0.2.30');
 		expect(r.status).toBe(429);
 		expect(Number(r.headers.get('retry-after'))).toBeGreaterThan(0);
-		// andere Adresse nicht betroffen
-		expect((await abfrage(`Bearer ${TOKEN}`, '192.0.2.31')).status).not.toBe(429);
+		expect([200, 503]).toContain((await abfrage(`Bearer ${TOKEN}`, '192.0.2.30')).status);
+	});
+
+	it('Header wie X-Forwarded-For ändern die Adresse nicht', async () => {
+		for (let i = 0; i < 10; i++)
+			await GET({
+				request: new Request('http://localhost/status', {
+					headers: { authorization: 'Bearer falsch', 'x-forwarded-for': `198.51.100.${i}` }
+				}),
+				platform: { req: { socket: { remoteAddress: '192.0.2.60' } } }
+			});
+		expect((await abfrage('Bearer falsch', '192.0.2.60')).status).toBe(429);
 	});
 
 	it('richtiger Token: JSON ohne Personendaten, nicht im Cache', async () => {
@@ -106,7 +119,7 @@ describe.skipIf(!url)('Überwachung und Alarm', () => {
 		expect(text).not.toContain('Admin');
 	});
 
-	it('mehr als 30 Abfragen je Minute: 429', async () => {
+	it('mehr als 30 Abfragen mit Token je Minute: 429', async () => {
 		let letzte = 0;
 		for (let i = 0; i < 31; i++) letzte = (await abfrage(`Bearer ${TOKEN}`, '192.0.2.50')).status;
 		expect(letzte).toBe(429);
@@ -136,7 +149,7 @@ describe.skipIf(!url)('Überwachung und Alarm', () => {
 		expect(await glocke(ADMIN)).toContain('Entwarnung: Migrationen wieder in Ordnung.');
 	});
 
-	it('Alarm: bestehender Fehler höchstens einmal am Tag erinnert', async () => {
+	it('Alarm: bestehender Fehler erst nach einem Tag erinnert', async () => {
 		await db.execute(sql`
 			update settings set value = jsonb_set(value, '{migrationen}', '"ok"') where key = 'alarm_stand'`);
 		// Migrationen künstlich unvollständig: eingespielte Einträge vorübergehend entfernen
@@ -145,15 +158,18 @@ describe.skipIf(!url)('Überwachung und Alarm', () => {
 			sql`delete from drizzle.__drizzle_migrations where id = (select max(id) from drizzle.__drizzle_migrations)`
 		);
 		try {
-			const w = await alarm.pruefeAlarm();
+			const t0 = Date.now();
+			const w = await alarm.pruefeAlarm(t0);
 			expect(w.map((x) => x.name)).toContain('migrationen');
-			await alarm.pruefeAlarm();
-			await alarm.pruefeAlarm();
-			const titel = await glocke(ADMIN);
+			await alarm.pruefeAlarm(t0 + 5 * 60_000);
+			await alarm.pruefeAlarm(t0 + 23 * 3600_000);
+			const erinnerung = 'Fehler besteht weiter: Migrationen. Details unter System.';
+			let titel = await glocke(ADMIN);
 			expect(titel.filter((t) => t.startsWith('Fehler: Migrationen'))).toHaveLength(1);
-			expect(
-				titel.filter((t) => t === 'Fehler besteht weiter: Migrationen. Details unter System.')
-			).toHaveLength(1);
+			expect(titel.filter((t) => t === erinnerung)).toHaveLength(0);
+			await alarm.pruefeAlarm(t0 + 25 * 3600_000);
+			titel = await glocke(ADMIN);
+			expect(titel.filter((t) => t === erinnerung)).toHaveLength(1);
 		} finally {
 			await db.execute(
 				sql`insert into drizzle.__drizzle_migrations select * from m where id not in (select id from drizzle.__drizzle_migrations)`

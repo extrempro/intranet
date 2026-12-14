@@ -13,11 +13,15 @@ import { getEntraConfig } from '#lib/server/auth/entra.ts';
 import { lastSync, syncRunning } from '#lib/server/auth/entra-sync.ts';
 import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import { mailConfigured } from '#lib/server/mail.ts';
+import { limiter, wait } from '#lib/server/rate-limit.ts';
 import { startklar } from '#lib/server/startklar.ts';
 import { statusToken } from '#lib/server/status-token.ts';
 import { backupStatus, systemStatus } from '#lib/server/system.ts';
 import { zustand } from '#lib/server/zustand.ts';
 import type { Actions, PageServerLoad } from './$types';
+
+/** Test-Mails je Person */
+const testLimit = limiter(5, 10 * 60_000);
 
 function requireSystemAdmin(locals: App.Locals) {
 	const p = requirePrincipal(locals);
@@ -78,8 +82,8 @@ export const actions: Actions = {
 		return { bereich: 'alarm', gespeichert: true };
 	},
 
-	alarmTest: async ({ locals }) => {
-		requireSystemAdmin(locals);
+	alarmTest: async ({ locals, getClientAddress }) => {
+		const p = requireSystemAdmin(locals);
 		const { adresse } = await alarmEinstellung();
 		if (!adresse)
 			return fail(400, { bereich: 'alarmTest', fehler: 'Erst eine Alarm-Adresse eintragen.' });
@@ -88,6 +92,19 @@ export const actions: Actions = {
 				bereich: 'alarmTest',
 				fehler: 'Der E-Mail-Versand ist nicht eingerichtet (Verwaltung → Benachrichtigungen).'
 			});
+		if (!testLimit.hit(p.personId))
+			return fail(429, {
+				bereich: 'alarmTest',
+				fehler: `Zu viele Test-Mails. Versuch es in ${wait(testLimit.retryAfter(p.personId))} noch einmal.`
+			});
+		await audit({
+			category: 'admin',
+			action: 'alarm.test',
+			actorId: p.personId,
+			entityType: 'setting',
+			entityId: 'alarm',
+			ip: getClientAddress()
+		});
 		try {
 			await sendeAlarmMail(adresse, ['Test: Alarm-Mails kommen an.']);
 		} catch {

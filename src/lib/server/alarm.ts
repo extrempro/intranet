@@ -27,6 +27,8 @@ export interface AlarmEinstellung {
 
 const EINSTELLUNG = 'alarm';
 const STAND = 'alarm_stand';
+const ERINNERT = 'alarm_erinnert';
+const TAG = 24 * 3600_000;
 
 export async function alarmEinstellung(): Promise<AlarmEinstellung> {
 	const s = await getSetting<Partial<AlarmEinstellung>>(EINSTELLUNG, {});
@@ -79,12 +81,29 @@ export async function pruefeAlarm(jetzt = Date.now()): Promise<Wechsel[]> {
 	const vorher = await getSetting<Partial<Record<ZName, ZStufe>>>(STAND, {});
 	const liste = wechsel(vorher, z);
 	await setSetting(STAND, stand(z), null);
-	// Fehler, die bestehen bleiben: einmal am Tag in der Glocke erinnern (fester
-	// Titel, damit notifySystemAdmins doppelte Meldungen in 23 Stunden auslässt)
+	// Fehler, die bestehen bleiben: einmal am Tag in der Glocke erinnern,
+	// gerechnet ab dem Alarm bzw. der letzten Erinnerung
+	const erinnert = await getSetting<Partial<Record<ZName, number>>>(ERINNERT, {});
 	const neu = new Set(liste.map((w) => w.name));
-	for (const name of PRUEFUNGEN)
-		if (z.pruefungen[name].stufe === 'fehler' && !neu.has(name) && name !== 'abgleich')
+	let geaendert = false;
+	for (const name of PRUEFUNGEN) {
+		if (z.pruefungen[name].stufe !== 'fehler') {
+			if (erinnert[name] !== undefined) {
+				delete erinnert[name];
+				geaendert = true;
+			}
+			continue;
+		}
+		if (neu.has(name) || erinnert[name] === undefined) {
+			erinnert[name] = jetzt;
+			geaendert = true;
+		} else if (jetzt - erinnert[name] >= TAG && name !== 'abgleich') {
 			await notifySystemAdmins(`Fehler besteht weiter: ${TITEL[name]}. Details unter System.`);
+			erinnert[name] = jetzt;
+			geaendert = true;
+		}
+	}
+	if (geaendert) await setSetting(ERINNERT, erinnert, null);
 	if (!liste.length) return liste;
 
 	const zeilen = liste.map(meldung);
