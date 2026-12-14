@@ -253,7 +253,7 @@
 				Push auf dem Sperrbildschirm
 				<Info
 					thema="Push auf dem Sperrbildschirm"
-					text="Push-Nachrichten erscheinen auch auf dem gesperrten Handy. Nachrichten, interne Beiträge deines Teams und Hinweise zu deinem Konto zeigen dort nie einen Titel, sondern nur zum Beispiel „Neue Nachricht im Intranet“. Den Inhalt siehst du nach dem Entsperren mit einem Tipp auf die Nachricht."
+					text="Push-Nachrichten erscheinen auch auf dem gesperrten Handy. Nachrichten, interne Beiträge deines Teams, Hinweise zu deinem Konto und neue Rückmeldungen zeigen dort nie einen Titel, sondern nur zum Beispiel „Neue Nachricht im Intranet“. Den Inhalt siehst du nach dem Entsperren mit einem Tipp auf die Nachricht."
 				/>
 			</h3>
 			<label class="option-schalter">

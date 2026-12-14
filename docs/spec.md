@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.46.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.46.1 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -459,7 +459,7 @@ Arbeitsliste (keine Einstellungen). Sichtbar mit der Rolle Redaktion; mit der Ro
 
 - **Glocke** im Intranet.
 - **Web Push** (VAPID). Auf dem iPhone erst nach „Zum Home-Bildschirm“. Inhalt Ende-zu-Ende verschlüsselt (RFC 8291); die Push-Dienste sehen ihn nicht, wohl aber der Sperrbildschirm:
-  - **Nie mit Titel:** Nachrichten („Neue Nachricht im Intranet“), Intern aus deiner Abteilung („Neuer interner Beitrag im Intranet“), Ansicht durch System-Admins („Hinweis zu deinem Konto im Intranet“).
+  - **Nie mit Titel:** Nachrichten („Neue Nachricht im Intranet“), Intern aus deiner Abteilung („Neuer interner Beitrag im Intranet“), Ansicht durch System-Admins („Hinweis zu deinem Konto im Intranet“), Neue Rückmeldungen („Neue Rückmeldung im Intranet“; der Zusatz enthält einen Ausschnitt des eingegebenen Texts).
   - **Sonst** Titel und Absender wie in der Glocke. Schalter im Konto „Titel in Push-Nachrichten zeigen“ (Standard an); aus: jede Push-Nachricht nur mit dem Thema, auch Dringendes („Dringende Meldung im Intranet“).
   - **Sammelnachricht** (nach Ruhezeit oder Abwesenheit): Anzahl und höchstens drei Titel, nur aus Themen, die Titel zeigen dürfen.
   - Glocke, E-Mail und Teams bleiben unverändert.

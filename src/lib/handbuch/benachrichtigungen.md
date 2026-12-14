@@ -34,7 +34,7 @@ In der Teams-App gibt es kein Push. Für Handy oder Browser schaltest du Push do
 
 ## Push auf dem Sperrbildschirm
 
-Push-Nachrichten erscheinen auch auf dem gesperrten Handy. Nachrichten, interne Beiträge deines Teams und Hinweise zu deinem Konto zeigen dort deshalb nie einen Titel, sondern nur zum Beispiel „Neue Nachricht im Intranet“. Tippst du darauf, siehst du nach dem Entsperren den Inhalt.
+Push-Nachrichten erscheinen auch auf dem gesperrten Handy. Nachrichten, interne Beiträge deines Teams, Hinweise zu deinem Konto und neue Rückmeldungen (nur Verwaltung) zeigen dort deshalb nie einen Titel, sondern nur zum Beispiel „Neue Nachricht im Intranet“. Tippst du darauf, siehst du nach dem Entsperren den Inhalt.
 
 Alles andere kommt mit Titel, zum Beispiel neue Beiträge und dringende Meldungen. Möchtest du auch das nicht, schalte unter **Konto → Benachrichtigungen** „Titel in Push-Nachrichten zeigen“ aus. Dann zeigt jede Push-Nachricht nur das Thema. Glocke, E-Mail und Teams sind davon nicht betroffen.
 

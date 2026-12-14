@@ -113,7 +113,10 @@ export const TOPICS: TopicDefinition[] = [
 		label: 'Neue Rückmeldungen',
 		hint: 'nur Verwaltung',
 		defaults: { bell: true, push: false, email: false },
-		onlyFor: 'verwaltung'
+		onlyFor: 'verwaltung',
+		// Der Zusatz enthält einen Ausschnitt des eingegebenen Texts
+		pushOhneInhalt: true,
+		pushNeutral: 'Neue Rückmeldung im Intranet'
 	},
 	{
 		key: 'system',

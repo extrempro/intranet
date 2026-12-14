@@ -10,6 +10,10 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.46.1 · 14.12.2026 · Rückmeldungen ohne Text auf dem Sperrbildschirm
+
+- Push-Nachrichten zu neuen Rückmeldungen (nur Verwaltung) zeigen auf dem Handy keinen Text mehr, sondern nur „Neue Rückmeldung im Intranet“.
+
 ## 0.46.0 · 14.12.2026 · Push ohne Geheimnisse auf dem Sperrbildschirm
 
 - Push-Nachrichten zu Nachrichten, internen Beiträgen deines Teams und Hinweisen zu deinem Konto zeigen auf dem Handy keinen Titel mehr, sondern nur zum Beispiel „Neue Nachricht im Intranet“. Den Inhalt siehst du nach dem Entsperren.

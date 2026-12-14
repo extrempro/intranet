@@ -59,6 +59,8 @@ cd e2e && npx playwright test # gegen die Testinstanz mit e2e/seed.sql
 | `docs/sicherheit.md`       | ASVS 5.0 L2, Nachprüfungen                                                   |
 | `docs/berechtigungen.md`   | Berechtigungen bei anderen Systemen (Schutzbedarf hoch)                      |
 | `docs/barrierefreiheit.md` | WCAG 2.2 AA                                                                  |
+| `docs/datenschutz.md`      | Daten über Personen, Empfänger, Löschfristen                                 |
+| `docs/design.md`           | Gestaltung, Farben, Bausteine (Werte in `design/tokens.json`)                |
 | `docs/entscheidungen.md`   | technische Entscheidungen                                                    |
 | `docs/inbetriebnahme.md`   | Betrieb vom leeren Server bis Updates                                        |
 | `src/lib/handbuch/`        | Handbuch in der App                                                          |
@@ -73,10 +75,11 @@ cd e2e && npx playwright test # gegen die Testinstanz mit e2e/seed.sql
 - Bedienregeln einhalten: Rückfrage-Dialog (`#lib/frage.svelte.ts`), Rückmeldungen immer sichtbar, Verlassen-Schutz, Pfad, lange Listen, Bearbeiten-Knöpfe nur mit Recht. Abweichungen begründen.
 - WCAG 2.2 AA; jeder neue Screen mit E2E (drei Profile, axe). Im Browser durchspielen: PC und 390 px, hell und dunkel.
 - Handbuch, Führungen, Info-Symbole prüfen und mitziehen. Benachrichtigungen mitdenken; wenn nein, im PR begründen.
-- **Version (SemVer)** bei Änderungen an der App: `package.json` Zeile 3, `package-lock.json` Zeilen 3 und 9, `INTRANET_VERSION` in `.env.example` (nie global ersetzen). **CHANGELOG** nach `-->` als `## X.Y.Z · TT.MM.JJJJ · Titel`, Sprache für alle verständlich.
+- **Version (SemVer)** bei Änderungen an der App: `package.json` Zeile 3, `package-lock.json` Zeilen 3 und 9, `INTRANET_VERSION` in `.env.example`, Zeile „Stand: Version …“ in `README.md` und `docs/spec.md` (nie global ersetzen; die CI prüft, dass überall dieselbe Version steht). Die Zeilen „Stand: Version …“ in anderen Dokumenten unter `docs/` meinen den Stand des jeweiligen Dokuments. **CHANGELOG** nach `-->` als `## X.Y.Z · TT.MM.JJJJ · Titel`, Sprache für alle verständlich.
 - Commits im Format `feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`, `security:` mit deutscher Beschreibung; keine Links auf Claude-Sitzungen.
 - **Sicherheitskritische Pfade** (`.github/sicherheitskritisch.txt`) berührt? Dann vor dem PR Nachprüfung mit unabhängigem Prüfer (Skill `sicherheitspruefung-asvs`), Angriffstests ergänzen, Abschnitt in `docs/sicherheit.md`; im PR die berührten Pfade nennen. Die CI prüft das.
 - **Funde erst veröffentlichen, wenn behoben und ausgerollt.** Unbehobene Funde nie in Repo, Commits, Branch-Namen, Issues oder PR-Texte.
+- Neue oder geänderte Daten über Personen oder Fristen: `docs/datenschutz.md` mitziehen. Geänderte Farben, Abstände oder Bausteine: `docs/design.md` und `design/tokens.json`.
 - Neue Anbindung an ein anderes System: Berechtigung so klein wie möglich, in `docs/berechtigungen.md` eintragen.
 - Neue sicherheitsrelevante Ereignisse ins Audit-Log. Neue Daten über Personen oder neue Rechte im PR nennen.
 

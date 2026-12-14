@@ -152,11 +152,11 @@ jobs:
           for f in README.md LICENSE SECURITY.md CHANGELOG.md .env.example \
             CLAUDE.md CONTRIBUTING.md .github/pull_request_template.md .github/sicherheitskritisch.txt \
             docs/spec.md docs/sicherheit.md docs/barrierefreiheit.md docs/inbetriebnahme.md \
-            docs/berechtigungen.md docs/entscheidungen.md; do
+            docs/berechtigungen.md docs/entscheidungen.md docs/datenschutz.md docs/design.md; do
             if [ ! -s "$f" ]; then echo "::error file=$f::fehlt oder ist leer"; fehlt=1; fi
           done
           exit $fehlt
-      - name: Version in package.json, CHANGELOG.md und .env.example gleich
+      - name: Version in package.json, CHANGELOG.md, .env.example, README und Spezifikation gleich
         run: |
           V=$(node -p "require('./package.json').version")
           L=$(node -p "require('./package-lock.json').version")
@@ -167,6 +167,10 @@ jobs:
           [ "$E" = "$V" ] || { echo "::error file=.env.example::INTRANET_VERSION=$E statt $V"; exit 1; }
           grep -Eq "^## ${V//./\\.} · [0-9]{2}\.[0-9]{2}\.[0-9]{4} · .+" CHANGELOG.md \
             || { echo "::error file=CHANGELOG.md::Eintrag „## $V · TT.MM.JJJJ · Titel“ fehlt"; exit 1; }
+          for f in README.md docs/spec.md; do
+            grep -Eq "^Stand: Version ${V//./\\.}( |$)" "$f" \
+              || { echo "::error file=$f::„Stand: Version $V“ fehlt"; exit 1; }
+          done
 
   # Sicherheitskritische Pfade (.github/sicherheitskritisch.txt): Ändert ein Pull
   # Request eine dieser Dateien, muss er docs/sicherheit.md ergänzen (Nachprüfung
