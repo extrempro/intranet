@@ -381,9 +381,11 @@ function mailFor(name: string, items: Pending[], digest: boolean) {
 	const line = (n: Pending) =>
 		`${TOPIC_LABEL[n.topic] ?? n.topic}: ${n.title}${n.detail ? ` (${n.detail})` : ''}\n${base}${n.link}`;
 	const text = `Hallo ${name},\n\n${items.map(line).join('\n\n')}\n\nDeine Einstellungen: ${base}/konto/benachrichtigungen`;
+	// nosemgrep: javascript.lang.security.html-in-template-string -- Name, Thema, Titel, Detail und Link mit escapeHtml
 	const html = `<p>Hallo ${escapeHtml(name)},</p><ul>${items
 		.map(
 			(n) =>
+				// nosemgrep: javascript.lang.security.html-in-template-string -- Name, Thema, Titel, Detail und Link mit escapeHtml
 				`<li><strong>${escapeHtml(TOPIC_LABEL[n.topic] ?? n.topic)}:</strong> <a href="${escapeHtml(base + n.link)}">${escapeHtml(n.title)}</a>${n.detail ? ` – ${escapeHtml(n.detail)}` : ''}</li>`
 		)
 		.join(

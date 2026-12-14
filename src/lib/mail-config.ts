@@ -102,6 +102,7 @@ export function parseMailForm(f: Record<string, string>): {
 	const werte: Omit<StoredMail, 'passwordEnc'> = {};
 	const host = clean(f.host);
 	if (host) {
+		// nosemgrep: javascript.lang.security.audit.detect-redos -- Länge begrenzt, Teile durch Trennzeichen eindeutig (kein katastrophales Backtracking)
 		if (!HOST.test(host))
 			fehler.host = 'Bitte einen Servernamen wie smtp.example.de oder eine IP-Adresse.';
 		else werte.host = host.toLowerCase();

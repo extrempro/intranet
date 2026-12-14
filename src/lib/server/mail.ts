@@ -130,7 +130,8 @@ export async function sendMail(msg: MailMessage): Promise<void> {
 		subject: msg.subject,
 		text: msg.text,
 		html: logo
-			? `<p><img src="cid:logo@intranet" alt="${escapeHtml(logo.name)}" style="max-height:48px;width:auto"></p>${msg.html}`
+			? // nosemgrep: javascript.lang.security.html-in-template-string -- Logo-Name mit escapeHtml; msg.html liefern die Aufrufer fertig und escaped
+				`<p><img src="cid:logo@intranet" alt="${escapeHtml(logo.name)}" style="max-height:48px;width:auto"></p>${msg.html}`
 			: msg.html,
 		attachments: logo
 			? [

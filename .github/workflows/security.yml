@@ -1,5 +1,5 @@
 # Sicherheitsprüfungen bei jedem Pull Request, auf main und wöchentlich (Montag 05:07 UTC):
-# statische Analyse mit Semgrep (OWASP Top 10, XSS, TypeScript, Dockerfile),
+# statische Analyse mit Opengrep (JavaScript/TypeScript, XSS, Dockerfile, Actions),
 # Secrets im ganzen Git-Verlauf (Betterleaks), Abhängigkeiten, Konfiguration und
 # Secrets im Repo (Trivy). Die gebauten Images prüft Trivy im CI-Workflow.
 #
@@ -20,26 +20,49 @@ permissions:
   contents: read
 
 jobs:
-  semgrep:
-    name: Semgrep (statische Analyse, XSS)
+  opengrep:
+    name: Opengrep (statische Analyse)
     runs-on: ubuntu-latest
+    env:
+      # Release 2.1.0 vom 25.11.2026; Prüfsumme der Datei opengrep_linux_x86,
+      # deren Sigstore-Signatur auf den Release-Workflow von opengrep/opengrep lautet
+      OPENGREP_VERSION: 2.1.0
+      OPENGREP_SHA256: d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
+      # Regeln aus opengrep/opengrep-rules, fest auf einen Commit
+      REGELN_COMMIT: f1d2b562b414783763fd02a6ed2736eaed622efa
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
-      - name: Semgrep installieren
-        run: pip install semgrep==1.186.0
-      - name: Semgrep
+      - name: Opengrep und Regeln holen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/opengrep" \
+            "https://github.com/opengrep/opengrep/releases/download/v${OPENGREP_VERSION}/opengrep_linux_x86"
+          echo "${OPENGREP_SHA256}  $RUNNER_TEMP/opengrep" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/opengrep"
+          mkdir "$RUNNER_TEMP/regeln"
+          git -C "$RUNNER_TEMP/regeln" init -q
+          git -C "$RUNNER_TEMP/regeln" fetch -q --depth 1 https://github.com/opengrep/opengrep-rules "$REGELN_COMMIT"
+          git -C "$RUNNER_TEMP/regeln" checkout -q FETCH_HEAD
+      # Regeln für JavaScript/TypeScript (u. a. XSS, ReDoS, offene Weiterleitung),
+      # HTML, Dockerfiles und GitHub Actions; Svelte-Dateien liest Opengrep nicht,
+      # dort greift ESLint (svelte/no-at-html-tags); Warnungen und Fehler brechen ab.
+      # Bewusste Ausnahmen stehen als „nosemgrep: <Regel> -- Grund“ im Code.
+      # i18next-Regel ausgenommen: das Projekt nutzt i18next nicht.
+      - name: Opengrep
+        working-directory: ${{ runner.temp }}/regeln
         run: >
-          semgrep scan
-          --config p/owasp-top-ten
-          --config p/xss
-          --config p/typescript
-          --config p/dockerfile
+          "$RUNNER_TEMP/opengrep" scan
+          --config javascript
+          --config typescript
+          --config html
+          --config dockerfile
+          --config yaml/github-actions
+          --severity WARNING
+          --severity ERROR
+          --exclude-rule typescript.react.portability.i18next.i18next-key-format
           --exclude e2e
-          --metrics=off
+          --exclude '*.test.ts'
           --error
+          "$GITHUB_WORKSPACE"
 
   betterleaks:
     name: Betterleaks (Secrets im Git-Verlauf)

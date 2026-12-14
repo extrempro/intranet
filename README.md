@@ -54,7 +54,7 @@ bash ../e2e/start.sh stop   # stoppen und Testdaten löschen
 | Workflow      | Prüft                                                                                                                                                                                                        |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | CI (`ci.yml`) | Typen, Lint, Formatierung, Tests mit Datenbank, Build, `npm audit`; Sicherung und Wiederherstellung; Container-Rauchtest; Trivy auf beide Images; Pflichtdokumente und Version; Browser-Tests und Lighthouse |
-| Sicherheit    | Semgrep (OWASP Top 10, XSS, TypeScript, Dockerfile), Betterleaks im ganzen Git-Verlauf, Trivy auf Abhängigkeiten, Konfiguration und Secrets                                                                  |
+| Sicherheit    | Opengrep (JavaScript/TypeScript, XSS, ReDoS, Dockerfile, Actions), Betterleaks im ganzen Git-Verlauf, Trivy auf Abhängigkeiten, Konfiguration und Secrets                                                    |
 | CodeQL        | statische Analyse von TypeScript/JavaScript und den Workflows (security-extended), Ergebnisse unter „Security → Code scanning“                                                                               |
 
 CI läuft auch täglich, Sicherheit und CodeQL wöchentlich, damit neu bekannte Lücken auffallen.

@@ -19,6 +19,7 @@ RUN cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
 
 # --- Sprachmodell (large-v3-turbo, q5_0; Prüfsumme laut whisper.cpp/models/README.md) ---
 FROM alpine:3.24 AS modell
+SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 ARG MODELL_SHA1=e050f7970618a659205450ad97eb95a18d69c9ee
 RUN mkdir /modelle \
 	&& wget -q -O /modelle/ggml-large-v3-turbo-q5_0.bin \
@@ -42,6 +43,7 @@ RUN cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
 # --- Sprachmodell für Vorschläge: Gemma 4 E4B (QAT, Q4_0) von Google, Apache 2.0 ---
 # Fester Stand (Commit des Repos) und SHA-256 der Datei
 FROM alpine:3.24 AS sprachmodell
+SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 ARG LLM_REPO=google/gemma-4-E4B-it-qat-q4_0-gguf
 ARG LLM_REVISION=4b4a2c1d584be7264f87aac328a1bc739ce81b6c
 ARG LLM_DATEI=gemma-4-E4B_q4_0-it.gguf

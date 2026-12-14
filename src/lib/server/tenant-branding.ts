@@ -161,6 +161,7 @@ export function accentStyle(b: Branding): string {
 
 /** Favicon, Manifest und Symbol für den Kopf des HTML-Dokuments. */
 export function headLinks(b: Branding): string {
+	// nosemgrep: javascript.lang.security.html-in-template-string -- nur geprüfte Werte: Hex-Farbe, interner Pfad /marke/<ID>, Zahl
 	const theme = `<meta name="theme-color" content="${b.accent}" />`;
 	if (!b.symbol) {
 		return [
@@ -171,9 +172,13 @@ export function headLinks(b: Branding): string {
 		].join('\n\t\t');
 	}
 	const v = b.symbolStand ?? 0;
+	// nosemgrep: javascript.browser.security.raw-html-join -- nur feste Tags mit geprüften Werten (Hex-Farbe, interner Pfad)
 	return [
+		// nosemgrep: javascript.lang.security.html-in-template-string -- nur geprüfte Werte: Hex-Farbe, interner Pfad /marke/<ID>, Zahl
 		`<link rel="icon" type="image/png" sizes="32x32" href="${b.symbol}/symbol-32.png?v=${v}" />`,
+		// nosemgrep: javascript.lang.security.html-in-template-string -- nur geprüfte Werte: Hex-Farbe, interner Pfad /marke/<ID>, Zahl
 		`<link rel="manifest" href="${b.symbol}/manifest.webmanifest?v=${v}" />`,
+		// nosemgrep: javascript.lang.security.html-in-template-string -- nur geprüfte Werte: Hex-Farbe, interner Pfad /marke/<ID>, Zahl
 		`<link rel="apple-touch-icon" href="${b.symbol}/symbol-180.png?v=${v}" />`,
 		theme
 	].join('\n\t\t');

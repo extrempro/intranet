@@ -107,6 +107,7 @@ export async function requestPasswordReset(email: string, origin: string, ip: st
 			to: person.email,
 			subject: 'Passwort für das Intranet zurücksetzen',
 			text: `Hallo ${person.displayName},\n\ndu hast ein neues Passwort für das Intranet angefordert. Leg es hier fest:\n${link}\n\nDer Link gilt ${resetMinutes} Minuten und nur einmal. Deinen zweiten Faktor brauchst du danach weiterhin.\n\nWarst du das nicht? Dann ignoriere diese E-Mail; dein Passwort bleibt unverändert.`,
+			// nosemgrep: javascript.lang.security.html-in-template-string -- Name und Link mit escapeHtml
 			html: `<p>Hallo ${escapeHtml(person.displayName)},</p><p>du hast ein neues Passwort für das Intranet angefordert. Leg es hier fest:</p><p><a href="${escapeHtml(link)}">Neues Passwort festlegen</a></p><p>Der Link gilt ${resetMinutes} Minuten und nur einmal. Deinen zweiten Faktor brauchst du danach weiterhin.</p><p>Warst du das nicht? Dann ignoriere diese E-Mail; dein Passwort bleibt unverändert.</p>`
 		});
 		await audit({
@@ -198,6 +199,7 @@ export async function completeReset(token: string, personId: string, password: s
 			to: p.email,
 			subject: 'Dein Passwort für das Intranet wurde geändert',
 			text: `Hallo ${p.name},\n\ndein Passwort für das Intranet wurde soeben geändert. Alle Anmeldungen wurden beendet.\n\nWarst du das nicht? Dann wende dich bitte sofort an die IT.`,
+			// nosemgrep: javascript.lang.security.html-in-template-string -- Name und Link mit escapeHtml
 			html: `<p>Hallo ${escapeHtml(p.name)},</p><p>dein Passwort für das Intranet wurde soeben geändert. Alle Anmeldungen wurden beendet.</p><p>Warst du das nicht? Dann wende dich bitte sofort an die IT.</p>`
 		}).catch((err) => console.error('Bestätigung nicht verschickt:', err));
 	return true;

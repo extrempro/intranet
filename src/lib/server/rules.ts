@@ -18,6 +18,7 @@ export async function saveContentRules(rules: ContentRules, actorId: string, ip:
 	const before = await getContentRules();
 	const changed = Object.fromEntries(
 		(Object.keys(rules) as (keyof ContentRules)[])
+			// nosemgrep: javascript.lang.correctness.no-stringify-keys -- Vergleich gleich aufgebauter Werte aus derselben Normalisierung
 			.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(rules[k]))
 			.map((k) => [k, { vorher: before[k], nachher: rules[k] }])
 	);
