@@ -25,6 +25,8 @@ services:
       # Echte Client-Adresse hinter dem Reverse Proxy (siehe .env.example)
       ADDRESS_HEADER: ${ADDRESS_HEADER:-}
       XFF_DEPTH: ${XFF_DEPTH:-}
+      # Abfrage für einen Monitor unter /status (siehe .env.example)
+      STATUS_TOKEN: ${STATUS_TOKEN:-}
       FILES_DIR: /data/files
       BACKUP_DIR: /data/backups
       # Arbeitsordner für Uploads und die Umwandlung der Videos (Dienst video)

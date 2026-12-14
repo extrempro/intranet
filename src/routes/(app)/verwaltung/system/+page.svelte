@@ -1,11 +1,25 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Info from '#lib/components/Info.svelte';
 	import Startklar from '#lib/components/Startklar.svelte';
 	import { groesse } from '#lib/system-status.ts';
+	import { PRUEFUNGEN, TITEL } from '#lib/zustand.ts';
 
-	let { data } = $props();
+	let { data, form } = $props();
+	const u = $derived(data.ueberwachung);
+	const bereich = (name: string) =>
+		form && 'bereich' in form && form.bereich === name
+			? (form as { fehler?: string; ergebnis?: string; gespeichert?: boolean; wert?: string })
+			: null;
+	const STUFE = {
+		ok: 'in Ordnung',
+		warnung: 'Warnung',
+		fehler: 'Fehler',
+		aus: 'nicht eingerichtet'
+	};
+	let sendet = $state(false);
 	const e = $derived(data.abgleich);
 	const s = $derived(data.system);
 	const b = $derived(data.sicherung);
@@ -73,9 +87,11 @@
 			</p>
 		{:else}
 			{#if fehler.length}
-				<ul class="befunde" role="alert">
-					{#each fehler as f (f.text)}<li class="meldung fehler">{f.text}</li>{/each}
-				</ul>
+				<div role="alert">
+					<ul class="befunde">
+						{#each fehler as f (f.text)}<li class="meldung fehler">{f.text}</li>{/each}
+					</ul>
+				</div>
 			{/if}
 			{#if warnungen.length}
 				<ul class="befunde">
@@ -255,6 +271,102 @@
 		</ul>
 	</section>
 
+	<section class="karte stapel" aria-labelledby="h-ueberwachung">
+		<h2 id="h-ueberwachung">
+			Überwachung und Alarm
+			<Info
+				thema="Überwachung und Alarm"
+				text="Alle 5 Minuten prüft das Intranet Datenbank, Sicherung, Speicher und Hintergrundaufgaben. Ändert sich etwas, bekommen alle System-Admins eine Meldung in der Glocke. Ein Monitor wie Zabbix kann den Zustand über /status abfragen; das erkennt auch, wenn das Intranet ganz ausfällt."
+			/>
+		</h2>
+		<p class:warnung-text={u.zustand.gesamt !== 'ok'}>
+			Gesamt: <strong>{STUFE[u.zustand.gesamt]}</strong>
+		</p>
+		<ul class="pruefungen">
+			{#each PRUEFUNGEN as name (name)}
+				{@const pr = u.zustand.pruefungen[name]}
+				<li class:warnung-text={pr.stufe === 'warnung' || pr.stufe === 'fehler'}>
+					<span
+						class="punkt"
+						class:an={pr.stufe === 'ok'}
+						class:fehler={pr.stufe === 'fehler'}
+						class:warnung={pr.stufe === 'warnung'}
+						aria-hidden="true"
+					></span>
+					{TITEL[name]}: <strong>{STUFE[pr.stufe]}</strong>
+					<span class="hinweis">{pr.text}</span>
+				</li>
+			{/each}
+		</ul>
+		<p class="hinweis">
+			Abfrage für einen Monitor (/status):
+			<strong>{u.statusAktiv ? 'eingerichtet' : 'aus'}</strong>
+			{#if !u.statusAktiv}· STATUS_TOKEN in den Umgebungsvariablen setzen (Inbetriebnahme, Kapitel
+				„Überwachung“).{/if}
+		</p>
+
+		<h3>Alarm per E-Mail</h3>
+		<p class="hinweis">
+			Zusätzlich zur Glocke eine Mail an eine Funktionsadresse. Leer lassen, wenn ein Monitor wie
+			Zabbix die Alarme verschickt, sonst kommt jede Meldung doppelt.
+		</p>
+		{#if !u.mail}<p class="meldung warnung">
+				Der E-Mail-Versand ist nicht eingerichtet (Verwaltung → Benachrichtigungen). Bis dahin gibt
+				es nur die Glocke.
+			</p>{/if}
+		{#if bereich('alarm')?.gespeichert}<p class="meldung" role="status">Gespeichert.</p>{/if}
+		{#if bereich('alarm')?.fehler}<p class="meldung fehler" role="alert">
+				{bereich('alarm')?.fehler}
+			</p>{/if}
+		{#if bereich('alarmTest')?.ergebnis}<p class="meldung" role="status">
+				{bereich('alarmTest')?.ergebnis}
+			</p>{/if}
+		{#if bereich('alarmTest')?.fehler}<p class="meldung fehler" role="alert">
+				{bereich('alarmTest')?.fehler}
+			</p>{/if}
+		<form
+			method="POST"
+			action="?/alarm"
+			class="felder"
+			use:enhance={() =>
+				({ update }) =>
+					update({ reset: false })}
+		>
+			<label class="feld">
+				<span>Alarm-Adresse <span class="optional">(optional)</span></span>
+				<input
+					name="adresse"
+					type="email"
+					maxlength="254"
+					autocomplete="off"
+					value={bereich('alarm')?.wert ?? u.alarm.adresse ?? ''}
+					placeholder="it@example.com"
+					aria-invalid={bereich('alarm')?.fehler ? 'true' : undefined}
+				/>
+			</label>
+			<div>
+				<button class="knopf" type="submit">Speichern</button>
+			</div>
+		</form>
+		{#if u.alarm.adresse}
+			<form
+				method="POST"
+				action="?/alarmTest"
+				use:enhance={() => {
+					sendet = true;
+					return async ({ update }) => {
+						await update({ reset: false });
+						sendet = false;
+					};
+				}}
+			>
+				<button class="knopf zweit" type="submit" disabled={sendet}>
+					{sendet ? 'Sendet …' : 'Test-Mail senden'}
+				</button>
+			</form>
+		{/if}
+	</section>
+
 	<section class="karte stapel" aria-labelledby="h-version">
 		<h2 id="h-version">Version</h2>
 		<dl class="werte">
@@ -354,6 +466,17 @@
 		display: grid;
 		gap: 6px;
 	}
+	.pruefungen {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 6px;
+	}
+	.pruefungen .hinweis {
+		display: block;
+		margin-left: 18px;
+	}
 	.punkt {
 		display: inline-block;
 		width: 10px;
@@ -364,5 +487,11 @@
 	}
 	.punkt.an {
 		background: var(--ac);
+	}
+	.punkt.fehler {
+		background: var(--err-bd);
+	}
+	.punkt.warnung {
+		background: var(--warn-bd);
 	}
 </style>

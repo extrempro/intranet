@@ -1,0 +1,501 @@
+# Zabbix-Vorlage (Zabbix 7.0 LTS) für das Intranet.
+# Import: Datenerfassung → Vorlagen → Importieren. Danach am Host die Makros
+# {$INTRANET.URL}, {$INTRANET.PUBLIC.URL} und {$INTRANET.STATUS.TOKEN} setzen.
+# Anleitung: docs/inbetriebnahme.md, Kapitel „Überwachung“.
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: 35ea231d79a94a8aa906ea6a79e28a37
+      name: Templates/Applications
+  templates:
+    - uuid: 5d3f8edcdf4d418a8c65f21b693d16fa
+      template: Intranet by HTTP
+      name: Intranet by HTTP
+      description:
+        Überwachung des Intranets über /status (docs/inbetriebnahme.md, Kapitel „Überwachung“). Die Schwellen (Sicherung älter als 26 Stunden, weniger als 10 % Speicher frei) bewertet das Intranet
+        selbst; die Vorlage übernimmt die Stufen.
+      groups:
+        - name: Templates/Applications
+      items:
+        - uuid: 9d8dc196883e4f068f6b5e6ea858618e
+          name: 'Intranet: Status (Rohdaten)'
+          type: HTTP_AGENT
+          key: intranet.status
+          delay: 1m
+          history: 1h
+          value_type: TEXT
+          trends: '0'
+          timeout: 10s
+          url: '{$INTRANET.URL}/status'
+          headers:
+            - name: Authorization
+              value: Bearer {$INTRANET.STATUS.TOKEN}
+          status_codes: 200,503
+          description: 'Fragt /status des Intranets ab (STATUS_TOKEN). HTTP 503 bedeutet: mindestens eine Prüfung mit Fehler; der Inhalt wird trotzdem ausgewertet.'
+          tags:
+            - tag: component
+              value: raw
+          triggers:
+            - uuid: ef11b955b9d3446c9263987571281b9f
+              expression: nodata(/Intranet by HTTP/intranet.status,5m)=1
+              name: 'Intranet: /status antwortet seit 5 Minuten nicht'
+              priority: HIGH
+              description: Die Anwendung ist nicht erreichbar, der Token ist falsch oder die Abfrage wird begrenzt. Im Zabbix-Item „Status (Rohdaten)“ steht die Fehlermeldung.
+        - uuid: 39fa9f35118445f2a472c752cec6c589
+          name: 'Intranet: Gesamt'
+          type: DEPENDENT
+          key: intranet.gesamt
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.gesamt
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1h
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: gesamt
+          history: 7d
+          trends: '0'
+        - uuid: ef59faaf2e0e41ee860e5b4c999281d3
+          name: 'Intranet: Version'
+          type: DEPENDENT
+          key: intranet.version
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.version
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: version
+          history: 7d
+          trends: '0'
+        - uuid: eef9ace401da4838974778d46da534fc
+          name: 'Intranet: Schema der Antwort'
+          type: DEPENDENT
+          key: intranet.schema
+          value_type: UNSIGNED
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.schema
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: version
+          triggers:
+            - uuid: 53a4d10ddd6d46d4b716800c884b97b5
+              expression: last(/Intranet by HTTP/intranet.schema)<>1
+              name: 'Intranet: Aufbau von /status geändert, Vorlage prüfen'
+              priority: WARNING
+        - uuid: 8a4c16eb6a3641f996d8c280d922a964
+          name: 'Intranet: Datenbank – Stufe'
+          type: DEPENDENT
+          key: intranet.stufe[datenbank]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.datenbank.stufe
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+          triggers:
+            - uuid: a1f54ccce981438085dacd61cb66963d
+              expression: last(/Intranet by HTTP/intranet.stufe[datenbank])="fehler"
+              name: 'Intranet: Datenbank – Fehler'
+              priority: HIGH
+              event_name: 'Intranet: Datenbank – Fehler: {?last(/Intranet by HTTP/intranet.text[datenbank])}'
+            - uuid: 209776ce5f7043d79e871a5cee293661
+              expression: last(/Intranet by HTTP/intranet.stufe[datenbank])="warnung"
+              name: 'Intranet: Datenbank – Warnung'
+              priority: WARNING
+              event_name: 'Intranet: Datenbank – Warnung: {?last(/Intranet by HTTP/intranet.text[datenbank])}'
+        - uuid: 66f96a9a57b04e2385513286e841c04e
+          name: 'Intranet: Datenbank – Text'
+          type: DEPENDENT
+          key: intranet.text[datenbank]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.datenbank.text
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+        - uuid: a61bb7d7211f4b01959588a8a39f211a
+          name: 'Intranet: Migrationen – Stufe'
+          type: DEPENDENT
+          key: intranet.stufe[migrationen]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.migrationen.stufe
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+          triggers:
+            - uuid: 0ede5a8a97a44f0ab878cb24e992acc1
+              expression: last(/Intranet by HTTP/intranet.stufe[migrationen])="fehler"
+              name: 'Intranet: Migrationen – Fehler'
+              priority: HIGH
+              event_name: 'Intranet: Migrationen – Fehler: {?last(/Intranet by HTTP/intranet.text[migrationen])}'
+            - uuid: cd464f781a09482bb3fa4f60c60dbe5a
+              expression: last(/Intranet by HTTP/intranet.stufe[migrationen])="warnung"
+              name: 'Intranet: Migrationen – Warnung'
+              priority: WARNING
+              event_name: 'Intranet: Migrationen – Warnung: {?last(/Intranet by HTTP/intranet.text[migrationen])}'
+        - uuid: 00db949e9b164ce1bc3a3e5118db5a00
+          name: 'Intranet: Migrationen – Text'
+          type: DEPENDENT
+          key: intranet.text[migrationen]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.migrationen.text
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+        - uuid: b50f888313d54c38bcce3d019afb864c
+          name: 'Intranet: Sicherung – Stufe'
+          type: DEPENDENT
+          key: intranet.stufe[sicherung]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.sicherung.stufe
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+          triggers:
+            - uuid: 8045b2c2034d4c0189ab14e282d489f5
+              expression: last(/Intranet by HTTP/intranet.stufe[sicherung])="fehler"
+              name: 'Intranet: Sicherung – Fehler'
+              priority: HIGH
+              event_name: 'Intranet: Sicherung – Fehler: {?last(/Intranet by HTTP/intranet.text[sicherung])}'
+            - uuid: 96b62b3db1034ec7a09d320d3a1ae0e4
+              expression: last(/Intranet by HTTP/intranet.stufe[sicherung])="warnung"
+              name: 'Intranet: Sicherung – Warnung'
+              priority: WARNING
+              event_name: 'Intranet: Sicherung – Warnung: {?last(/Intranet by HTTP/intranet.text[sicherung])}'
+        - uuid: 95c3aa5180f440df80ed68e165e1c406
+          name: 'Intranet: Sicherung – Text'
+          type: DEPENDENT
+          key: intranet.text[sicherung]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.sicherung.text
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+        - uuid: f94759c3aa664ed6a10e19af2a4b15c0
+          name: 'Intranet: Speicher der Dateien – Stufe'
+          type: DEPENDENT
+          key: intranet.stufe[speicher_dateien]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.speicher_dateien.stufe
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+          triggers:
+            - uuid: 04b09dcd39d84adfa688bac472f5b867
+              expression: last(/Intranet by HTTP/intranet.stufe[speicher_dateien])="fehler"
+              name: 'Intranet: Speicher der Dateien – Fehler'
+              priority: HIGH
+              event_name: 'Intranet: Speicher der Dateien – Fehler: {?last(/Intranet by HTTP/intranet.text[speicher_dateien])}'
+            - uuid: caf4f6943fe2420ab2f283680d7fccd9
+              expression: last(/Intranet by HTTP/intranet.stufe[speicher_dateien])="warnung"
+              name: 'Intranet: Speicher der Dateien – Warnung'
+              priority: WARNING
+              event_name: 'Intranet: Speicher der Dateien – Warnung: {?last(/Intranet by HTTP/intranet.text[speicher_dateien])}'
+        - uuid: 5f518f00b7a64470ad29467e473b226e
+          name: 'Intranet: Speicher der Dateien – Text'
+          type: DEPENDENT
+          key: intranet.text[speicher_dateien]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.speicher_dateien.text
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+        - uuid: 226ff3256f214ca1b26e4a60d55ad119
+          name: 'Intranet: Speicher der Sicherungen – Stufe'
+          type: DEPENDENT
+          key: intranet.stufe[speicher_sicherung]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.speicher_sicherung.stufe
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+          triggers:
+            - uuid: 77a6a49633904ae5be1224aef8ad5852
+              expression: last(/Intranet by HTTP/intranet.stufe[speicher_sicherung])="fehler"
+              name: 'Intranet: Speicher der Sicherungen – Fehler'
+              priority: HIGH
+              event_name: 'Intranet: Speicher der Sicherungen – Fehler: {?last(/Intranet by HTTP/intranet.text[speicher_sicherung])}'
+            - uuid: 46d6e5d7bc72429c96555998955bd45b
+              expression: last(/Intranet by HTTP/intranet.stufe[speicher_sicherung])="warnung"
+              name: 'Intranet: Speicher der Sicherungen – Warnung'
+              priority: WARNING
+              event_name: 'Intranet: Speicher der Sicherungen – Warnung: {?last(/Intranet by HTTP/intranet.text[speicher_sicherung])}'
+        - uuid: 3a75df78bac04dfab276161b75ecc646
+          name: 'Intranet: Speicher der Sicherungen – Text'
+          type: DEPENDENT
+          key: intranet.text[speicher_sicherung]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.speicher_sicherung.text
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+        - uuid: 9da36e88f0e143699b425eba44dcc92e
+          name: 'Intranet: Abgleich mit Entra – Stufe'
+          type: DEPENDENT
+          key: intranet.stufe[abgleich]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.abgleich.stufe
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+          triggers:
+            - uuid: 88543a5e6412455b8b61fd4b5504a12e
+              expression: last(/Intranet by HTTP/intranet.stufe[abgleich])="fehler"
+              name: 'Intranet: Abgleich mit Entra – Fehler'
+              priority: HIGH
+              event_name: 'Intranet: Abgleich mit Entra – Fehler: {?last(/Intranet by HTTP/intranet.text[abgleich])}'
+            - uuid: 854e2b45665c4c62ab575755e6e43f14
+              expression: last(/Intranet by HTTP/intranet.stufe[abgleich])="warnung"
+              name: 'Intranet: Abgleich mit Entra – Warnung'
+              priority: WARNING
+              event_name: 'Intranet: Abgleich mit Entra – Warnung: {?last(/Intranet by HTTP/intranet.text[abgleich])}'
+        - uuid: cb1608a9aec84789bc5e2e6b95d44c8c
+          name: 'Intranet: Abgleich mit Entra – Text'
+          type: DEPENDENT
+          key: intranet.text[abgleich]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.abgleich.text
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+        - uuid: 86e301d6d7364ab5a65b8b4e31667e80
+          name: 'Intranet: Hintergrundaufgaben – Stufe'
+          type: DEPENDENT
+          key: intranet.stufe[aufgaben]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.aufgaben.stufe
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+          triggers:
+            - uuid: 99bc368a45df4f839416924da119bd1f
+              expression: last(/Intranet by HTTP/intranet.stufe[aufgaben])="fehler"
+              name: 'Intranet: Hintergrundaufgaben – Fehler'
+              priority: HIGH
+              event_name: 'Intranet: Hintergrundaufgaben – Fehler: {?last(/Intranet by HTTP/intranet.text[aufgaben])}'
+            - uuid: b3e3dde04a4040be9f10ed9f706b18d2
+              expression: last(/Intranet by HTTP/intranet.stufe[aufgaben])="warnung"
+              name: 'Intranet: Hintergrundaufgaben – Warnung'
+              priority: WARNING
+              event_name: 'Intranet: Hintergrundaufgaben – Warnung: {?last(/Intranet by HTTP/intranet.text[aufgaben])}'
+        - uuid: 95b6c6612c3f44e69ab6b2de5cc05497
+          name: 'Intranet: Hintergrundaufgaben – Text'
+          type: DEPENDENT
+          key: intranet.text[aufgaben]
+          value_type: CHAR
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.aufgaben.text
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          history: 7d
+          trends: '0'
+        - uuid: ef68fdcbd67048d793a0bc91e88730c5
+          name: 'Intranet: Sicherung – Alter'
+          type: DEPENDENT
+          key: intranet.wert[sicherung]
+          value_type: FLOAT
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.sicherung.wert
+              error_handler: DISCARD_VALUE
+            - type: NOT_MATCHES_REGEX
+              parameters:
+                - ^null$
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          units: h
+        - uuid: 0e6b307d5c9b454bb2d6ace18dd88419
+          name: 'Intranet: Speicher der Dateien – frei'
+          type: DEPENDENT
+          key: intranet.wert[speicher_dateien]
+          value_type: FLOAT
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.speicher_dateien.wert
+              error_handler: DISCARD_VALUE
+            - type: NOT_MATCHES_REGEX
+              parameters:
+                - ^null$
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          units: '%'
+        - uuid: bf2ecdd7bea14d0981416c0075939598
+          name: 'Intranet: Speicher der Sicherungen – frei'
+          type: DEPENDENT
+          key: intranet.wert[speicher_sicherung]
+          value_type: FLOAT
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.pruefungen.speicher_sicherung.wert
+              error_handler: DISCARD_VALUE
+            - type: NOT_MATCHES_REGEX
+              parameters:
+                - ^null$
+              error_handler: DISCARD_VALUE
+          master_item:
+            key: intranet.status
+          tags:
+            - tag: component
+              value: pruefung
+          units: '%'
+      httptests:
+        - uuid: d61e3bd8b94f4f5e9afe42c46360f829
+          name: 'Intranet: Erreichbarkeit von außen'
+          delay: 1m
+          attempts: '2'
+          steps:
+            - name: health
+              url: '{$INTRANET.PUBLIC.URL}/health'
+              required: ok
+              status_codes: '200'
+              timeout: 10s
+          tags:
+            - tag: component
+              value: web
+      macros:
+        - macro: '{$INTRANET.URL}'
+          value: http://10.0.0.10:3000
+          description: Interne Adresse der Anwendung (ohne / am Ende), am besten direkt APP_BIND:APP_PORT, nicht über den Proxy
+        - macro: '{$INTRANET.PUBLIC.URL}'
+          value: https://intranet.example.com
+          description: Öffentliche Adresse; prüft Proxy, TLS und /health
+        - macro: '{$INTRANET.STATUS.TOKEN}'
+          type: SECRET_TEXT
+          description: Wert von STATUS_TOKEN aus der .env des Intranets
+          value: ''
+      tags:
+        - tag: class
+          value: application
+        - tag: target
+          value: intranet
+  triggers:
+    - uuid: 2ee909f63dfb45508a5e8f6b6d05ba33
+      expression: 'last(/Intranet by HTTP/web.test.fail[Intranet: Erreichbarkeit von außen])<>0'
+      name: 'Intranet: von außen nicht erreichbar'
+      opdata: '{ITEM.LASTVALUE1}'
+      priority: HIGH
+      description: '/health über die öffentliche Adresse schlägt fehl: Proxy, Zertifikat, Netz oder Anwendung prüfen.'

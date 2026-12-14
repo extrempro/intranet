@@ -22,7 +22,6 @@ import { auditLog, invitations, pendingLogins } from './db/schema.ts';
 import { allRetention } from './retention.ts';
 import { track } from './jobs.ts';
 import { alterFortschrittLoeschen } from './fortschritt.ts';
-import { checkBackups } from './system.ts';
 
 export async function cleanup(): Promise<void> {
 	await deleteExpiredSessions();
@@ -75,9 +74,6 @@ export function startCleanup(intervalMs = 60 * 60 * 1000) {
 	const run = async () => {
 		await track('aufraeumen', cleanup).catch((err) =>
 			console.error('Aufräumen fehlgeschlagen:', err)
-		);
-		await checkBackups().catch((err) =>
-			console.error('Prüfung der Sicherung fehlgeschlagen:', err)
 		);
 	};
 	void run();

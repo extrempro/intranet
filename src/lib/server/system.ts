@@ -6,13 +6,7 @@
 import { readFile, statfs } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { and, eq, gt, sql } from 'drizzle-orm';
-import {
-	bewerteSicherung,
-	leseListe,
-	leseSicherung,
-	leseTest,
-	type Befund
-} from '../system-status.ts';
+import { bewerteSicherung, leseListe, leseSicherung, leseTest } from '../system-status.ts';
 import { getEntraConfig } from './auth/entra.ts';
 import { db } from './db/index.ts';
 import { files, notifications, roleAssignments } from './db/schema.ts';
@@ -50,7 +44,7 @@ export async function backupStatus() {
 	};
 }
 
-async function freeSpace(path: string) {
+export async function freeSpace(path: string) {
 	try {
 		const s = await statfs(path);
 		return { frei: s.bavail * s.bsize, gesamt: s.blocks * s.bsize };
@@ -59,7 +53,7 @@ async function freeSpace(path: string) {
 	}
 }
 
-async function appVersion(): Promise<string> {
+export async function appVersion(): Promise<string> {
 	const pkg = (await readJson(resolve('package.json'))) as { version?: unknown } | null;
 	return typeof pkg?.version === 'string' ? pkg.version : 'unbekannt';
 }
@@ -154,13 +148,4 @@ export async function notifySystemAdmins(text: string): Promise<boolean> {
 		link: '/verwaltung/system'
 	});
 	return true;
-}
-
-/** Stündlich (Aufräumen): Fehler bei der Sicherung an die System-Admins melden. Warnungen nur auf der Seite. */
-export async function checkBackups(): Promise<Befund[]> {
-	const status = await backupStatus();
-	if (!status) return [];
-	const fehler = status.befunde.filter((b) => b.stufe === 'fehler');
-	for (const b of fehler) await notifySystemAdmins(`Sicherung: ${b.text}`);
-	return fehler;
 }

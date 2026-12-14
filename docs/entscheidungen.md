@@ -2,6 +2,12 @@
 
 Neueste oben. Je Eintrag: Entscheidung, Grund, Version.
 
+## Überwachung: Bewertung in der Anwendung, Abfrage durch den Monitor (0.45.0)
+
+- **Entscheidung:** Das Intranet bewertet seinen Zustand selbst (Stufen je Prüfung, Schwellen im Code) und gibt ihn über `/status` mit eigenem Token aus. Ein Monitor (Zabbix-Vorlage im Repo) übernimmt die Stufen, statt eigene Schwellen zu rechnen. `/health` bleibt ohne Datenbankprüfung. Alarm in der Anwendung nur bei Wechseln (Glocke, optional Mail an eine Funktionsadresse); kein Prometheus-Endpunkt.
+- **Grund:** Eine Stelle für die Bewertung, dieselben Schwellen in Oberfläche, Glocke und Monitor. `/health` dient Docker und dem Proxy; mit Datenbankprüfung würde Docker die Anwendung bei kurzen Aussetzern neu starten. Prometheus wird nicht betrieben.
+- **Version:** 0.45.0
+
 ## PostgreSQL 18 mit neuem Volume (0.44.0)
 
 - **Entscheidung:** Umstieg von PostgreSQL 17 auf 18 per Sicherung und Wiederherstellung in ein neues Volume `db-data-18`; kein `pg_upgrade`. Basis-Images per Digest festgelegt, Aktualisierung über Dependabot.

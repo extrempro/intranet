@@ -39,6 +39,8 @@ export const init: ServerInit = async () => {
 	startUmzuege();
 	const { startMediathek } = await import('#lib/server/mediathek.ts');
 	startMediathek();
+	const { startAlarm } = await import('#lib/server/alarm.ts');
+	startAlarm();
 };
 
 /**
@@ -58,12 +60,14 @@ const securityHeaders: Record<string, string> = {
 /** /einrichtung: Ersteinrichtung und Notfallzugang über einen Link aus dem Log. */
 /** /ical: persönliches Kalender-Abo, geschützt durch den geheimen Link (Kap. 8.8). */
 /** /teams/app: Einstieg der Teams-App (Anmeldung per SSO), /teams/anmelden: Token-Tausch. */
+/** /status: Zustand für einen Monitor, geschützt durch STATUS_TOKEN (Kap. 14.2). */
 const PUBLIC_PATHS = [
 	'/anmelden',
 	'/einladung',
 	'/einrichtung',
 	'/health',
 	'/ical',
+	'/status',
 	'/teams/app',
 	'/teams/anmelden',
 	'/teams/teams.js',
