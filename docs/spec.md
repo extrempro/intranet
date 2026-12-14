@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: 18.11.2026 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.43.2 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -548,37 +548,7 @@ System-Admins können das Intranet mit den Rechten einer Person ansehen, um zu p
 
 ## 15. Datenschutz und Löschfristen
 
-Standardwerte, in der Verwaltung einstellbar, sofern Optionen angegeben.
-
-| Daten                                 | Frist (Standard)                         | Optionen                  |
-| ------------------------------------- | ---------------------------------------- | ------------------------- |
-| Anzeigen am Schwarzen Brett           | 30 Tage nach Ablauf/Erledigt/Ablehnung   | sofort, 14, 30, 90 Tage   |
-| Vergangene Termine (Abteilungen/Hubs) | 3 Monate                                 | 1 Monat, 3 Monate, 1 Jahr |
-| Archivierte Hubs                      | 2 Jahre                                  | 1, 2, 3 Jahre             |
-| Geschlossene Gespräche                | 90 Tage                                  | 30, 90 Tage, 1 Jahr       |
-| Abgelehnte Hub-Anträge                | 90 Tage                                  | 30, 90 Tage, 1 Jahr       |
-| Vergessene Pläne des KBB              | 3 Monate nach „Gültig bis“               | 1, 3, 6 Monate, 1 Jahr    |
-| Speisepläne                           | am Tag nach „Gültig bis“                 | –                         |
-| Vereinbarungen                        | beim Ersetzen                            | –                         |
-| Dateien gelöschter Inhalte            | sofort (Schlüssel wird vernichtet)       | –                         |
-| Deaktivierte Konten                   | 90 Tage                                  | 30, 90, 180 Tage          |
-| Profilfotos                           | sofort bei Deaktivierung oder auf Wunsch | –                         |
-| Reaktionen                            | mit Beitrag bzw. Konto                   | –                         |
-| Benachrichtigungen (Glocke)           | 90 Tage                                  | 30, 90, 180 Tage          |
-| Protokoll der Verwaltung              | 1 Jahr                                   | 6 Monate, 1, 2, 3 Jahre   |
-| Anmeldeprotokoll (gekürzte IP)        | 30 Tage                                  | 7, 30, 90 Tage            |
-| Sitzungen                             | sofort nach Ende                         | –                         |
-| Kalender-Abo-Links                    | nach 12 Monaten ohne Abruf               | –                         |
-| Technische Fehlerprotokolle           | ohne Namen und Inhalte                   | einstellbar               |
-| Rückmeldungen                         | nach Abschluss                           | einstellbar               |
-| Bildschirmfotos zu Fehlermeldungen    | 30 Tage nach Abschluss                   | –                         |
-
-Weitere Regeln:
-
-- Beiträge gehören der Einheit und bleiben beim Deaktivieren eines Kontos erhalten.
-- Reaktionen: nur „hat reagiert“ wird gespeichert, angezeigt nur die Anzahl – auch der Verwaltung.
-- Offline zwischengespeicherte Dateien liegen auf dem Gerät und werden beim Abmelden gelöscht.
-- Für den Betriebsrat wird eine Unterlage zum Intranet erstellt (Daten, Auswertbarkeit, Protokolle).
+Datenarten, Zwecke, Empfänger, Löschfristen und offene Punkte stehen in [datenschutz.md](datenschutz.md). Die Fristen sind Standardwerte und in der Verwaltung einstellbar, sofern dort Optionen angegeben sind.
 
 ---
 
