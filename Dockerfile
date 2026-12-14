@@ -1,5 +1,5 @@
 # --- Bauen ---
-FROM node:26-alpine AS build
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build && npm prune --omit=dev
 
 # --- Laufen ---
-FROM node:26-alpine
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 LABEL org.opencontainers.image.source=https://github.com/extrempro/intranet \
 	org.opencontainers.image.description="Intranet" \
 	org.opencontainers.image.licenses=MIT
