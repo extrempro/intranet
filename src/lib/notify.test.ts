@@ -208,7 +208,8 @@ describe('Push auf dem Sperrbildschirm', () => {
 		for (const [topic, text] of [
 			['nachrichten', 'Neue Nachricht im Intranet'],
 			['intern', 'Neuer interner Beitrag im Intranet'],
-			['ansicht', 'Hinweis zu deinem Konto im Intranet']
+			['ansicht', 'Hinweis zu deinem Konto im Intranet'],
+			['rueckmeldungen', 'Neue Rückmeldung im Intranet']
 		])
 			expect(pushText([m(topic, 'Geheimer Betreff', 'Absender')], true)).toEqual({
 				title: text,
