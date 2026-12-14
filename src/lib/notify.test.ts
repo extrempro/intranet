@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	pushText,
 	berlinMitternacht,
 	DEFAULT_QUIET,
 	deliverAfter,
@@ -178,5 +179,67 @@ describe('Abwesenheit', () => {
 			deliverAfter('neuigkeiten', new Date('2026-12-16T09:00:00Z'), { quiet: q, absence })
 		).toBeNull();
 		expect(berlinMitternacht('2026-07-08').toISOString()).toBe('2026-07-07T22:00:00.000Z');
+	});
+});
+
+describe('Push auf dem Sperrbildschirm', () => {
+	const m = (topic: string, title: string, detail: string | null = 'IT') => ({
+		topic,
+		title,
+		detail
+	});
+
+	it('Standard: Einstellung an', () => {
+		expect(resolveNotify(null).pushInhalt).toBe(true);
+		expect(resolveNotify({ topics: {}, emailMode: 'taeglich', pushInhalt: false }).pushInhalt).toBe(
+			false
+		);
+	});
+
+	it('öffentliche Themen mit Titel und Absender', () => {
+		expect(pushText([m('neuigkeiten', 'Neue Kantine')], true)).toEqual({
+			title: 'Neue Kantine',
+			body: 'IT'
+		});
+		expect(pushText([m('dringend', 'Probe fällt aus')], true).title).toBe('Probe fällt aus');
+	});
+
+	it('Nachrichten, interne Beiträge und „Ansicht als …“ nie mit Titel', () => {
+		for (const [topic, text] of [
+			['nachrichten', 'Neue Nachricht im Intranet'],
+			['intern', 'Neuer interner Beitrag im Intranet'],
+			['ansicht', 'Hinweis zu deinem Konto im Intranet']
+		])
+			expect(pushText([m(topic, 'Geheimer Betreff', 'Absender')], true)).toEqual({
+				title: text,
+				body: ''
+			});
+	});
+
+	it('Einstellung aus: kein Titel, auch nicht bei Dringendem', () => {
+		expect(pushText([m('dringend', 'Probe fällt aus')], false)).toEqual({
+			title: 'Dringende Meldung im Intranet',
+			body: ''
+		});
+		expect(pushText([m('neuigkeiten', 'Neue Kantine')], false)).toEqual({
+			title: 'Neu im Intranet: Neuigkeiten',
+			body: ''
+		});
+	});
+
+	it('Sammlung: nur erlaubte Titel, höchstens drei', () => {
+		const liste = [
+			m('nachrichten', 'Geheim 1'),
+			m('neuigkeiten', 'A'),
+			m('intern', 'Geheim 2'),
+			m('neuigkeiten', 'B'),
+			m('neuigkeiten', 'C'),
+			m('neuigkeiten', 'D')
+		];
+		expect(pushText(liste, true)).toEqual({
+			title: '6 neue Benachrichtigungen',
+			body: 'A · B · C'
+		});
+		expect(pushText(liste, false)).toEqual({ title: '6 neue Benachrichtigungen', body: '' });
 	});
 });
