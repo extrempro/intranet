@@ -66,14 +66,14 @@ Weitere Regeln:
 
 ## Empfänger und Auftragsverarbeiter
 
-| Empfänger                             | Was                                                                  | Wann                                                         |
-| ------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Microsoft (Entra ID, Graph, Teams)    | Anmeldung, Abgleich der Konten, Benachrichtigungen im Aktivitätsfeed | wenn Entra bzw. Teams eingerichtet ist                       |
-| Mailserver (SMTP)                     | Mailadresse, Betreff und Text von Benachrichtigungen und Einladungen | wenn E-Mail eingerichtet ist                                 |
-| S3-kompatibler Speicher               | verschlüsselte Videos der Mediathek                                  | wenn externer Speicher eingerichtet ist                      |
-| Push-Dienste der Browser-Hersteller   | verschlüsselte Push-Nachrichten                                      | wenn die Person Push einschaltet                             |
-| Monitor (z. B. Zabbix), Alarm-Adresse | Zustand des Betriebs ohne Personendaten                              | wenn `STATUS_TOKEN` bzw. eine Alarm-Adresse eingerichtet ist |
-| Dienst „Have I Been Pwned“            | die ersten 5 Zeichen eines Passwort-Hashes (k-Anonymität)            | beim Setzen eines lokalen Passworts                          |
+| Empfänger                             | Was                                                                                                                                                                          | Wann                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Microsoft (Entra ID, Graph, Teams)    | Anmeldung, Abgleich der Konten, Benachrichtigungen im Aktivitätsfeed                                                                                                         | wenn Entra bzw. Teams eingerichtet ist                       |
+| Mailserver (SMTP)                     | Mailadresse, Betreff und Text von Benachrichtigungen und Einladungen                                                                                                         | wenn E-Mail eingerichtet ist                                 |
+| S3-kompatibler Speicher               | verschlüsselte Videos der Mediathek                                                                                                                                          | wenn externer Speicher eingerichtet ist                      |
+| Push-Dienste der Browser-Hersteller   | verschlüsselte Push-Nachrichten (Inhalt für den Dienst nicht lesbar); Titel von Nachrichten, internen Beiträgen und „Ansicht als …“ nie, sonst abschaltbar (Sperrbildschirm) | wenn die Person Push einschaltet                             |
+| Monitor (z. B. Zabbix), Alarm-Adresse | Zustand des Betriebs ohne Personendaten                                                                                                                                      | wenn `STATUS_TOKEN` bzw. eine Alarm-Adresse eingerichtet ist |
+| Dienst „Have I Been Pwned“            | die ersten 5 Zeichen eines Passwort-Hashes (k-Anonymität)                                                                                                                    | beim Setzen eines lokalen Passworts                          |
 
 Berechtigungen bei diesen Systemen: [berechtigungen.md](berechtigungen.md).
 
@@ -87,5 +87,5 @@ Berechtigungen bei diesen Systemen: [berechtigungen.md](berechtigungen.md).
 
 - **[OFFEN]** Rechtsgrundlagen je Verarbeitung (z. B. Beschäftigtendatenschutz, Betriebsvereinbarung).
 - **[OFFEN]** Eintrag im Verzeichnis der Verarbeitungstätigkeiten, Verträge zur Auftragsverarbeitung mit den Empfängern oben.
-- **[OFFEN]** Unterlage für den Betriebsrat (Daten, Auswertbarkeit, Protokolle; Fortschritt in der Mediathek und „Ansicht als …“ nach § 87 Abs. 1 Nr. 6 BetrVG).
+- **[OFFEN]** Unterlage für den Betriebsrat (Daten, Auswertbarkeit, Protokolle; Fortschritt in der Mediathek und „Ansicht als …“ nach § 87 Abs. 1 Nr. 6 BetrVG; was Push-Nachrichten auf dem Sperrbildschirm privater Geräte zeigen).
 - **[OFFEN]** Datenschutzhinweise in der App (Seite „Rechtliches“) mit den Angaben dieses Dokuments abgleichen.

@@ -30,6 +30,7 @@
 			emailMode: EmailMode;
 			quiet: QuietHours;
 			absence: Absence | null;
+			pushInhalt: boolean;
 		};
 		mailBereit: boolean;
 		geraete: { id: string; label: string | null; createdAt: Date; lastSuccessAt: Date | null }[];
@@ -244,6 +245,30 @@
 				<a href={resolve('/(app)/konto/hubs')}>Meine Hubs</a> ein.
 				{#if daten.teams}Teams-Meldungen erscheinen in Teams unter „Aktivität“; ein Klick öffnet den
 					Beitrag direkt in der Intranet-App in Teams.{/if}
+			</p>
+		</section>
+
+		<section class="karte block" aria-labelledby="h-sperr">
+			<h3 id="h-sperr">
+				Push auf dem Sperrbildschirm
+				<Info
+					thema="Push auf dem Sperrbildschirm"
+					text="Push-Nachrichten erscheinen auch auf dem gesperrten Handy. Nachrichten, interne Beiträge deines Teams und Hinweise zu deinem Konto zeigen dort nie einen Titel, sondern nur zum Beispiel „Neue Nachricht im Intranet“. Den Inhalt siehst du nach dem Entsperren mit einem Tipp auf die Nachricht."
+				/>
+			</h3>
+			<label class="option-schalter">
+				<span>Titel in Push-Nachrichten zeigen</span>
+				<input
+					type="checkbox"
+					role="switch"
+					class="schalter"
+					name="push_inhalt"
+					checked={e.pushInhalt}
+				/>
+			</label>
+			<p class="hinweis klein">
+				Aus: Jede Push-Nachricht zeigt nur das Thema, auch dringende Meldungen. Glocke, E-Mail und
+				Teams sind nicht betroffen.
 			</p>
 		</section>
 

@@ -10,6 +10,11 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.46.0 · 14.12.2026 · Push ohne Geheimnisse auf dem Sperrbildschirm
+
+- Push-Nachrichten zu Nachrichten, internen Beiträgen deines Teams und Hinweisen zu deinem Konto zeigen auf dem Handy keinen Titel mehr, sondern nur zum Beispiel „Neue Nachricht im Intranet“. Den Inhalt siehst du nach dem Entsperren.
+- Neu unter Konto → Benachrichtigungen: „Titel in Push-Nachrichten zeigen“. Schaltest du das aus, zeigt jede Push-Nachricht nur das Thema.
+
 ## 0.45.0 · 14.12.2026 · Überwachung und Alarm
 
 - Unter Verwaltung → System zeigt die neue Karte „Überwachung und Alarm“ auf einen Blick, ob Datenbank, Sicherung, Speicher und Hintergrundaufgaben in Ordnung sind.

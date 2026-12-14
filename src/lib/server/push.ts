@@ -8,6 +8,7 @@
  */
 import { and, asc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { generateVAPIDKeys, sendNotification, WebPushError } from 'web-push';
+import { pushText, resolveNotify } from '../notify.ts';
 import {
 	deviceLabel,
 	isAllowedPushEndpoint,
@@ -17,7 +18,7 @@ import {
 import type { Principal } from './auth/access.ts';
 import { decryptSecret, encryptSecret } from './crypto.ts';
 import { db } from './db/index.ts';
-import { notifications, pushSubscriptions } from './db/schema.ts';
+import { notifications, personPreferences, pushSubscriptions } from './db/schema.ts';
 import { getSetting, setSetting } from './settings.ts';
 
 export class PushError extends Error {}
@@ -193,6 +194,15 @@ export async function sendToPerson(personId: string, payload: PushPayload): Prom
 	return ok;
 }
 
+/** Einstellung „Inhalte in Push-Nachrichten zeigen“ (Standard an) */
+async function pushInhalt(personId: string): Promise<boolean> {
+	const [row] = await db
+		.select({ n: personPreferences.notify })
+		.from(personPreferences)
+		.where(eq(personPreferences.personId, personId));
+	return resolveNotify(row?.n).pushInhalt;
+}
+
 let running = false;
 
 /**
@@ -224,27 +234,13 @@ export async function sendDuePushes(now = new Date()) {
 		for (const n of due) byPerson.set(n.personId, [...(byPerson.get(n.personId) ?? []), n]);
 		for (const [personId, list] of byPerson) {
 			const first = list[0];
-			await sendToPerson(
-				personId,
-				list.length === 1
-					? {
-							title: first.title,
-							body: first.detail,
-							link: first.link,
-							tag: first.id,
-							urgent: first.topic === 'dringend'
-						}
-					: {
-							title: `${list.length} neue Benachrichtigungen`,
-							body: list
-								.slice(0, 3)
-								.map((n) => n.title)
-								.join(' · '),
-							link: '/benachrichtigungen',
-							tag: 'sammlung',
-							urgent: list.some((n) => n.topic === 'dringend')
-						}
-			);
+			const text = pushText(list, await pushInhalt(personId));
+			await sendToPerson(personId, {
+				...text,
+				link: list.length === 1 ? first.link : '/benachrichtigungen',
+				tag: list.length === 1 ? first.id : 'sammlung',
+				urgent: list.some((n) => n.topic === 'dringend')
+			});
 		}
 	} finally {
 		running = false;

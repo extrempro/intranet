@@ -20,6 +20,10 @@ export interface TopicDefinition {
 	onlyFor?: 'moderation' | 'pflege' | 'verwaltung' | 'system';
 	/** Nicht in der Tabelle: Einstellung woanders (Hubs: „Meine Hubs“) */
 	hidden?: boolean;
+	/** Push nie mit Titel (Sperrbildschirm), sondern nur mit `pushNeutral` */
+	pushOhneInhalt?: boolean;
+	/** Text für Push ohne Inhalt; sonst „Neu im Intranet: <label>“ */
+	pushNeutral?: string;
 }
 
 /** Reihenfolge und Voreinstellungen nach Tabelle 11.2 */
@@ -28,6 +32,7 @@ export const TOPICS: TopicDefinition[] = [
 		key: 'dringend',
 		label: 'Dringende Meldungen',
 		defaults: { bell: true, push: true, email: true },
+		pushNeutral: 'Dringende Meldung im Intranet',
 		fixed: ['bell', 'push']
 	},
 	{
@@ -40,7 +45,9 @@ export const TOPICS: TopicDefinition[] = [
 		key: 'intern',
 		label: 'Intern aus deiner Abteilung',
 		hint: 'nur für dein Team',
-		defaults: { bell: true, push: true, email: false }
+		defaults: { bell: true, push: true, email: false },
+		pushOhneInhalt: true,
+		pushNeutral: 'Neuer interner Beitrag im Intranet'
 	},
 	{
 		key: 'kulissen',
@@ -71,13 +78,21 @@ export const TOPICS: TopicDefinition[] = [
 		hint: 'neue und ersetzte Fassungen',
 		defaults: { bell: true, push: false, email: false }
 	},
-	{ key: 'nachrichten', label: 'Nachrichten', defaults: { bell: true, push: true, email: true } },
+	{
+		key: 'nachrichten',
+		label: 'Nachrichten',
+		defaults: { bell: true, push: true, email: true },
+		pushOhneInhalt: true,
+		pushNeutral: 'Neue Nachricht im Intranet'
+	},
 	{
 		key: 'ansicht',
 		label: 'Ansicht durch System-Admins',
 		hint: 'wenn jemand deine Rechte prüft',
 		defaults: { bell: true, push: false, email: false },
-		fixed: ['bell']
+		fixed: ['bell'],
+		pushOhneInhalt: true,
+		pushNeutral: 'Hinweis zu deinem Konto im Intranet'
 	},
 	{
 		key: 'moderation',
@@ -191,6 +206,8 @@ export interface NotifySettings {
 	emailMode: EmailMode;
 	quiet?: StoredQuiet;
 	absence?: Partial<Absence> | null;
+	/** Titel in Push-Nachrichten zeigen (Sperrbildschirm); Standard an */
+	pushInhalt?: boolean;
 }
 
 export const EMAIL_MODES: { key: EmailMode; label: string; hint: string }[] = [
@@ -207,6 +224,7 @@ export function resolveNotify(stored: NotifySettings | null | undefined): {
 	emailMode: EmailMode;
 	quiet: QuietHours;
 	absence: Absence | null;
+	pushInhalt: boolean;
 } {
 	const topics: Record<string, TopicChannels> = {};
 	for (const t of TOPICS) {
@@ -225,8 +243,48 @@ export function resolveNotify(stored: NotifySettings | null | undefined): {
 		topics,
 		emailMode: mode && EMAIL_MODES.some((m) => m.key === mode) ? mode : 'taeglich',
 		quiet: resolveQuiet(stored?.quiet),
-		absence: resolveAbsence(stored?.absence)
+		absence: resolveAbsence(stored?.absence),
+		pushInhalt: stored?.pushInhalt !== false
 	};
+}
+
+export interface PushMeldung {
+	topic: string;
+	title: string;
+	detail: string | null;
+}
+
+/** Text auf dem Sperrbildschirm ohne Titel */
+export function pushNeutral(topic: string): string {
+	const t = TOPICS.find((x) => x.key === topic);
+	return t?.pushNeutral ?? `Neu im Intranet: ${t?.label ?? 'Benachrichtigung'}`;
+}
+
+/** Darf der Titel dieser Meldung in eine Push-Nachricht? */
+export function pushZeigtInhalt(topic: string, pushInhalt: boolean): boolean {
+	return pushInhalt && !TOPICS.find((x) => x.key === topic)?.pushOhneInhalt;
+}
+
+/**
+ * Titel und Text einer Push-Nachricht (Kap. 11.1): Nachrichten, interne
+ * Inhalte und „Ansicht als …“ nie mit Titel; mit `pushInhalt: false` gar keine
+ * Titel. Mehrere Meldungen: Anzahl und höchstens drei erlaubte Titel.
+ */
+export function pushText(
+	liste: PushMeldung[],
+	pushInhalt: boolean
+): { title: string; body: string } {
+	if (liste.length === 1) {
+		const [m] = liste;
+		return pushZeigtInhalt(m.topic, pushInhalt)
+			? { title: m.title, body: m.detail ?? '' }
+			: { title: pushNeutral(m.topic), body: '' };
+	}
+	const titel = liste
+		.filter((m) => pushZeigtInhalt(m.topic, pushInhalt))
+		.slice(0, 3)
+		.map((m) => m.title);
+	return { title: `${liste.length} neue Benachrichtigungen`, body: titel.join(' · ') };
 }
 
 const TAG = /^\d{4}-\d{2}-\d{2}$/;

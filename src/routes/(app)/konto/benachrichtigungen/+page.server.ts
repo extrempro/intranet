@@ -54,7 +54,8 @@ export const actions: Actions = {
 				urgent: f.get('ruhe_dringend') === 'on'
 			},
 			// Abwesenheit hat ein eigenes Formular und bleibt hier unverändert
-			absence: vorher.absence
+			absence: vorher.absence,
+			pushInhalt: f.get('push_inhalt') === 'on'
 		});
 		return { bereich: 'benachrichtigungen', gespeichert: true };
 	},
