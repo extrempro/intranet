@@ -3,7 +3,7 @@
 Mandantenfähiges Intranet als Progressive Web App: Neuigkeiten, Abteilungen und Hubs, Kalender,
 Pläne, Speiseplan, Schwarzes Brett, Nachrichten und eine Verwaltung.
 
-Stand: Version 0.43.2
+Stand: Version 0.44.0
 
 Was das Intranet können soll, steht in der **[Spezifikation](docs/spec.md)**.
 
@@ -15,11 +15,11 @@ Was das Intranet können soll, steht in der **[Spezifikation](docs/spec.md)**.
 
 ## Entwicklung
 
-Voraussetzungen: Node.js 26, eine PostgreSQL-Datenbank (17), z. B.:
+Voraussetzungen: Node.js 26, eine PostgreSQL-Datenbank (18), z. B.:
 
 ```bash
 docker run -d --name intranet-db -p 5432:5432 \
-  -e POSTGRES_USER=intranet -e POSTGRES_PASSWORD=intranet -e POSTGRES_DB=intranet postgres:17-alpine
+  -e POSTGRES_USER=intranet -e POSTGRES_PASSWORD=intranet -e POSTGRES_DB=intranet postgres:18-alpine
 cp .env.example .env        # DATABASE_URL, APP_DATABASE_PASSWORD, ENCRYPTION_KEY setzen
 npm install
 npm run dev                 # spielt Migrationen ein; Einrichtungslink steht im Terminal

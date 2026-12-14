@@ -45,6 +45,14 @@ pg_restore --list "$ARBEIT/db.dump" >/dev/null || { echo "Die Sicherung ist kein
 echo "Stelle Datenbank $PGDATABASE aus $NAME wieder her …"
 dropdb --if-exists --force --maintenance-db=postgres "$PGDATABASE"
 createdb --maintenance-db=postgres "$PGDATABASE"
+# Die App-Rolle legt sonst erst die Migration an; auf einem neuen Server (oder nach dem
+# Umstieg auf eine neue PostgreSQL-Version) fehlt sie, und die Rechte im Dump scheitern.
+# LOGIN und Passwort setzt die Anwendung beim Start.
+psql -X -q -v ON_ERROR_STOP=1 --dbname=postgres -c "DO \$\$ BEGIN
+	IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'intranet_app') THEN
+		CREATE ROLE intranet_app NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT;
+	END IF;
+END \$\$"
 pg_restore --exit-on-error -d "$PGDATABASE" "$ARBEIT/db.dump"
 
 echo "Stelle Dateien wieder her …"

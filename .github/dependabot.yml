@@ -1,6 +1,6 @@
 # npm-Pakete aktualisiert der Workflow „Abhängigkeiten aktualisieren“ selbst.
 # Dependabot kümmert sich nur um GitHub Actions und die Docker-Basis-Images
-# (App und Sicherung), jeweils gebündelt in einem Pull Request pro Monat.
+# (App, Sicherung, Mediathek, Datenbank in der Compose-Datei), jeweils gebündelt in einem Pull Request pro Monat.
 # Neue Versionen erst, wenn sie 7 Tage alt sind (manipulierte Releases fallen meist vorher auf).
 version: 2
 updates:
@@ -13,6 +13,20 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      compose-images:
+        patterns: ['*']
+    ignore:
+      # Neue Hauptversion der Datenbank nur nach Rückfrage und mit Umzug der Daten
+      # (docs/inbetriebnahme.md); sonst passen pg_dump und Server nicht mehr zusammen.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker
     directories: ['/', '/backup', '/video']
     schedule:
@@ -22,3 +36,8 @@ updates:
     groups:
       basis-images:
         patterns: ['*']
+    ignore:
+      # Neue Hauptversion der Datenbank nur nach Rückfrage und mit Umzug der Daten
+      # (docs/inbetriebnahme.md); sonst passen pg_dump und Server nicht mehr zusammen.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
