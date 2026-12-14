@@ -115,6 +115,20 @@
 		</section>
 	{/if}
 
+	{#if data.ansicht}
+		<section class="karte stapel" aria-labelledby="h-auskunft">
+			<h2 id="h-auskunft">Auskunft</h2>
+			<p class="hinweis">
+				Kopie aller Daten über {x.name} als ZIP, zum Beispiel für ein Auskunftsersuchen. Nach erneuter
+				Anmeldung; der Export steht im Protokoll und {x.name} bekommt einen Hinweis.
+			</p>
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Download über einen Server-Endpunkt -->
+			<a class="knopf zweit" href="/verwaltung/benutzer/{x.id}/daten" download>
+				Daten herunterladen
+			</a>
+		</section>
+	{/if}
+
 	{#if !x.ich}
 		<section class="karte stapel" aria-labelledby="h-konto">
 			<h2 id="h-konto">Konto</h2>

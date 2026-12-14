@@ -27,6 +27,10 @@ Als System-Admin kannst du das Intranet mit den Rechten einer Person ansehen, zu
 
 Für andere System-Admins, gesperrte Konten und Betreiber-Konten gibt es keine Ansicht.
 
+## Auskunft
+
+Fragt jemand nach seinen Daten (zum Beispiel nach dem Ausscheiden), öffnest du als System-Admin unter **Benutzer und Rollen** die Person und wählst unter **Auskunft** „Daten herunterladen“. Du bekommst dieselbe ZIP-Datei wie die Person unter **Konto → Meine Daten**. Vorher bestätigst du deine Anmeldung; der Export steht im Protokoll und die Person bekommt einen Hinweis.
+
 ## Erneute Anmeldung
 
 Bei besonders wichtigen Änderungen fragt das Intranet noch einmal nach, ob wirklich du es bist: beim Vergeben und Entziehen von Rollen (auch Mandanten-Admins und Rollen aus Entra-Gruppen), beim Sperren und Freigeben von Konten, vor der „Ansicht als …“, bei den Einstellungen unter **Anmeldung** und beim **SMTP-Server**. So kann niemand eine offen gelassene Sitzung dafür nutzen.

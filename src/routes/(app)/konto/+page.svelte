@@ -259,6 +259,7 @@
 				Angemeldete Geräte, zweiter Faktor und – beim lokalen Konto – dein Passwort.
 			</p>
 			<a class="knopf zweit" href={resolve('/(app)/konto/sicherheit')}>Sicherheit öffnen</a>
+			<a class="knopf zweit" href={resolve('/(app)/konto/daten')}>Meine Daten herunterladen</a>
 		</section>
 
 		<section class="karte block" aria-labelledby="h-hilfe">
