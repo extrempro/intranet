@@ -2,6 +2,12 @@
 
 Neueste oben. Je Eintrag: Entscheidung, Grund, Version.
 
+## PostgreSQL 18 mit neuem Volume (0.44.0)
+
+- **Entscheidung:** Umstieg von PostgreSQL 17 auf 18 per Sicherung und Wiederherstellung in ein neues Volume `db-data-18`; kein `pg_upgrade`. Basis-Images per Digest festgelegt, Aktualisierung über Dependabot.
+- **Grund:** Das Image erwartet ab 18 einen anderen Einhängepunkt (`/var/lib/postgresql`). `pg_upgrade` bräuchte beide Versionen in einem Container; Sicherung und Wiederherstellung sind ohnehin vorhanden und regelmäßig getestet. Das alte Volume bleibt für ein Zurück.
+- **Version:** 0.44.0
+
 ## Bezeichner im Code deutsch und englisch (0.43.1)
 
 - **Entscheidung:** Bezeichner und Kommentare folgen dem umgebenden Code; viele Module sind deutsch benannt. Neue Module dürfen englisch sein. Abweichung vom Baukasten (dort: Code englisch).

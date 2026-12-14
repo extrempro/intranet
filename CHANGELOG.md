@@ -10,6 +10,12 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.44.0 · 14.12.2026 · Neue Datenbank-Version
+
+- Die Datenbank läuft jetzt mit PostgreSQL 18. Für dich ändert sich im Intranet nichts.
+- Für den Betrieb: Der Umstieg geht über eine Sicherung in ein neues Volume, die alte Datenbank bleibt für ein Zurück erhalten. Anleitung in der Inbetriebnahme, Kapitel „Updates“.
+- Eine Wiederherstellung klappt jetzt auch auf einem neuen Server, auf dem die Datenbank noch leer ist.
+
 ## 0.43.2 · 13.12.2026 · Rückfragen einheitlich
 
 - In Rückfragen steht der Knopf für die Aktion jetzt vorne und „Abbrechen“ dahinter, wie in Formularen. Bei endgültigen Aktionen liegt die Auswahl weiterhin zuerst auf „Abbrechen“.

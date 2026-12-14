@@ -87,4 +87,6 @@ docker compose start app
 
 Das Skript prüft vorher die Prüfsumme und ob sich die Sicherung entschlüsseln lässt. Erst danach ersetzt es etwas. Nach dem Start spielt die Anwendung fehlende Migrationen ein und setzt das Passwort der App-Rolle.
 
+Die App-Rolle legt das Skript selbst an, wenn sie fehlt (neuer Server, neue PostgreSQL-Version).
+
 Auf einem neuen Server: Repo auschecken, `.env` mit demselben `ENCRYPTION_KEY` anlegen, das Volume `backup-data` zurückkopieren, `docker compose up -d db`, dann ab Schritt 3.

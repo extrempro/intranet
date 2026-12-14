@@ -151,6 +151,34 @@ Als Faustregel dauern Umwandlung und Untertitel mit 2 Kernen zusammen etwa doppe
 
 Zurück auf die vorige Version geht nur, wenn das Update keine Migration enthielt. Sonst die Sicherung von vor dem Update wiederherstellen.
 
+### Umstieg auf PostgreSQL 18 (ab Version 0.44.0)
+
+Ab 0.44.0 läuft die Datenbank mit PostgreSQL 18 in einem neuen Volume `db-data-18`. Die Daten kommen über eine Sicherung hinüber; das alte Volume `db-data` bleibt unberührt, damit du zurück kannst. Plane etwa 15 Minuten ohne Intranet ein. Du brauchst den privaten age-Schlüssel aus dem Passwortmanager.
+
+1. **Alte Version, Anwendung anhalten und sichern** (danach wird nichts mehr geschrieben):
+   ```sh
+   docker compose stop app video
+   docker compose exec backup sicherung.sh
+   docker compose exec backup cat /backups/status/letzte-sicherung.json   # muss die neue Sicherung als erfolgreich zeigen
+   docker compose stop backup   # sonst läuft die alte Sicherung (PostgreSQL 17) gegen die neue Datenbank
+   docker compose --profile wiederherstellen run --rm wiederherstellen   # zeigt den Namen der neuen Sicherung
+   ```
+2. **Neue Version holen:** die `docker-compose.yml` aus dem Release übernehmen, `INTRANET_VERSION=0.44.0` setzen, `docker compose pull`.
+3. **Neue Datenbank starten:** `docker compose up -d db`. PostgreSQL 18 legt `db-data-18` leer an.
+4. **Sicherung einspielen:**
+   ```sh
+   docker compose --profile wiederherstellen run --rm -T wiederherstellen <Name> < intranet-sicherung.key
+   ```
+5. **Alles starten:** `docker compose up -d`. Die Anwendung setzt das Passwort der App-Rolle und prüft die Migrationen.
+6. **Prüfen:** Verwaltung → System (Version, Migrationen, Startklar), ein paar Seiten und eine Datei öffnen. Am nächsten Tag: Sicherung und Wiederherstellungstest grün.
+
+**Zurück**, falls etwas nicht passt: die `docker-compose.yml` und `INTRANET_VERSION` der vorigen Version wieder einsetzen und `docker compose up -d`; sie nutzt weiter `db-data` mit dem Stand vor dem Umstieg. Was seit dem Umstieg geschrieben wurde, fehlt dann. Zwei Folgen:
+
+- Die Dateien (`files-data`) teilen sich beide Versionen. Seit dem Umstieg gelöschte Dateien fehlen der alten Datenbank, neue bleiben ohne Zuordnung liegen; der Wiederherstellungstest meldet dann fehlende Dateien. Am saubersten: nach dem Zurück die Sicherung aus Schritt 1 wiederherstellen (Datenbank und Dateien).
+- Sicherungen, die PostgreSQL 18 angelegt hat, lassen sich mit der alten Version womöglich nicht einspielen. Nach einem Zurück nur Sicherungen von vor dem Umstieg verwenden.
+
+**Aufräumen** nach etwa vier Wochen ohne Probleme: `docker volume ls` zeigt das alte Volume (`<projekt>_db-data`), dann `docker volume rm <projekt>_db-data`. Vorsicht bei „ungenutzte Volumes entfernen“ in deiner Docker-Verwaltung: Das löscht `db-data` schon vorher, weil die Compose-Datei es nicht mehr nennt.
+
 ## 11. Störungen
 
 - **Logs**: `docker compose logs app`. Docker behält je Container 3 × 10 MB.
