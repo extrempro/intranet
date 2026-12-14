@@ -266,7 +266,7 @@ export function pushZeigtInhalt(topic: string, pushInhalt: boolean): boolean {
 }
 
 /**
- * Titel und Text einer Push-Nachricht (Kap. 11.4): Nachrichten, interne
+ * Titel und Text einer Push-Nachricht (Kap. 11.1): Nachrichten, interne
  * Inhalte und „Ansicht als …“ nie mit Titel; mit `pushInhalt: false` gar keine
  * Titel. Mehrere Meldungen: Anzahl und höchstens drei erlaubte Titel.
  */

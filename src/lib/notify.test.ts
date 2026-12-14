@@ -242,4 +242,18 @@ describe('Push auf dem Sperrbildschirm', () => {
 		});
 		expect(pushText(liste, false)).toEqual({ title: '6 neue Benachrichtigungen', body: '' });
 	});
+
+	it('Sammlung nur aus geschützten Themen: kein Text; fehlender Absender: leer', () => {
+		expect(pushText([m('nachrichten', 'X'), m('intern', 'Y')], true)).toEqual({
+			title: '2 neue Benachrichtigungen',
+			body: ''
+		});
+		expect(pushText([m('neuigkeiten', 'A', null)], true)).toEqual({ title: 'A', body: '' });
+	});
+
+	it('unbekanntes Thema ohne Titel: allgemeiner Text', () => {
+		expect(pushText([m('gibt-es-nicht', 'A')], false).title).toBe(
+			'Neu im Intranet: Benachrichtigung'
+		);
+	});
 });
