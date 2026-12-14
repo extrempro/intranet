@@ -4,7 +4,7 @@
 # gemeinsamer Arbeitsordner).
 
 # --- whisper.cpp bauen (fester Stand, Commit geprüft) ---
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS whisper
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS whisper
 ARG WHISPER_VERSION=v1.9.5
 ARG WHISPER_COMMIT=d1be6fde11ac6e0407606b4e42fe72d34add8037
 RUN apk add --no-cache build-base cmake git
@@ -18,7 +18,7 @@ RUN cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
 	&& strip /build/bin/whisper-cli
 
 # --- Sprachmodell (large-v3-turbo, q5_0; Prüfsumme laut whisper.cpp/models/README.md) ---
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS modell
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS modell
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 ARG MODELL_SHA1=e050f7970618a659205450ad97eb95a18d69c9ee
 RUN mkdir /modelle \
@@ -27,7 +27,7 @@ RUN mkdir /modelle \
 	&& echo "$MODELL_SHA1  /modelle/ggml-large-v3-turbo-q5_0.bin" | sha1sum -c -
 
 # --- llama.cpp bauen (fester Stand, Commit geprüft), nur llama-completion ---
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS llama
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS llama
 ARG LLAMA_VERSION=v1.0.0
 ARG LLAMA_COMMIT=b1b770d90d94cad9e9ea5b993bdbc383a522fb28
 RUN apk add --no-cache build-base cmake git linux-headers
@@ -42,7 +42,7 @@ RUN cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
 
 # --- Sprachmodell für Vorschläge: Gemma 4 E4B (QAT, Q4_0) von Google, Apache 2.0 ---
 # Fester Stand (Commit des Repos) und SHA-256 der Datei
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS sprachmodell
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS sprachmodell
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 ARG LLM_REPO=google/gemma-4-E4B-it-qat-q4_0-gguf
 ARG LLM_REVISION=4b4a2c1d584be7264f87aac328a1bc739ce81b6c
@@ -53,7 +53,7 @@ RUN mkdir /modelle \
 		"https://huggingface.co/$LLM_REPO/resolve/$LLM_REVISION/$LLM_DATEI" \
 	&& echo "$LLM_SHA256  /modelle/sprachmodell.gguf" | sha256sum -c -
 
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 # apk upgrade: Sicherheitskorrekturen von Alpine, auch wenn das Basis-Image noch älter ist.
 RUN apk upgrade --no-cache && apk add --no-cache ffmpeg libstdc++ libgomp \
 	&& addgroup -g 1000 umwandlung \
