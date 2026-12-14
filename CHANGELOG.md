@@ -10,6 +10,12 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.45.0 · 14.12.2026 · Überwachung und Alarm
+
+- Unter Verwaltung → System zeigt die neue Karte „Überwachung und Alarm“ auf einen Blick, ob Datenbank, Sicherung, Speicher und Hintergrundaufgaben in Ordnung sind.
+- Ändert sich dort etwas, bekommen System-Admins eine Benachrichtigung und eine Entwarnung, sobald es behoben ist. Auf Wunsch geht zusätzlich eine Mail an eine Funktionsadresse.
+- Für die IT: Ein Monitor wie Zabbix kann den Zustand abfragen. Eine Vorlage liegt bei.
+
 ## 0.44.0 · 14.12.2026 · Neue Datenbank-Version
 
 - Die Datenbank läuft jetzt mit PostgreSQL 18. Für dich ändert sich im Intranet nichts.

@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.44.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.45.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -526,7 +526,7 @@ Nur Mandanten-Admins (eigener Mandant) und System-Admins.
 | Speicher             | Speicherorte (lokal, S3-kompatibel), Zuordnung je Inhaltsart, Umzug vorhandener Dateien, Obergrenze der Mediathek (nur System-Admins, siehe 18)                                                                                                                   |
 | Löschfristen         | Kap. 15                                                                                                                                                                                                                                                           |
 | Protokoll            | Änderungen in der Verwaltung                                                                                                                                                                                                                                      |
-| System               | Startklar, Version, Zustand, Sicherungen                                                                                                                                                                                                                          |
+| System               | Startklar, Version, Zustand, Sicherungen, Überwachung und Alarm (14.2)                                                                                                                                                                                            |
 
 Jede Änderung in der Verwaltung wird protokolliert (wer, was, wann; ohne Inhalte von Beiträgen).
 
@@ -543,6 +543,15 @@ System-Admins können das Intranet mit den Rechten einer Person ansehen, um zu p
 - **Dauer:** höchstens 30 Minuten; endet auch beim Abmelden und sofort, wenn das Recht als System-Admin fehlt oder die Person nicht mehr geeignet ist. Nach „Beenden“ zurück zur Person in der Verwaltung.
 - **Transparenz:** Start und Ende stehen im Sicherheitsprotokoll (wer, als wen, wann). Die Person bekommt eine Benachrichtigung in der Glocke (nicht abschaltbar, 11.2) mit Name des Admins und Zeitpunkt.
 - **Mitbestimmung:** gehört in die Unterlage für den Betriebsrat (15).
+
+### 14.2 Überwachung und Alarm
+
+- **Prüfungen** (alle 5 Minuten und bei jeder Abfrage): Datenbank erreichbar, Migrationen vollständig, Sicherung (letzte erfolgreiche höchstens 26 Stunden alt, Wiederherstellungstest), freier Speicher bei Dateien und Sicherungen (Fehler unter 10 %), Abgleich mit Entra, Hintergrundaufgaben. Stufen: in Ordnung, Warnung, Fehler, nicht eingerichtet.
+- **Anzeige:** Verwaltung → System, Karte „Überwachung und Alarm“ (nur System-Admins).
+- **Alarm in der Anwendung:** Ändert sich eine Prüfung, bekommen alle System-Admins eine Meldung in der Glocke (Thema „Betrieb und Sicherungen“), bei Behebung eine Entwarnung. Ein Fehler, der bestehen bleibt, wird höchstens einmal am Tag erinnert. Fehler beim Entra-Abgleich meldet der Abgleich selbst.
+- **Alarm-Mail:** optional an eine Funktionsadresse (Verwaltung → System), nur bei einer Änderung. Standard leer, wenn ein Monitor die Alarme verschickt. Nach erneuter Anmeldung (Kap. 16), im Protokoll.
+- **Abfrage für einen Monitor:** `GET /status` mit `Authorization: Bearer <STATUS_TOKEN>` (mindestens 32 Zeichen, nur aus der Umgebung). Antwort JSON mit `schema`, `version`, `zeit`, `gesamt` und je Prüfung `stufe`, `text`, `wert`; HTTP 503, wenn `gesamt` Fehler ist. Keine Personendaten. Ohne Token gibt es den Pfad nicht (404); falscher Token 401 und Eintrag im Sicherheitsprotokoll; 30 Abfragen je Minute und 10 Fehlversuche in 10 Minuten je Adresse, danach 429. Vorlage für Zabbix 7.0: `docs/zabbix/intranet.yaml`.
+- **Grenze:** Fällt die Anwendung ganz aus, meldet nur der Monitor (`/status` antwortet nicht, `/health` von außen).
 
 ---
 

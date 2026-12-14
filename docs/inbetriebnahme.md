@@ -181,10 +181,37 @@ Ab 0.44.0 läuft die Datenbank mit PostgreSQL 18 in einem neuen Volume `db-data-
 
 ## 11. Störungen
 
+### Überwachung
+
+Das Intranet prüft sich alle 5 Minuten selbst und meldet Änderungen den System-Admins in der Glocke, auf Wunsch auch per Mail (Verwaltung → System). Fällt es ganz aus, kann es nicht melden. Dafür fragt ein Monitor den Zustand ab.
+
+1. **Token erzeugen** und in die `.env` eintragen, dann `docker compose up -d`:
+   ```sh
+   echo "STATUS_TOKEN=$(openssl rand -hex 32)" >> .env
+   ```
+   Ohne `STATUS_TOKEN` gibt es `/status` nicht. Verwaltung → System zeigt „Abfrage für einen Monitor: eingerichtet“.
+2. **Am Proxy** `/status` nach außen sperren. Der Monitor fragt intern ab, direkt `http://<APP_BIND>:<APP_PORT>/status`.
+3. **Zabbix 7.0:** Die Vorlage [`docs/zabbix/intranet.yaml`](zabbix/intranet.yaml) importieren (Datenerfassung → Vorlagen → Importieren), dem Host zuweisen und dort die Makros setzen:
+
+   | Makro                      | Wert                                                      |
+   | -------------------------- | --------------------------------------------------------- |
+   | `{$INTRANET.URL}`          | interne Adresse, z. B. `http://10.0.0.10:3000`            |
+   | `{$INTRANET.PUBLIC.URL}`   | öffentliche Adresse, z. B. `https://intranet.example.com` |
+   | `{$INTRANET.STATUS.TOKEN}` | Wert von `STATUS_TOKEN` (Typ „Geheimer Text“)             |
+
+   Die Vorlage fragt jede Minute ab und löst aus: `/status` antwortet 5 Minuten nicht, `/health` von außen schlägt fehl, eine Prüfung steht auf Fehler (hoch) oder Warnung (Warnung). Die Schwellen (Sicherung älter als 26 Stunden, weniger als 10 % Speicher frei) bewertet das Intranet selbst.
+
+4. **Doppelte Mails vermeiden:** Verschickt Zabbix die Alarme, das Feld „Alarm-Adresse“ unter Verwaltung → System leer lassen.
+
+Andere Monitore: `GET /status` mit `Authorization: Bearer <Token>`; HTTP 200 heißt in Ordnung oder Warnung, 503 Fehler. Aufbau der Antwort in `docs/spec.md`, Kap. 14.2. Mehr als 30 Abfragen in der Minute oder 10 falsche Tokens in 10 Minuten je Adresse beantwortet das Intranet mit 429.
+
+### Häufige Störungen
+
 - **Logs**: `docker compose logs app`. Docker behält je Container 3 × 10 MB.
 - **Anmeldung mit Microsoft geht nicht**: mit dem lokalen Admin anmelden, unter Anmeldung „Verbindung prüfen“. Häufig: Clientgeheimnis abgelaufen, Administratorzustimmung fehlt, `ORIGIN` passt nicht zur Umleitungs-URI.
 - **Alle Anfragen mit Fehler 400/500 nach einer Änderung am Proxy**: `ADDRESS_HEADER` gesetzt, aber der Proxy schickt den Header nicht.
 - **Sicherung rot**: Verwaltung → System zeigt den Grund; System-Admins bekommen zusätzlich eine Benachrichtigung.
+- **Speicher voll**: Verwaltung → System meldet unter 10 % freiem Platz einen Fehler. Auf dem Docker-Host mit `df -h` und `docker system df` nachsehen; keine Volumes löschen, bevor klar ist, welche es sind.
 - **Kein lokaler Admin erreichbar** (Zugang verloren, nach einer Wiederherstellung): `docker compose exec app node scripts/notfall-admin.mjs` erzeugt einen Link für einen weiteren lokalen System-Admin (24 Stunden, einmalig, im Protokoll). Nimm eine eigene E-Mail-Adresse, z. B. `it-notfall@…`.
 - **Daten wiederherstellen**: [backup/README.md](../backup/README.md).
 

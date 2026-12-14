@@ -90,7 +90,9 @@ Unter **System** siehst du die Version, den Zustand von Datenbank, Dateien, Hint
 - das Ergebnis des wöchentlichen **Wiederherstellungstests**,
 - die vorhandenen Sicherungen und den freien Speicher.
 
-Schlägt eine Sicherung fehl oder ist die letzte erfolgreiche älter als 26 Stunden, bekommen alle System-Admins eine Benachrichtigung (Thema „Betrieb und Sicherungen“, höchstens einmal am Tag je Meldung).
+Die Karte **Überwachung und Alarm** zeigt alle Prüfungen auf einen Blick: Datenbank, Migrationen, Sicherung, freier Speicher, Abgleich mit Entra und Hintergrundaufgaben. Alle 5 Minuten prüft das Intranet selbst. Ändert sich etwas, bekommen alle System-Admins eine Benachrichtigung (Thema „Betrieb und Sicherungen“) und eine Entwarnung, sobald es behoben ist. Ein Fehler, der bestehen bleibt, wird einmal am Tag erinnert.
+
+Unter **Alarm per E-Mail** kannst du eine Funktionsadresse eintragen, die zusätzlich eine Mail bekommt. Lass das Feld leer, wenn ein Monitor wie Zabbix die Alarme verschickt, sonst kommt jede Meldung doppelt. Mit „Test-Mail senden“ prüfst du den Versand. Fällt das Intranet ganz aus, kann es selbst nicht melden; dafür fragt ein Monitor den Zustand ab (siehe `docs/inbetriebnahme.md`, „Überwachung“).
 
 ### Wiederherstellen
 
