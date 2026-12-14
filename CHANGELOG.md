@@ -10,6 +10,10 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.47.1 · 14.12.2026 · Wartung der Mediathek
+
+- Der Dienst für die Umwandlung der Videos läuft auf einer neueren Systemgrundlage. Für dich ändert sich nichts.
+
 ## 0.47.0 · 14.12.2026 · Meine Daten herunterladen
 
 - Neu unter Konto: „Meine Daten herunterladen“. Du bekommst eine Kopie von allem, was das Intranet über dich speichert, als ZIP-Datei.
