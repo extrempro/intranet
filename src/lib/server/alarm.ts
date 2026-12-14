@@ -55,9 +55,12 @@ function mailInhalt(liste: string[]) {
 		'',
 		'Details: Verwaltung → System.'
 	].join('\n');
-	const html = `<p>Meldungen zum Betrieb des Intranets:</p><ul>${liste
-		.map((z) => `<li>${escapeHtml(z)}</li>`)
-		.join('')}</ul><p>Details: Verwaltung → System.</p>`;
+	// Jede Zeile einzeln kodiert; feste Bausteine ohne eingesetzte Werte
+	const html = [
+		'<p>Meldungen zum Betrieb des Intranets:</p><ul>',
+		...liste.map((z) => '<li>' + escapeHtml(z) + '</li>'),
+		'</ul><p>Details: Verwaltung → System.</p>'
+	].join('');
 	return { text, html };
 }
 
