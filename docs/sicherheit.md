@@ -1,6 +1,6 @@
 # Sicherheitsprüfung (OWASP ASVS 5.0, Level 2)
 
-Stand: 24.11.2026 (zuletzt Nachprüfung aller Änderungen seit der Vollprüfung, Version 0.41.1, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
+Stand: 15.12.2026 (zuletzt Nachprüfung aller Änderungen seit Version 0.41.1, Version 0.47.2, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
 
 Vorgehen:
 
@@ -300,6 +300,29 @@ Unabhängiger Prüfer (Angriff auf die laufende Instanz, Code): vor dem Merge zw
 ## Nachprüfung Mediathek auf Alpine 3.25 (14.12.2026, Version 0.47.1)
 
 Geändert: `video/Dockerfile` von `alpine:3.24` auf `alpine:3.25` (Index-Digest `sha256:69447917…78bc`, vom Betreiber mit `docker buildx imagetools inspect` ermittelt). Damit nutzen App, Datenbank und Mediathek dieselbe Alpine-Version; laut `imagetools inspect` des Betreibers ist der amd64-Eintrag (`sha256:9a02d613…8d0d`) genau die Basis von `node:26-alpine` und `postgres:18-alpine`. Unabhängige Prüfung des Diffs ohne Fund: alle 5 `FROM`-Zeilen gleich gepinnt, Stage-Namen unverändert, keine Abhängigkeit von 3.24 (keine Repository-URLs oder festen Paketversionen; whisper.cpp und llama.cpp aus festen Commits). Ob Bau und Umwandlung mit neuerem GCC und ffmpeg laufen, zeigt die CI (`video/ci-test.sh`, Trivy).
+
+## Nachprüfung aller Änderungen seit Version 0.41.1 (15.12.2026, Version 0.47.2)
+
+Umfang: alles seit der letzten Gesamtprüfung (0.41.1), also interne Inhalte „Nur für unser Team“, „Ansicht als …“, Überwachung und Alarm (`/status`), Push auf dem Sperrbildschirm, Datenexport, PostgreSQL 18 und die Basis-Images, im Zusammenspiel und mit Gegenprüfung der alten Funde. Eigene Instanz (Produktions-Build, PostgreSQL mit RLS) mit zwei Mandanten und Konten für System-Admin (bestätigt und unbestätigt), Mandanten-Admin je Mandant, Redaktion für alle und je Mandant, Moderation, Abteilungsverwaltung, Hub-Team und normale Personen in beiden Mandanten; interne und mandantenbezogene Testinhalte.
+
+**Funde:** zwei, beide behoben, mit Tests (`ziel.test.ts`, `ansicht-sperre.test.ts`, E2E `ansicht.spec.ts`) und live nachgeprüft. Die Beschreibung folgt hier, sobald die Version überall ausgerollt ist (Regel: Funde erst veröffentlichen, wenn behoben und ausgerollt).
+
+| #   | Bereich                               | Schwere | Stand   |
+| --- | ------------------------------------- | ------- | ------- |
+| E15 | Rücksprungziele nach der Anmeldung    | mittel  | behoben |
+| P11 | „Ansicht als …“ (unabhängiger Prüfer) | hoch    | behoben |
+
+**Unabhängiger Prüfer** (nur Adresse, Konten und Code; ohne diese Datei): Angriff auf die laufende Instanz, ein Fund (P11), sonst ohne Fund. Von ihm live geprüft: interne Inhalte als alle Rollen beider Mandanten über Detailseite, Listen, Startseite, Suche und Vorschläge, Benachrichtigungen, Bearbeiten und Export von Umfragen; interne und mandantenbezogene Termine und FAQs (auch iCal); Schwarzes Brett (Freigeben, Ablehnen, Löschen ohne Rolle); Gespräche Unbeteiligter; alle Formular-Aktionen und Endpunkte direkt per POST als normale Personen und Mandanten-Admins beider Mandanten (rund 900 Kombinationen, Treffer einzeln nachgeprüft: nur eigene, erlaubte Aktionen); Rollenvergabe; Start, Ende und Ablauf der „Ansicht als …“; Datenexport; Cookies und Sitzungen; `/status`; CSRF und CORS; gespeichertes und reflektiertes XSS; Auslieferung von Dateien und Medien; Antwort-Header; Service Worker; RLS direkt als Rolle `intranet_app`; `npm audit --omit=dev` ohne Fund.
+
+**Ohne Fund geprüft (eigene Prüfung, live):**
+
+- **Interne Inhalte:** Titel und Inhalt für Nicht-Mitglieder, Redaktion, Moderation, Mandanten-Admins und den anderen Mandanten weder direkt (404) noch in Startseite, Listen (auch `anzahl=500`), Suche, Abteilungsseiten, Redaktion oder Benachrichtigungen.
+- **„Ansicht als …“:** interne Inhalte nur mit Titel; Verwaltung und Datenexport 403; alle schreibenden Anfragen (Formular-Aktionen, JSON, PUT, DELETE) abgelehnt; Start und Ende im Protokoll.
+- **Verwaltung:** Alarm-Einstellung, System-Seite und Auskunft nur für System-Admins; Mandanten-Admins können Personen des anderen Mandanten weder sperren, ausblenden noch Rollen vergeben und sich selbst keine höheren Rollen geben (auch nach erneuter Anmeldung).
+- **Alte Funde:** Begrenzung je Adresse bei der Anmeldung greift nach 30 Versuchen (E1); fremder oder fehlender Origin 403; keine CORS-Freigabe; Header vollständig (CSP mit Nonce, HSTS, `nosniff`, COOP/CORP, `no-store` für angemeldete Seiten); Fehlerseiten ohne Interna.
+- **Abhängigkeiten:** `npm audit --omit=dev` ohne Fund.
+
+**Nicht geprüft:** Anmeldung über Entra, Passkey und zweiten Faktor live (kein Identitätsanbieter in der Testumgebung; im Code gesichtet), Versand über SMTP, Web Push und Teams, die Umwandlung in der Mediathek, Betreiber-Konten (keine in den Testdaten).
 
 ## Stand je ASVS-Kapitel (5.0)
 

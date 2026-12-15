@@ -7,7 +7,8 @@ import {
 	ansichtBeenden,
 	ansichtZiel,
 	erlaubteAktion,
-	persoenlicherBereich
+	gesperrtInAnsicht,
+	routenPfad
 } from '#lib/server/auth/ansicht.ts';
 import { getPreferences } from '#lib/server/preferences.ts';
 import {
@@ -137,8 +138,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 		const method = event.request.method;
 		if (method !== 'GET' && method !== 'HEAD' && !erlaubteAktion(pathname, search))
 			return mitKoepfen(ansichtSperre(event));
-		if (persoenlicherBereich(pathname))
-			redirect(303, `/ansicht?gesperrt=${encodeURIComponent(pathname)}`);
+		if (gesperrtInAnsicht(event.route.id, pathname))
+			redirect(303, `/ansicht?gesperrt=${encodeURIComponent(routenPfad(event.route.id))}`);
 	}
 
 	if (

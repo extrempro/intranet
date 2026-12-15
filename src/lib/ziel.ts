@@ -3,6 +3,8 @@
  * Browser entfernen Tabulator und Zeilenumbruch aus Adressen und lesen „\“
  * wie „/“: „/\t/fremd.example“ würde zu „//fremd.example“. Darum Steuerzeichen
  * und Backslash ablehnen und das Ergebnis gegen die eigene Herkunft prüfen.
+ * Beim Auflösen fallen Punkt-Segmente weg („/.//fremd.example“ wird zu
+ * „//fremd.example“): darum zählt das Ergebnis, nicht nur die Eingabe.
  */
 const BASIS = 'https://intranet.invalid';
 
@@ -17,5 +19,11 @@ export function safeTarget(value: string | null | undefined, max: number): strin
 		return '/';
 	}
 	if (u.origin !== BASIS) return '/';
-	return u.pathname + u.search + u.hash;
+	const ziel = u.pathname + u.search + u.hash;
+	return istPfad(ziel) ? ziel : '/';
+}
+
+/** Ein Pfad der eigenen Seite: beginnt mit genau einem „/“, ohne Backslash. */
+function istPfad(ziel: string): boolean {
+	return ziel.startsWith('/') && !ziel.startsWith('//') && !ziel.includes('\\');
 }
