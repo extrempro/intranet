@@ -10,6 +10,10 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.47.2 · 15.12.2026 · Sicherheit
+
+- Ergebnisse der regelmäßigen Sicherheitsprüfung eingearbeitet. Für dich ändert sich nichts.
+
 ## 0.47.1 · 14.12.2026 · Wartung der Mediathek
 
 - Der Dienst für die Umwandlung der Videos läuft auf einer neueren Systemgrundlage. Für dich ändert sich nichts.

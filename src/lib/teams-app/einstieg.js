@@ -20,7 +20,12 @@
 		if (ziel.charAt(0) !== '/' || ziel.charAt(1) === '/') return '/';
 		try {
 			const u = new URL(ziel, location.origin);
-			return u.origin === location.origin ? u.pathname + u.search + u.hash : '/';
+			if (u.origin !== location.origin) return '/';
+			// Punkt-Segmente fallen beim Auflösen weg: das Ergebnis erneut prüfen
+			const pfad = u.pathname + u.search + u.hash;
+			return pfad.charAt(0) === '/' && pfad.charAt(1) !== '/' && pfad.indexOf('\\') < 0
+				? pfad
+				: '/';
 		} catch {
 			return '/';
 		}

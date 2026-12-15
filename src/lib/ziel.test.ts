@@ -22,7 +22,15 @@ const BOESE = [
 	'/\r/fremd.example',
 	'\t//fremd.example',
 	'/x\u0000',
-	'javascript:alert(1)'
+	'javascript:alert(1)',
+	// Punkt-Segmente, die beim Auflösen zu „//fremd.example“ würden
+	'/.//fremd.example',
+	'/..//fremd.example',
+	'/a/..//fremd.example',
+	'/%2e//fremd.example',
+	'/%2E%2e//fremd.example/x',
+	'/.//fremd.example/%2e%2e',
+	'/././/fremd.example?x=1#y'
 ];
 
 /** Die gleiche Prüfung im Skript der Teams-App (läuft ohne Build im Browser) */

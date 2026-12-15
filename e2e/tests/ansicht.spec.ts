@@ -25,6 +25,17 @@ test('Ansicht als …: Band, nur lesen, persönliche Bereiche gesperrt, Beenden'
 	await page.goto('/nachrichten');
 	await expect(page).toHaveURL(/\/ansicht\?gesperrt=/);
 	await expect(page.getByText('Persönlicher Bereich')).toBeVisible();
+	// Auch wenn die Adresse dieselbe Seite kodiert anspricht
+	for (const pfad of [
+		'/%6eachrichten',
+		'/%6bonto/sicherheit',
+		'/%62enachrichtigungen',
+		'/%6bonto/daten'
+	]) {
+		const r = await page.request.get(pfad, { maxRedirects: 0 });
+		expect(r.status(), pfad).toBe(303);
+		expect(r.headers()['location'], pfad).toMatch(/^\/ansicht\?gesperrt=/);
+	}
 
 	// Ändern geht nicht, auch nicht direkt gegen den Server
 	const antwort = await page.request.post('/neuigkeiten/neu?/speichern', {

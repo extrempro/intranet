@@ -35,6 +35,31 @@ export function persoenlicherBereich(pfad: string): boolean {
 	return PERSOENLICH.some((p) => pfad === p || pfad.startsWith(`${p}/`));
 }
 
+/**
+ * Pfad der getroffenen Route ohne Gruppen: „/(app)/konto/daten“ → „/konto/daten“.
+ * Die Sperre prüft die Route, nicht die Adresse der Anfrage: Die Adresse kann
+ * dieselbe Route auch kodiert treffen („/%6bonto“), ein Vergleich von
+ * Zeichenketten am Roh-Pfad lässt sich so umgehen.
+ */
+export function routenPfad(routeId: string | null): string {
+	return (routeId ?? '').replace(/\/\([^/)]+\)/g, '') || '/';
+}
+
+/** Ist die Anfrage in der Ansicht gesperrt? Route und (dekodierte) Adresse zählen beide. */
+export function gesperrtInAnsicht(routeId: string | null, pathname: string): boolean {
+	let dekodiert = pathname;
+	try {
+		dekodiert = decodeURIComponent(pathname);
+	} catch {
+		// ungültige Kodierung: die Route entscheidet
+	}
+	return (
+		persoenlicherBereich(routenPfad(routeId)) ||
+		persoenlicherBereich(pathname) ||
+		persoenlicherBereich(dekodiert.toLowerCase())
+	);
+}
+
 /** Anfragen, die in der Ansicht erlaubt sind, obwohl sie keine GET-Anfragen sind. */
 export function erlaubteAktion(pfad: string, search: string): boolean {
 	return (pfad === '/ansicht' && search.startsWith('?/beenden')) || pfad === '/abmelden';
