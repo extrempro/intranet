@@ -93,7 +93,105 @@
 			await update();
 			bearbeiten = false;
 		};
+	const favLeer = $derived(!bearbeiten && data.favoriten.length === 0);
+	const planLeer = $derived(data.plaene.length === 0);
 </script>
+
+{#snippet favoritenBereich()}
+	<section class="favoritenbereich" aria-labelledby="fav-h" data-tour="favoriten">
+		<h2 id="fav-h" class="mit-info">
+			Favoriten
+			<Info
+				thema="Favoriten"
+				text="Tippe auf einer Seite auf den Stern ☆, um sie hier anzuheften. Mit „Startseite anpassen“ sortierst oder entfernst du sie."
+			/>
+		</h2>
+		{#if (bearbeiten ? favoriten : data.favoriten).length === 0}
+			<p class="hinweis">
+				Noch keine Favoriten. Tippe auf einer Seite auf den Stern ☆, um sie hier anzuzeigen.
+			</p>
+		{:else}
+			<ul class="favoriten">
+				{#each bearbeiten ? favoriten : data.favoriten as f, i (f.key)}
+					<li class="karte fav">
+						{#if bearbeiten}
+							<span class="fav-inhalt"><Icon d={f.icon} /><strong>{f.label}</strong></span>
+							<span class="werkzeuge">
+								<button
+									type="button"
+									class="mini"
+									aria-label="{f.label} nach links"
+									disabled={i === 0}
+									onclick={() => (favoriten = moveItem(favoriten, i, -1))}
+								>
+									←
+								</button>
+								<button
+									type="button"
+									class="mini"
+									aria-label="{f.label} nach rechts"
+									disabled={i === favoriten.length - 1}
+									onclick={() => (favoriten = moveItem(favoriten, i, 1))}
+								>
+									→
+								</button>
+								<button
+									type="button"
+									class="mini"
+									aria-label="{f.label} entfernen"
+									onclick={() => (favoriten = favoriten.filter((x) => x.key !== f.key))}
+								>
+									×
+								</button>
+							</span>
+						{:else}
+							<!-- href stammt aus der festen Zielliste auf dem Server -->
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+							<a class="fav-inhalt" href={f.href} title={f.beschreibung || undefined}>
+								<span class="fav-symbol"><Icon d={f.icon} size={20} stroke={1.8} /></span>
+								<strong>{f.label}</strong>
+							</a>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+			<span class="zaehlung">
+				{(bearbeiten ? favoriten : data.favoriten).length} von {FAVORITES_MAX} Favoriten
+			</span>
+		{/if}
+	</section>
+{/snippet}
+
+{#snippet planBereich()}
+	{#if !bearbeiten && zeigePlaene}
+		<section class="plaene" aria-labelledby="plaene-h">
+			<div class="kartenkopf">
+				<h2 id="plaene-h">Aktuelle Pläne</h2>
+				<a class="aktionslink" href={resolve('/(app)/plaene')}>Alle Pläne</a>
+			</div>
+			{#if data.plaene.length === 0}
+				<p class="hinweis leerhinweis">
+					Sobald aktuelle Pläne veröffentlicht sind, stehen sie hier.
+				</p>
+			{:else}
+				<ul class="planliste">
+					{#each data.plaene as pl (pl.id)}
+						{@const d = tagMonat(pl.validFrom)}
+						<li>
+							<a class="karte plankachel" href={resolve('/(app)/plaene/[id]', { id: pl.id })}>
+								<span class="plandatum" aria-hidden="true"><strong>{d.tag}</strong>{d.monat}</span>
+								<span class="was">
+									<strong class="plantitel">{pl.title}</strong>
+									<span class="meta">{formatRange(pl.validFrom, pl.validUntil)}</span>
+								</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	{/if}
+{/snippet}
 
 <!-- Absender wie in der Übersicht der Neuigkeiten: Kürzel, Einheit, Art und Datum -->
 {#snippet absender(s: { name: string; label: string }, wann: Date, intern = false)}
@@ -165,68 +263,8 @@
 		</section>
 	{/if}
 
-	<section class="favoritenbereich" aria-labelledby="fav-h" data-tour="favoriten">
-		<h2 id="fav-h" class="mit-info">
-			Favoriten
-			<Info
-				thema="Favoriten"
-				text="Tippe auf einer Seite auf den Stern ☆, um sie hier anzuheften. Mit „Startseite anpassen“ sortierst oder entfernst du sie."
-			/>
-		</h2>
-		{#if (bearbeiten ? favoriten : data.favoriten).length === 0}
-			<p class="hinweis">
-				Noch keine Favoriten. Tippe auf einer Seite auf den Stern ☆, um sie hier anzuzeigen.
-			</p>
-		{:else}
-			<ul class="favoriten">
-				{#each bearbeiten ? favoriten : data.favoriten as f, i (f.key)}
-					<li class="karte fav">
-						{#if bearbeiten}
-							<span class="fav-inhalt"><Icon d={f.icon} /><strong>{f.label}</strong></span>
-							<span class="werkzeuge">
-								<button
-									type="button"
-									class="mini"
-									aria-label="{f.label} nach links"
-									disabled={i === 0}
-									onclick={() => (favoriten = moveItem(favoriten, i, -1))}
-								>
-									←
-								</button>
-								<button
-									type="button"
-									class="mini"
-									aria-label="{f.label} nach rechts"
-									disabled={i === favoriten.length - 1}
-									onclick={() => (favoriten = moveItem(favoriten, i, 1))}
-								>
-									→
-								</button>
-								<button
-									type="button"
-									class="mini"
-									aria-label="{f.label} entfernen"
-									onclick={() => (favoriten = favoriten.filter((x) => x.key !== f.key))}
-								>
-									×
-								</button>
-							</span>
-						{:else}
-							<!-- href stammt aus der festen Zielliste auf dem Server -->
-							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-							<a class="fav-inhalt" href={f.href} title={f.beschreibung || undefined}>
-								<span class="fav-symbol"><Icon d={f.icon} size={20} stroke={1.8} /></span>
-								<strong>{f.label}</strong>
-							</a>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-			<span class="zaehlung">
-				{(bearbeiten ? favoriten : data.favoriten).length} von {FAVORITES_MAX} Favoriten
-			</span>
-		{/if}
-	</section>
+	<!-- Leere Bereiche stehen hinter dem Inhalt, damit Neuigkeiten zuerst zu sehen sind -->
+	{#if !favLeer}{@render favoritenBereich()}{/if}
 
 	{#if bearbeiten}
 		<section class="karte bearbeiten" aria-labelledby="karten-h">
@@ -307,34 +345,7 @@
 		</section>
 	{/if}
 
-	{#if !bearbeiten && zeigePlaene}
-		<section class="plaene" aria-labelledby="plaene-h">
-			<div class="kartenkopf">
-				<h2 id="plaene-h">Aktuelle Pläne</h2>
-				<a class="aktionslink" href={resolve('/(app)/plaene')}>Alle Pläne</a>
-			</div>
-			{#if data.plaene.length === 0}
-				<p class="hinweis leerhinweis">
-					Sobald aktuelle Pläne veröffentlicht sind, stehen sie hier.
-				</p>
-			{:else}
-				<ul class="planliste">
-					{#each data.plaene as pl (pl.id)}
-						{@const d = tagMonat(pl.validFrom)}
-						<li>
-							<a class="karte plankachel" href={resolve('/(app)/plaene/[id]', { id: pl.id })}>
-								<span class="plandatum" aria-hidden="true"><strong>{d.tag}</strong>{d.monat}</span>
-								<span class="was">
-									<strong class="plantitel">{pl.title}</strong>
-									<span class="meta">{formatRange(pl.validFrom, pl.validUntil)}</span>
-								</span>
-							</a>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
-	{/if}
+	{#if !planLeer}{@render planBereich()}{/if}
 
 	{#if !bearbeiten && fuerDich.length}
 		<section class="fuerdich" class:ohne-neues={!mitNeuigkeiten} aria-labelledby="fuerdich-h">
@@ -600,6 +611,9 @@
 			{/if}
 		</section>
 	{/if}
+
+	{#if planLeer}{@render planBereich()}{/if}
+	{#if favLeer}{@render favoritenBereich()}{/if}
 </div>
 
 <style>

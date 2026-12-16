@@ -67,6 +67,20 @@
 		background: var(--tint);
 		color: var(--ac);
 	}
+	/* Handy: ohne Bild als kompakte Zeile statt großer leerer Fläche */
+	@media (max-width: 599px) {
+		.beitrag:has(.vorschau.leer) {
+			flex-direction: row;
+			align-items: center;
+		}
+		.vorschau.leer {
+			flex: none;
+			width: 56px;
+			height: 56px;
+			margin-left: 12px;
+			border-radius: 12px;
+		}
+	}
 	.text {
 		display: flex;
 		flex-direction: column;

@@ -10,6 +10,14 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.48.0 · 16.12.2026 · Mehr Platz auf dem Handy
+
+- Auf dem Handy beginnt der Inhalt weiter oben: Tippe oben auf den Titel der Seite, um innerhalb eines Bereichs zu wechseln. Der eigene Knopf „Wechseln“ entfällt.
+- „Rückmeldung geben“ findest du auf dem Handy jetzt unter Konto.
+- Startseite: Leere Favoriten und leere Pläne stehen am Ende, die Neuigkeiten kommen zuerst.
+- Konto ist kürzer: Die Benachrichtigungen haben eine eigene Seite, und „Speichern“ bleibt dort immer sichtbar.
+- Abteilungsseiten zeigen Beiträge ohne Bild auf dem Handy kompakter.
+
 ## 0.47.2 · 15.12.2026 · Sicherheit
 
 - Ergebnisse der regelmäßigen Sicherheitsprüfung eingearbeitet. Für dich ändert sich nichts.

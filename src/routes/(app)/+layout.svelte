@@ -157,7 +157,7 @@
 	</form>
 
 	<a
-		class="symbolknopf"
+		class="symbolknopf rm-knopf"
 		data-tour="rueckmeldung"
 		href="{resolve('/(app)/rueckmeldung/neu')}?von={encodeURIComponent(
 			page.url.pathname + page.url.search
@@ -297,7 +297,21 @@
 			<span class="name nur-gross">Intranet</span>
 		</a>
 		<!-- Handy: Titel nur neben dem Zurück-Pfeil; sonst steht dort das Logo (zu wenig Platz) -->
-		{#if zurueck}<span class="titel nur-handy" aria-hidden="true">{seitentitel}</span>{/if}
+		{#if aktuell.area && aktuell.area.pages.length > 1}
+			<!-- Handy: Titel öffnet die Unterseiten des Bereichs -->
+			<button
+				type="button"
+				class="titel titelknopf nur-handy-flex"
+				aria-expanded={wechselnOffen}
+				aria-controls="unterseiten"
+				aria-label="{aktuell.page?.label ?? aktuell.area.label}, Seite in {aktuell.area
+					.label} wechseln"
+				onclick={() => (wechselnOffen = !wechselnOffen)}
+			>
+				<span class="tk-text">{aktuell.page?.label ?? aktuell.area.label}</span>
+				<Icon d={PFEIL_RUNTER} size={16} stroke={2} />
+			</button>
+		{:else if zurueck}<span class="titel nur-handy" aria-hidden="true">{seitentitel}</span>{/if}
 
 		<Kopfsuche ort="kopf" />
 		<span class="luecke nur-gross"></span>
@@ -321,21 +335,6 @@
 			{#if aktuell.area && aktuell.area.pages.length > 1}
 				<!-- Handy: Unterseite wechseln -->
 				<div class="wechseln">
-					<button
-						type="button"
-						class="wechselkarte"
-						aria-expanded={wechselnOffen}
-						aria-controls="unterseiten"
-						onclick={() => (wechselnOffen = !wechselnOffen)}
-					>
-						<span class="wk-text">
-							<span class="wk-bereich">{aktuell.area.label}</span>
-							<strong>{aktuell.page?.label ?? aktuell.area.label}</strong>
-						</span>
-						<span class="wk-aktion">
-							Wechseln <Icon d={PFEIL_RUNTER} size={16} stroke={2} />
-						</span>
-					</button>
 					{#if wechselnOffen}
 						<ul id="unterseiten" class="blatt">
 							{#each aktuell.area.pages as p (p.key)}
@@ -766,46 +765,29 @@
 
 	.wechseln {
 		display: none;
-		padding: 12px 14px 0;
+		padding: 0 14px;
 	}
-	.wechselkarte {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		width: 100%;
-		min-height: 56px;
-		padding: 10px 14px;
-		box-sizing: border-box;
-		border: 1px solid var(--bd);
-		border-radius: 14px;
-		background: var(--sf);
-		color: var(--tx);
-		font: inherit;
-		text-align: left;
-		cursor: pointer;
-		box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
-	}
-	.wk-text {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-	.wk-bereich {
-		font-size: 12px;
-		color: var(--mu);
-		font-weight: 600;
-	}
-	.wk-text strong {
-		font-size: 17px;
-	}
-	.wk-aktion {
-		display: inline-flex;
+	.titelknopf {
+		flex: 0 1 auto;
+		min-width: 5.5em;
+		display: none;
 		align-items: center;
 		gap: 4px;
-		color: var(--ac);
-		font-weight: 600;
-		font-size: 14px;
+		min-height: 44px;
+		padding: 0 6px;
+		border: 0;
+		border-radius: 10px;
+		background: none;
+		color: var(--tx);
+		font: inherit;
+		font-weight: 700;
+		font-size: 17px;
+		cursor: pointer;
+	}
+	.tk-text {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.blatt {
 		list-style: none;
@@ -908,6 +890,10 @@
 	@media (max-width: 599px) {
 		.unten {
 			display: flex;
+		}
+		/* Handy: Rückmeldung steht im Konto, die Kopfleiste braucht den Platz für den Titel */
+		.kopf .rm-knopf {
+			display: none;
 		}
 		.wechseln {
 			display: block;

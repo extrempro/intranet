@@ -52,9 +52,10 @@ export const FUEHRUNG: Tour = {
 			text: 'Gespräche zu Vorgängen: Anzeigen am Schwarzen Brett, Hub-Anträge und Rückmeldungen.'
 		},
 		{
-			target: 'rueckmeldung',
+			// Handy: kein Daumen in der Kopfleiste, dort zeigt der Schritt auf Konto
+			target: 'rueckmeldung,konto',
 			title: 'Rückmeldung',
-			text: 'Etwas klappt nicht oder du hast eine Idee? Über die Sprechblase (am Handy im Konto-Menü) erreichst du die Verwaltung.'
+			text: 'Etwas klappt nicht oder du hast eine Idee? Über den Daumen oben rechts (am Handy unter Konto → Rückmeldung geben) erreichst du die Verwaltung.'
 		},
 		{
 			target: 'konto',

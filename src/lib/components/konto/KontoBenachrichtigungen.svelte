@@ -409,7 +409,7 @@
 			</fieldset>
 		</div>
 
-		<div><button class="knopf" type="submit">Speichern</button></div>
+		<div class="speicherleiste"><button class="knopf" type="submit">Speichern</button></div>
 	</form>
 </div>
 
@@ -646,5 +646,26 @@
 		min-height: 44px;
 		display: flex;
 		align-items: center;
+	}
+	/* Speichern bleibt beim Blättern erreichbar */
+	.speicherleiste {
+		position: sticky;
+		bottom: 12px;
+		z-index: 2;
+		display: flex;
+		justify-content: flex-end;
+		padding: 10px 12px;
+		border: 1px solid var(--bd);
+		border-radius: 14px;
+		background: var(--sf);
+		box-shadow: var(--shadow);
+	}
+	@media (max-width: 599px) {
+		.speicherleiste {
+			bottom: calc(76px + env(safe-area-inset-bottom));
+		}
+		.speicherleiste .knopf {
+			width: 100%;
+		}
 	}
 </style>
