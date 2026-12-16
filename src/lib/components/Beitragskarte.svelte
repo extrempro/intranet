@@ -24,6 +24,7 @@
 		wasUrgent: boolean;
 		pinned: boolean;
 		audience: string;
+		fuerAlle?: boolean;
 		/** Nur für das Team (Kap. 8.17) */
 		intern?: boolean;
 		attachmentCount: number;
@@ -113,7 +114,7 @@
 						Dringend bis {formatWhen(item.urgentUntil)}
 					</span>{/if}
 				{#if item.wasUrgent}<span class="schild rand">War dringend</span>{/if}
-				{#if item.audience && (!kompakt || item.intern)}<span
+				{#if item.audience && !item.fuerAlle && (!kompakt || item.intern)}<span
 						class={['schild', item.intern && 'intern']}
 					>
 						{#if item.intern}<Icon d={SCHLOSS} size={13} stroke={2.2} />{/if}{item.audience}

@@ -332,6 +332,8 @@ async function decorate(p: Principal, rows: Row[], now: Date) {
 			},
 			// Intern (Kap. 8.17): Schild „Intern · Abteilung“
 			intern: Boolean(r.teamScope),
+			// Für alle: in Listen kein Schild, nur die Ausnahme wird gekennzeichnet
+			fuerAlle: !r.teamScope && r.allTenants,
 			audience: r.teamScope
 				? `Intern · ${r.unitName}`
 				: r.allTenants

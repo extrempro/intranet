@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { isMonth } from '#lib/calendar.ts';
+import { filterZiel, QUELLEN } from '#lib/kalender-filter.ts';
 import { addDays, berlinNow } from '#lib/canteen.ts';
 import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import {
@@ -13,7 +14,6 @@ import { listFavorites, toggleFavorite } from '#lib/server/preferences.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const QUELLEN = ['einheit', 'hub'];
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const p = requirePrincipal(locals);
@@ -25,8 +25,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const monat = isMonth(monatParam) ? monatParam : (tag ?? heute).slice(0, 7);
 	const q = url.searchParams.get('q')?.trim().slice(0, 100) ?? '';
 	// Quelle: Abteilungen/Stabsstellen und Hubs; ohne Angabe beide
-	const gewaehlt = url.searchParams.getAll('quelle').filter((x) => QUELLEN.includes(x));
-	const quellen = gewaehlt.length ? gewaehlt : QUELLEN;
+	const gewaehlt = url.searchParams
+		.getAll('quelle')
+		.filter((x) => (QUELLEN as readonly string[]).includes(x));
+	const quellen: string[] = gewaehlt.length ? gewaehlt : [...QUELLEN];
 
 	const [extra, mandanten, schreibbar, favs] = await Promise.all([
 		getCalendarTenants(p),
@@ -62,13 +64,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 };
 
 export const actions: Actions = {
-	aus: async ({ request, locals }) => {
+	// Ein Knopf für beides: weitere Mandanten (gespeichert) und Quelle (in der Adresse)
+	filter: async ({ request, locals }) => {
 		const p = requirePrincipal(locals);
 		const f = await request.formData();
 		await setCalendarTenants(p, f.getAll('aus').map(String));
-		const zurueck = String(f.get('zurueck') ?? '');
-		// Nur Suchparameter der eigenen Seite übernehmen (kein offener Redirect)
-		redirect(303, `/kalender${zurueck.startsWith('?') ? zurueck : ''}`);
+		// Nur bekannte Suchparameter der eigenen Seite übernehmen (kein offener Redirect)
+		redirect(303, filterZiel(String(f.get('zurueck') ?? ''), f.getAll('quelle').map(String)));
 	},
 	favorit: async ({ locals }) => {
 		const p = requirePrincipal(locals);

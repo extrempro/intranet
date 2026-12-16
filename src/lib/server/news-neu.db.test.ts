@@ -65,6 +65,23 @@ describe.skipIf(!url)('Zähler neue Beiträge', () => {
 		expect(await news.countNewNews(ich, gesehen!)).toBe(0);
 	});
 
+	it('Liste: „für alle“ ist gekennzeichnet, damit Listen dafür kein Schild zeigen', async () => {
+		const { db } = await import('./db/index.ts');
+		await db.execute(sql`
+			with n as (
+				insert into news (unit_id, tenant_id, title, body_html, body_text, publish_at, all_tenants) values
+					(${U.it}, ${T.haupt}, 'Nur ein Mandant', '<p>x</p>', 'x', now() - interval '4 hours', false)
+				returning id)
+			insert into news_tenants (news_id, tenant_id) select id, ${T.haupt} from n`);
+		const liste = await news.listNews(ich, {});
+		const alle = liste.find((x) => x.title === 'Neu 1');
+		expect(alle?.fuerAlle).toBe(true);
+		expect(alle?.audience).toBe('Alle Mandanten');
+		const einer = liste.find((x) => x.title === 'Nur ein Mandant');
+		expect(einer?.fuerAlle).toBe(false);
+		expect(einer?.audience).not.toBe('');
+	});
+
 	it('Liste: Vorschau mit Tabelle, Auszug ohne Tabellentext, Lesezeit', async () => {
 		const { db } = await import('./db/index.ts');
 		await db.execute(sql`

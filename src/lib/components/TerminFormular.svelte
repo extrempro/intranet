@@ -220,7 +220,8 @@
 	</fieldset>
 {:else}
 	<p class="hinweis">
-		Wer sieht das? Dein Mandant. Andere Mandanten können den Termin über „Aus: …“ einblenden.
+		Wer sieht das? Dein Mandant. Andere Mandanten können den Termin im Kalender über „Filter“
+		einblenden.
 	</p>
 {/if}
 

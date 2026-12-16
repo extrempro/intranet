@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.48.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.49.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -254,6 +254,7 @@ Listen, die mit der Zeit wachsen (Neuigkeiten, Pläne, Mitglieder, Mediathek …
 - **Entwürfe** (auch Hub-Beiträge, Hinter den Kulissen, FAQs): neue Einträge werden beim Schreiben automatisch (wenige Sekunden nach der letzten Änderung) und per Knopf als Entwurf gespeichert; nur für die eigene Person sichtbar (Row-Level Security), Liste „Meine Entwürfe“; nach dem Veröffentlichen gelöscht, sonst 90 Tage nach der letzten Änderung. Hochgeladene Bilder und Anhänge eines Entwurfs bleiben so lange erhalten.
 - **Schutz vor Verlassen**: In allen Formularen fragt das Intranet vor dem Verlassen nach, wenn Eingaben weder abgeschickt noch als Entwurf gesichert sind (Fenster nach 6.5; beim Schließen oder Neuladen fragt der Browser).
 - **Freigabe** (geplant veröffentlichen) und **Ablaufdatum**. Geplante Beiträge sehen die Schreibenden der Einheit und die Redaktion (Filter „Geplant“).
+- **Schild zur Zielgruppe**: In Listen steht nur die Ausnahme am Beitrag (Name der Mandanten bei eingeschränkten Beiträgen, „Intern · …“). Beiträge für alle Mandanten haben in Listen kein Schild; auf der Beitragsseite steht „Alle Mandanten“ weiterhin.
 - **Zielgruppe („Wer sieht das?“)**: Nicht-zentrale Einheiten veröffentlichen nur für den eigenen Mandanten; zentrale Absender wählen alle oder einzelne Mandanten. Die Redaktion wählt bei jedem Beitrag die Mandanten, auch aus nicht-zentralen Einheiten (Kap. 10). Standortbezogene Beiträge sehen nur Personen mit diesem Standort.
 - Veröffentlichung **ohne Redaktionsfreigabe**.
 - **WYSIWYG-Editor** (fett, kursiv, unterstrichen, H2/H3, Listen, Zitat, Link, einfache Tabellen mit Kopfzeile ohne verbundene Zellen, Infokasten Info/Hinweis/Warnung), **Dateianhänge** (verschlüsselt). Tabellen und Infokästen gibt es wie Bilder im Text auch bei Hub-Beiträgen, Hinter den Kulissen und FAQs.
@@ -319,7 +320,7 @@ Listen, die mit der Zeit wachsen (Neuigkeiten, Pläne, Mitglieder, Mediathek …
 ### 8.8 Kalender
 
 - Quellen: **Spielplan** (zurückgestellt, Kap. 19), **Abteilungen**, **Hubs**. Alle Hub-Termine werden gezeigt, abonnierte sind markiert.
-- Ansicht Liste oder Monat; „Quelle ▾“ und „Aus: …“ (weitere Mandanten); der eigene Mandant ist immer enthalten.
+- Ansicht Liste oder Monat; ein Knopf **„Filter“** fasst „Quelle“ (Abteilungen und Stabsstellen, Hubs) und „Mandanten“ (weitere Mandanten) zusammen, mit einem „Übernehmen“ für beides. Ist etwas eingeschränkt oder eingeblendet, zeigt der Knopf die Zahl („Filter · 1“). Der eigene Mandant ist immer enthalten. Die Quelle steht in der Adresse, die weiteren Mandanten werden je Person gespeichert.
 - **Termine anlegen** mit dem Recht „Termine“ (5.2). Die Verwaltung legt fest, ob Abteilungen bzw. Hubs überhaupt Termine eintragen dürfen, mit Ausnahme je Einheit.
 - **Persönliches iCal-Abo** (Dialog in 3 Schritten): Mandanten, Spielplan ja/nein, Abteilungen (alle/ausgewählte/keine), Hubs (meine Abos/alle/ausgewählte/keine). Der Link ist ohne Anmeldung lesbar, kann gesperrt und neu erzeugt werden; nach 12 Monaten ohne Abruf wird er gesperrt.
 
