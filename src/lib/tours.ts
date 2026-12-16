@@ -99,9 +99,9 @@ export const SEITEN: Record<string, Tour> = {
 				text: 'Wechsle zwischen Liste und Monat und blättere durch die Zeit.'
 			},
 			{
-				target: 'mandanten',
-				title: 'Aus anderen Häusern',
-				text: 'Termine deines Mandanten siehst du immer; weitere Häuser blendest du hier ein.'
+				target: 'filter',
+				title: 'Filter',
+				text: 'Wähle, woher die Termine kommen: aus Abteilungen oder Hubs und aus weiteren Mandanten. Termine deines Mandanten siehst du immer.'
 			},
 			{
 				target: 'abo',

@@ -45,6 +45,7 @@
 					.join(', ')}`
 			: 'Quelle: alle'
 	);
+	const filterZahl = $derived((gefiltert ? 1 : 0) + (weitere.length ? 1 : 0));
 	const anzahl = (k: string) =>
 		data.termine.filter((t) => (t.isHub ? 'hub' : 'einheit') === k).length;
 	const monatHref = (monat: string, tag?: string) =>
@@ -128,43 +129,55 @@
 		>
 			Monat
 		</a>
-		<details class="aus">
-			<summary class="pille" class:an={gefiltert}>{quelleLabel}</summary>
-			<form method="GET" class="ausliste" use:imFenster data-sveltekit-reset="false">
-				{#if data.monatsansicht}
-					<input type="hidden" name="ansicht" value="monat" />
-					<input type="hidden" name="monat" value={data.monat} />
-				{/if}
-				{#if data.tag}<input type="hidden" name="tag" value={data.tag} />{/if}
-				{#if data.q}<input type="hidden" name="q" value={data.q} />{/if}
-				{#each QUELLEN as q (q.k)}
-					<label>
-						<input type="checkbox" name="quelle" value={q.k} checked={data.quellen.includes(q.k)} />
-						<i class="punkt" class:quelle-einheit={q.k === 'einheit'} aria-hidden="true"></i>
-						<span>{q.l}</span>
-						{#if data.quellen.includes(q.k)}<span class="hinweis">{anzahl(q.k)}</span>{/if}
-					</label>
-				{/each}
-				<p class="hinweis klein-text">Ohne Auswahl werden alle Quellen gezeigt.</p>
-				<button class="knopf klein" type="submit">Übernehmen</button>
-			</form>
-		</details>
-		<details class="aus" data-tour="mandanten">
-			<summary class="pille">{ausLabel}</summary>
-			<form method="POST" action={actionUrl(page.url.search, 'aus')} class="ausliste" use:imFenster>
+		<details class="aus" data-tour="filter">
+			<summary class="pille" class:an={filterZahl > 0}>
+				Filter{filterZahl ? ` · ${filterZahl}` : ''}
+				<span class="sr-only">: {quelleLabel}, {ausLabel}</span>
+			</summary>
+			<form
+				method="POST"
+				action={actionUrl(page.url.search, 'filter')}
+				class="ausliste"
+				use:imFenster
+			>
 				<input type="hidden" name="zurueck" value={page.url.search} />
-				{#each data.mandanten as m (m.id)}
-					<label>
-						<input type="checkbox" name="aus" value={m.id} checked={m.an} disabled={m.eigener} />
-						<span>{m.name}</span>
-						{#if m.eigener}<span class="hinweis">immer dabei</span>{/if}
-					</label>
-				{/each}
+				<fieldset class="gruppe">
+					<legend class="gruppentitel">Quelle</legend>
+					{#each QUELLEN as q (q.k)}
+						<label>
+							<input
+								type="checkbox"
+								name="quelle"
+								value={q.k}
+								checked={data.quellen.includes(q.k)}
+							/>
+							<i class="punkt" class:quelle-einheit={q.k === 'einheit'} aria-hidden="true"></i>
+							<span>{q.l}</span>
+							{#if data.quellen.includes(q.k)}<span class="hinweis">{anzahl(q.k)}</span>{/if}
+						</label>
+					{/each}
+					<p class="hinweis klein-text">Ohne Auswahl werden alle Quellen gezeigt.</p>
+				</fieldset>
+				<fieldset class="gruppe">
+					<legend class="gruppentitel">Mandanten</legend>
+					{#each data.mandanten as m (m.id)}
+						<label>
+							<input type="checkbox" name="aus" value={m.id} checked={m.an} disabled={m.eigener} />
+							<span>{m.name}</span>
+							{#if m.eigener}<span class="hinweis">immer dabei</span>{/if}
+						</label>
+					{/each}
+				</fieldset>
 				<button class="knopf klein" type="submit">Übernehmen</button>
 			</form>
 		</details>
-		<a class="abo aktionslink" href={resolve('/(app)/kalender/abo')} data-tour="abo">
-			Kalender abonnieren
+		<a
+			class="abo aktionslink"
+			href={resolve('/(app)/kalender/abo')}
+			data-tour="abo"
+			aria-label="Kalender abonnieren"
+		>
+			Abonnieren
 		</a>
 	</div>
 
@@ -316,6 +329,15 @@
 		align-items: center;
 		gap: 8px;
 	}
+	/* Handy: alle vier Bedienelemente in einer Zeile, auch mit „Filter · 2“ */
+	@media (max-width: 599px) {
+		.filter {
+			gap: 6px;
+		}
+		.filter :global(.pille) {
+			padding-inline: 12px;
+		}
+	}
 	.aus {
 		position: relative;
 	}
@@ -332,6 +354,29 @@
 		border: 1px solid var(--bd);
 		border-radius: 14px;
 		box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+	}
+	.gruppe {
+		display: grid;
+		gap: 2px;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+	.gruppe + .gruppe {
+		margin-top: 8px;
+		padding-top: 8px;
+		border-top: 1px solid var(--bd);
+		border-radius: 0;
+	}
+	.ausliste > .knopf {
+		justify-self: start;
+		margin-top: 6px;
+	}
+	.gruppentitel {
+		padding: 4px 8px 0;
+		font-size: 13px;
+		color: var(--mu);
 	}
 	.ausliste label {
 		display: flex;

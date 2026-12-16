@@ -10,6 +10,12 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.49.0 · 16.12.2026 · Aufgeräumter Kalender und weniger Schilder
+
+- Im Kalender stecken „Quelle“ und die weiteren Mandanten jetzt hinter einem Knopf „Filter“. Ein „Übernehmen“ gilt für beides. Der Knopf zeigt, wenn ein Filter aktiv ist.
+- „Kalender abonnieren“ heißt kurz „Abonnieren“.
+- In den Neuigkeiten steht das Schild zur Zielgruppe nur noch an Beiträgen, die nicht für alle Mandanten sind. Auf der Beitragsseite siehst du die Zielgruppe weiterhin.
+
 ## 0.48.0 · 16.12.2026 · Mehr Platz auf dem Handy
 
 - Auf dem Handy beginnt der Inhalt weiter oben: Tippe oben auf den Titel der Seite, um innerhalb eines Bereichs zu wechseln. Der eigene Knopf „Wechseln“ entfällt.
