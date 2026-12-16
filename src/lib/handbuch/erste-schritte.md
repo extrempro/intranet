@@ -15,7 +15,7 @@ Das Intranet bündelt Neuigkeiten, Organisation, Wissen und Service für alle H�
 - **Organisation**: Abteilungen mit „Wer hilft bei was?“, Hubs und das Organigramm.
 - **Wissen**: FAQs, Rechtliches und dieses Handbuch.
 
-Am PC stehen die Bereiche links, am Handy unten.
+Am PC stehen die Bereiche links, am Handy unten. Auf dem Handy wechselst du innerhalb eines Bereichs, indem du oben auf den Titel der Seite tippst.
 
 ## Lange Listen
 
@@ -26,7 +26,7 @@ Neben der Suche schaltest du mit zwei Symbolen zwischen **ausführlich** und **k
 ## Oben rechts
 
 - **Suche**: Suchfeld bzw. Lupe, Tastenkürzel `/`.
-- **Rückmeldung**: Daumen für Fehler (auch mit Bildschirmfoto) und Ideen.
+- **Rückmeldung**: Daumen für Fehler (auch mit Bildschirmfoto) und Ideen. Auf dem Handy findest du „Rückmeldung geben“ unter **Konto**.
 - **Nachrichten**: Gespräche zu Anzeigen, Hub-Anträgen und Rückmeldungen.
 - **Glocke**: deine Benachrichtigungen.
 - **Konto-Menü**: Profil, Einstellungen, Handbuch und Abmelden.

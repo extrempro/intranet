@@ -3,7 +3,7 @@ import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import { db } from '#lib/server/db/index.ts';
 import { persons, units } from '#lib/server/db/schema.ts';
 import { myHubs } from '#lib/server/hubs.ts';
-import { benachrichtigungsDaten, standortDaten } from '#lib/server/konto.ts';
+import { standortDaten } from '#lib/server/konto.ts';
 import { getOwnProfile } from '#lib/server/people.ts';
 import {
 	fortschrittAn,
@@ -17,26 +17,23 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals }) => {
 	const p = requirePrincipal(locals);
 	const unitIds = p.memberships.map((m) => m.unitId);
-	const [profil, standorte, benachrichtigungen, hubs, [person], einheiten, neuerungen] =
-		await Promise.all([
-			getOwnProfile(p),
-			standortDaten(p),
-			benachrichtigungsDaten(p),
-			myHubs(p),
-			db.select({ quelle: persons.authSource }).from(persons).where(eq(persons.id, p.personId)),
-			unitIds.length
-				? db
-						.select({ name: units.name, type: units.type })
-						.from(units)
-						.where(inArray(units.id, unitIds))
-				: Promise.resolve([]),
-			getVersionHint(p.personId)
-		]);
+	const [profil, standorte, hubs, [person], einheiten, neuerungen] = await Promise.all([
+		getOwnProfile(p),
+		standortDaten(p),
+		myHubs(p),
+		db.select({ quelle: persons.authSource }).from(persons).where(eq(persons.id, p.personId)),
+		unitIds.length
+			? db
+					.select({ name: units.name, type: units.type })
+					.from(units)
+					.where(inArray(units.id, unitIds))
+			: Promise.resolve([]),
+		getVersionHint(p.personId)
+	]);
 	const fortschritt = await fortschrittAn(p.personId);
 	return {
 		profil,
 		standorte,
-		benachrichtigungen,
 		hubs: {
 			anzahl: hubs.length,
 			eigene: hubs.filter((h) => h.push || h.email || !h.bell).length

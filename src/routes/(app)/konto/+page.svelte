@@ -8,7 +8,6 @@
 	import Info from '#lib/components/Info.svelte';
 	import MitFrage from '#lib/components/MitFrage.svelte';
 	import StandortWahl from '#lib/components/StandortWahl.svelte';
-	import KontoBenachrichtigungen from '#lib/components/konto/KontoBenachrichtigungen.svelte';
 	import KontoKontakt from '#lib/components/konto/KontoKontakt.svelte';
 
 	let { data, form } = $props();
@@ -138,7 +137,13 @@
 	</section>
 
 	<h2 class="abschnitt">Benachrichtigungen</h2>
-	<KontoBenachrichtigungen daten={data.benachrichtigungen} form={fuer('benachrichtigungen')} />
+	<a class="karte zeilenlink" href={resolve('/(app)/konto/benachrichtigungen')}>
+		<span class="zeilentext">
+			<strong>Benachrichtigungen einstellen</strong>
+			<span class="unter">Glocke, Push, E-Mail, Ruhezeiten, Abwesenheit</span>
+		</span>
+		<Icon d={PFEIL} size={18} stroke={2} />
+	</a>
 	<a class="karte zeilenlink" href={resolve('/(app)/konto/hubs')}>
 		<span class="zeilentext">
 			<strong>Meine Hubs</strong>
@@ -272,6 +277,12 @@
 			{#if fuer('hilfe')?.zurueckgesetzt}<p class="meldung" role="status">
 					Erledigt. Die Einführungen erscheinen wieder.
 				</p>{/if}
+			<a
+				class="knopf zweit"
+				href="{resolve('/(app)/rueckmeldung/neu')}?von={encodeURIComponent('/konto')}"
+			>
+				Rückmeldung geben
+			</a>
 			<a class="knopf zweit" href={resolve('/(app)/rueckmeldung')}>Meine Meldungen</a>
 			{#if data.darfEntwuerfe}
 				<a class="knopf zweit" href={resolve('/(app)/entwuerfe')}>Meine Entwürfe</a>

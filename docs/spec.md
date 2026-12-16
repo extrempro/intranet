@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.47.2 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.48.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -185,7 +185,7 @@ Siehe Grundprinzip 1. Alle Rechte werden serverseitig geprüft, Mandantengrenzen
 ### 6.2 Darstellung je Gerät
 
 - **PC (ab 1024 px)** und **Tablet**: Hauptmenü links. Ausgeklappt mit Bereichen, deren Unterseiten sich auf- und zuklappen lassen (mehrere offen); eingeklappt nur Symbole, ein Klick zeigt die Unterseiten daneben. Ohne gemerkten Stand ist es auf dem PC aus-, auf dem Tablet eingeklappt; gemerkt wird je Gerät. Eingeklappt stehen die Unterseiten zusätzlich als Reiter über dem Inhalt („Mehr ▾“ für den Rest).
-- **Handy**: Leiste unten; ein Bereich öffnet zuerst eine Übersicht. Oben ein Knopf „Bereich · Unterseite – Wechseln“, der die Liste der Unterseiten von unten öffnet. Zurück-Pfeil oben links.
+- **Handy**: Leiste unten; ein Bereich öffnet zuerst eine Übersicht. Der Titel in der Kopfleiste öffnet die Liste der Unterseiten des Bereichs (kein eigener Knopf darunter, damit der Inhalt früher beginnt). Zurück-Pfeil oben links. In der Kopfleiste stehen Suche, Nachrichten und Glocke; „Rückmeldung geben“ steht auf dem Handy im Konto.
 
 ### 6.3 Kopfzeile
 
@@ -237,6 +237,7 @@ Listen, die mit der Zeit wachsen (Neuigkeiten, Pläne, Mitglieder, Mediathek …
 2. **Dringende Meldungen** als rotes Banner (Kap. 8.2).
 3. **Favoriten**: Symbol-Kacheln (auf dem Handy vier je Reihe), höchstens 8; die Beschreibung steht im Tooltip. Hinzufügen per Stern ☆ auf der jeweiligen Seite. Neue Personen bekommen die Standard-Favoriten ihres Mandanten (Verwaltung → Mandanten → Startseite für neue Personen).
 4. **Aktuelle Pläne** (KBB) als eigene Leiste unter den Favoriten, auf dem Handy als Liste vor den Favoriten.
+   - Sind Favoriten oder Pläne leer, steht ihr Hinweis am Ende der Seite hinter „Für dich“ (auch in der Reihenfolge für Tastatur und Screenreader).
 5. **Für dich**: Neuigkeiten, Heute und morgen, Neu in deinen Hubs, Speiseplan.
    - PC: Neuigkeiten links mit Aufmacher (angeheftet mit Bild, sonst neuester mit Bild, sonst neuester) und drei weiteren Beiträgen mit Mini-Vorschau; ungelesene Beiträge (seit dem letzten Besuch von Neuigkeiten) mit Punkt. Die übrigen Karten rechts; leere Karten werden ausgeblendet, sind alle leer, steht dort „So geht es los“.
    - Handy: eine Karte „Für dich“ mit vier gleich breiten Bereichen (Neues, Termine, Hubs, Kantine) zum Umschalten; die Zahl am Bereich Neues zeigt ungelesene Beiträge.
@@ -339,7 +340,7 @@ Gilt für Abteilungen, Geschäftsführung und Stabsstellen; Aufbau wie bei Hubs 
 - **Übersicht**: oben „Deine Abteilung“ (Stammabteilung und Einheiten, in deren Team du bist), darunter alle Einheiten als Karten (Kürzel, Art, Personen, Zuständigkeiten, Kurzinfo, Mandant, Leitung). Suche nach Abteilung, Thema oder Person (passende Zuständigkeiten stehen oben), Filter nach Mandant, Sortierung „Nach Art“ (Geschäftsführung, Stabsstellen, Abteilungen) oder „A–Z“.
 - **Kopf** wie bei Hubs: Art und Zuständigkeit (Mandant/alle), Name, Kurzinfo, Leitung (+ zweite Leitung) und Stellvertretung, Favorit, Link kopieren, Bearbeiten, Team-Gesichter. Darunter Kontakt (Funktionsadresse, Telefon, Sprechzeiten, Raum).
 - **Reiter** als eigene Unterseiten: Überblick, Neues, Termine, Dokumente, Videos, Fragen, Über uns & Team. Leere Reiter sehen nur, die sie füllen dürfen.
-- **Überblick**: Blöcke **Wer hilft bei was?**, Schnellzugriff, Neues aus der Abteilung, Als Nächstes, Häufige Fragen, Dokumente; daneben „Fragen? Sprich uns an“ (Leitung und Stellvertretung, sonst das Team) und Videos. Für die Pflege „Für dich zum Pflegen“ mit leeren Bereichen.
+- **Überblick**: Blöcke **Wer hilft bei was?**, Schnellzugriff, Neues aus der Abteilung, Als Nächstes, Häufige Fragen, Dokumente; daneben „Fragen? Sprich uns an“ (Leitung und Stellvertretung, sonst das Team) und Videos. Für die Pflege „Für dich zum Pflegen“ mit leeren Bereichen. Beiträge ohne Bild erscheinen auf dem Handy als kompakte Zeile.
 - **Aufbau, Schnellzugriff und Dokumente** pflegt die Abteilungsverwaltung (bzw. Redaktion ohne eigene Pflege, Verwaltung) unter „Bearbeiten“: Reihenfolge der Reiter, Blöcke im Überblick an/aus und sortieren, bis 12 Schnellzugriff-Kacheln, Dokumente mit Ordnern (wie bei Hubs, Dateien nur nach Anmeldung und Rechteprüfung). Wer nur das Recht **Dokumente** hat, pflegt unter „Dokumente pflegen“ ausschließlich die Dokumente (eigene Seite ohne Aufbau, Schnellzugriff und Team).
 - **Zuständigkeiten**: Suche, Stichwörter, Gruppen, Links; ist eine Person inaktiv, wird die Vertretung angezeigt. Prüf-Erinnerung nach 12 Monaten (einstellbar), Bestätigung mit „Alles geprüft“. Bearbeiten als Akkordeon.
 - Leere Felder werden nicht angezeigt.
@@ -496,7 +497,7 @@ Teams ist für alle Themen wählbar und wie Push voreingestellt; Hubs nur mit Gl
 Gruppen:
 
 - **Persönlich**: Profil (Foto), Standorte, Kontaktdaten.
-- **Benachrichtigungen**: Tabelle (11.2); Meine Hubs; Zusammenfassung; Ruhezeiten.
+- **Benachrichtigungen**: auf der Konto-Seite nur der Einstieg; Tabelle (11.2), Zusammenfassung, Ruhezeiten und Abwesenheit auf der eigenen Seite Konto → Benachrichtigungen, „Speichern“ bleibt dort beim Blättern am unteren Rand sichtbar; Meine Hubs.
 - **Meine Daten**: Kopie aller Daten über die Person als ZIP (Kap. 15, Einzelheiten in `docs/datenschutz.md`); nach erneuter Anmeldung, nie in „Ansicht als …“. System-Admins erzeugen denselben Export unter Verwaltung → Benutzer → Person → Auskunft (Protokoll, Hinweis an die Person, Thema „Ansicht durch System-Admins“).
 - **Weitere Einstellungen**: Darstellung, Sicherheit (zweiter Faktor, Passkeys, Wiederherstellungscodes, Sitzungen), Hilfe und Verwaltung (Handbuch, Führung erneut starten, Einführungen wieder anbieten, Rückmeldung, Redaktion, Verwaltung).
 
