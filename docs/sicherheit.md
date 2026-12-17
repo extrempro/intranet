@@ -1,6 +1,6 @@
 # Sicherheitsprüfung (OWASP ASVS 5.0, Level 2)
 
-Stand: 15.12.2026 (zuletzt Nachprüfung aller Änderungen seit Version 0.41.1, Version 0.47.2, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
+Stand: 17.12.2026 (zuletzt Nachprüfung geführte Einrichtung und Prüfung der .env, Version 0.51.0, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
 
 Vorgehen:
 
@@ -323,6 +323,39 @@ Umfang: alles seit der letzten Gesamtprüfung (0.41.1), also interne Inhalte „
 - **Abhängigkeiten:** `npm audit --omit=dev` ohne Fund.
 
 **Nicht geprüft:** Anmeldung über Entra, Passkey und zweiten Faktor live (kein Identitätsanbieter in der Testumgebung; im Code gesichtet), Versand über SMTP, Web Push und Teams, die Umwandlung in der Mediathek, Betreiber-Konten (keine in den Testdaten).
+
+## Nachprüfung geführte Einrichtung und Prüfung der .env (17.12.2026, Version 0.51.0)
+
+Geändert: neue Seite Verwaltung → System → Einrichtung (`src/routes/(app)/verwaltung/system/einrichtung/`, nur lesend, nur System-Admins), Hinweis auf der Startseite für System-Admins, solange es keine Abteilung gibt, Skript `scripts/env-pruefen.mjs` und eine Zeile im `Dockerfile`, die es ins Image kopiert.
+
+Vorgehen: eigene Angriffe und ein unabhängiger Prüfer (separater Agent mit Adressen, Testkonten und Code, ohne Kenntnis der eigenen Ergebnisse) gegen zwei Instanzen des Produktions-Builds: eine mit Testdaten und zwei Mandanten, eine fast leere. Der Prüfer hat einen Zwischenstand geprüft; die danach geänderten Stellen (Skript, Texte der Schritte) sind mit Tests belegt und die Zugriffsprüfung am fertigen Build wiederholt.
+
+### Funde des unabhängigen Prüfers
+
+| #   | Fund                                                                                                                                                                                             | Schwere | Stand                                                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P12 | Das Prüfskript meldete offensichtlich schwache Werte als in Ordnung (Schlüssel aus Nullbytes, Passwort aus einem Zeichen, Fremdzeichen um den Schlüssel, nur Groß-/Kleinschreibung verschieden). | niedrig | behoben vor der Veröffentlichung: strenge Form für `ENCRYPTION_KEY`, Mindestzahl verschiedener Zeichen, Vergleich ohne Groß-/Kleinschreibung; die Anleitung sagt, dass das Skript keine Stärke bewertet |
+| P13 | `ORIGIN` und `INTRANET_VERSION` wurden kaum geprüft (Pfad, Leerzeichen, beliebiger Text als Version), dazu ein Fehlalarm bei Namen, die „example“ nur enthalten.                                 | niedrig | behoben: Prüfung über `URL`, nur `https:` und reiner Ursprung, Beispiel-Domains am Ende des Namens, Version als x.y.z oder `latest`                                                                     |
+| P14 | Namen unbekannter Zeilen wurden ausgegeben; ein verrutschter Wert links vom Gleichheitszeichen wäre im Terminal gelandet.                                                                        | Info    | behoben: nur Namen aus der Vorlage im Klartext, sonst „Zeile N“                                                                                                                                         |
+| P15 | Das Skript las Eingaben ohne Grenze.                                                                                                                                                             | Info    | behoben: höchstens 1 MB, auch bei endlosen Quellen                                                                                                                                                      |
+| P16 | Der Rat im Schritt „Sicherung“ passte nur zum Fall „nicht eingerichtet“.                                                                                                                         | Info    | behoben: Text nennt auch das Log des Dienstes                                                                                                                                                           |
+| P17 | Platzhalter innerhalb eines Werts (`DATABASE_URL`) wurde nicht erkannt.                                                                                                                          | Info    | behoben                                                                                                                                                                                                 |
+
+Eigene Prüfung: kein Fund.
+
+### Ohne Fund geprüft
+
+- **Zugriff auf die neue Seite**: ohne Anmeldung 303 zur Anmeldung; alle Rollen außer System-Admin in beiden Mandanten (auch Mandanten-Admins) 403, auch über `__data.json`, kodierte Pfade und Invalidierungs-Header; kein Schritttext in der Antwort. E2E-Test `einrichtung-fuehrung.spec.ts`.
+- **„Ansicht als …“**: Ein System-Admin in der Ansicht einer anderen Person bekommt 403 und keinen Hinweis auf der Startseite.
+- **Startseite**: Das Merkmal für den Hinweis ist für Nicht-Admins immer falsch; die Zählung läuft erst nach der Prüfung auf System-Admin.
+- **Parameter `schritt`**: 26 Werte (negativ, Kommazahl, sehr groß, SQL- und XSS-Muster, Nullbyte, doppelt) ergeben immer einen gültigen Schritt, nie einen Fehler; der Wert geht in keine Abfrage.
+- **XSS und Links**: Texte werden kodiert ausgegeben, alle Links sind feste interne Pfade oder `?schritt=N`.
+- **CSRF**: Die Seite hat keine Aktionen; schreibende Methoden ergeben 405, mit fremdem Origin 403.
+- **Preisgabe**: Adresse, erkannte Adresse und Anzahlen stehen nur in Antworten an System-Admins (`Cache-Control: private, no-store`). Die Anzahlen sind bewusst mandantenübergreifend.
+- **Skript**: gibt bei sieben markierten Geheimwerten keinen aus; Extremfälle bis 20 MB (lange Zeilen, Millionen Anführungszeichen) ohne Hänger; fehlende oder nicht lesbare Datei endet mit Code 2. Unit-Test `env-pruefen.test.ts`.
+- **Dockerfile**: kopiert eine einzelne Datei, die nur eingebaute Node-Module nutzt.
+
+Nicht geprüft: das fertige Image und der dokumentierte Aufruf mit `docker run`, das Verhalten hinter einem echten Reverse Proxy, die Teams-Einbettung.
 
 ## Stand je ASVS-Kapitel (5.0)
 

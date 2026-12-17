@@ -20,6 +20,8 @@ COPY --from=build --chown=node:node /app/package.json ./package.json
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
 # Notfallzugang: docker compose exec app node scripts/notfall-admin.mjs
 COPY --from=build --chown=node:node /app/scripts/notfall-admin.mjs ./scripts/notfall-admin.mjs
+# Prüfung der .env vor dem ersten Start (docs/inbetriebnahme.md, „Compose-Projekt“)
+COPY --from=build --chown=node:node /app/scripts/env-pruefen.mjs ./scripts/env-pruefen.mjs
 # npm wird zur Laufzeit nicht gebraucht: entfernen (weniger Angriffsfläche,
 # keine Funde des Image-Scans in den mitgelieferten npm-Paketen)
 # apk upgrade: Sicherheitskorrekturen von Alpine, auch wenn das Basis-Image noch älter ist.
