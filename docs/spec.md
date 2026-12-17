@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.50.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.51.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -611,6 +611,8 @@ Datenarten, Zwecke, Empfänger, Löschfristen und offene Punkte stehen in [daten
   - Bucket privat; die Zugangsdaten sollten nur auf diesen Bucket zugreifen. Sicherung im Bucket über Versionierung und Lifecycle-Regel; die Datenbanksicherung enthält nur die Verweise. Für einen externen Speicher ist ein AV-Vertrag nötig.
 - **Sicherung** von Datenbank und Dateien: täglich, mit age verschlüsselt, 30 Tage Aufbewahrung, wöchentlicher Wiederherstellungstest; Zustand unter Verwaltung → System.
 - **Startklar** (Verwaltung → System) zeigt, ob alles für den Betrieb eingerichtet ist. Schritt für Schritt: `docs/inbetriebnahme.md`.
+- **Geführte Einrichtung** (Verwaltung → System → „Schritt für Schritt einrichten“, nur System-Admins, nur lesend): ein Schritt je Bildschirm mit Stand, Erklärung, „So geht es“, „Einstellen“, „Erneut prüfen“ und „Weiter“; öffnet beim ersten offenen Schritt, „Alle Schritte“ zum Springen. Reihenfolge: Punkte aus Startklar (Push, Teams-App und Datenbank nur bei Befund), danach erste Abteilung, erster Standort, weitere Mandanten (freiwillig), erste Neuigkeit. Solange es keine Abteilung gibt, sehen System-Admins auf der Startseite den Hinweis „Das Intranet ist noch nicht fertig eingerichtet“ mit „Einrichtung fortsetzen“.
+- **Prüfung der `.env`** vor dem ersten Start: `scripts/env-pruefen.mjs` (im Image enthalten), liest nur die Eingabe und gibt keine Werte aus.
 - Firewall-Freigaben ausgehend siehe Kap. 16.
 
 ---

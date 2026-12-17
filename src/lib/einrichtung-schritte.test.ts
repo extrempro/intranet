@@ -45,6 +45,17 @@ describe('geführte Einrichtung', () => {
 		expect(s.find((x) => x.id === 'mandanten')?.stufe).toBe('info');
 		expect(s.find((x) => x.id === 'abteilungen')?.stufe).toBe('ok');
 	});
+	it('Push, Teams und Datenbank nur bei Befund', () => {
+		const extra: Pruefpunkt[] = [
+			{ id: 'push', titel: 'Push', stufe: 'ok', text: 'ok' },
+			{ id: 'teams', titel: 'Teams', stufe: 'info', text: 'aus' },
+			{ id: 'datenbank', titel: 'Datenbank', stufe: 'fehler', text: 'Migration fehlt' }
+		];
+		const ids = einrichtungsSchritte([...punkte, ...extra], leer).map((x) => x.id);
+		expect(ids).not.toContain('push');
+		expect(ids).not.toContain('teams');
+		expect(ids).toContain('datenbank');
+	});
 	it('alles erledigt: zeigt den letzten Schritt', () => {
 		const s = einrichtungsSchritte([punkte[1]], {
 			abteilungen: 1,

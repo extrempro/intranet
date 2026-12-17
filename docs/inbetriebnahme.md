@@ -73,7 +73,15 @@ Tenant-ID und Client-ID stehen auf der Übersichtsseite der Registrierung.
 | `SMTP_HOST`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | SMTP (auch später in der Verwaltung pflegbar)                                             |
 | `PUSH_CONTACT`                                                          | z. B. `mailto:it@example.org` (ohne Angabe: `ORIGIN`)                                     |
 
-3. **Images**: Die Pakete `ghcr.io/extrempro/intranet`, `intranet-backup` und `intranet-video` müssen öffentlich sein (GitHub → Packages → Package settings → Change visibility). Sonst auf dem Host `docker login ghcr.io` mit einem Token mit `read:packages`.
+3. **Umgebungsvariablen prüfen** (ab Version 0.51.0), im Ordner mit der `.env`; das Image muss dafür abrufbar sein (siehe 4.):
+
+   ```
+   docker run --rm -i --network none ghcr.io/extrempro/intranet:<Version> node scripts/env-pruefen.mjs - < .env
+   ```
+
+   Das Skript liest nur die Eingabe, verbindet sich nirgends hin und gibt keinen Wert aus. Es meldet fehlende Pflichtwerte, Platzhalter aus der Vorlage, ein `$` in Werten (Docker Compose liest das als Variable), zu kurze oder störende Passwörter, einen falschen `ENCRYPTION_KEY` und unvollständige Angaben zu Entra, SMTP und Sicherung. „Fehler“ vor dem Start beheben, „Hinweise“ lesen. Es prüft Form und offensichtliche Fehler, bewertet aber nicht, wie stark ein Passwort oder Schlüssel ist: Erzeuge sie wie in 2. beschrieben. Die Prüfung ersetzt „Startklar“ nicht: Ob die Werte stimmen, zeigt sich erst im Betrieb.
+
+4. **Images**: Die Pakete `ghcr.io/extrempro/intranet`, `intranet-backup` und `intranet-video` müssen öffentlich sein (GitHub → Packages → Package settings → Change visibility). Sonst auf dem Host `docker login ghcr.io` mit einem Token mit `read:packages`.
 
 ## 5. Reverse Proxy
 
@@ -92,7 +100,7 @@ Tenant-ID und Client-ID stehen auf der Übersichtsseite der Registrierung.
 4. Im Browser öffnen und einrichten:
    - **Hauptmandant**: Name, Kürzel, E-Mail-Domains, Akzentfarben
    - **Erster Admin** als lokales Konto: Name und E-Mail-Adresse mit einer der Domains, dann Passwort, zweiter Faktor (App oder Passkey) und Wiederherstellungscodes. Zugang und Codes in den Passwortmanager: Das ist auch der **Notfallzugang**, wenn die Anmeldung mit Microsoft nicht geht.
-5. **Verwaltung → System → Startklar** öffnen und von oben nach unten abarbeiten:
+5. Nach der ersten Anmeldung steht auf der Startseite „Das Intranet ist noch nicht fertig eingerichtet“ mit dem Knopf **„Einrichtung fortsetzen“** (solange es keine Abteilung gibt; später unter Verwaltung → System → „Schritt für Schritt einrichten“). Die Einrichtung führt Schritt für Schritt durch dieselben Punkte wie **Startklar** und danach durch die ersten Inhalte:
    - **Adressen hinter dem Reverse Proxy**: „erkannt“ muss die öffentliche Adresse deines Geräts sein, nicht die des Proxys.
    - **Anmeldung**: Entra-Werte prüfen, „Verbindung prüfen“, dann „Jetzt abgleichen“. Danach mit deinem Microsoft-Konto anmelden und dir unter Benutzer und Rollen (oder über „Rollen aus Entra-Gruppen“) die Rolle System-Admin geben.
    - **E-Mail**: unter Benachrichtigungen „Test-E-Mail an mich“.

@@ -10,6 +10,12 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.51.0 · 17.12.2026 · Einrichtung Schritt für Schritt
+
+- Für System-Admins: Unter Verwaltung → System führt „Schritt für Schritt einrichten“ durch alle Punkte, die für den Betrieb nötig sind, und danach durch die ersten Inhalte.
+- Bei einem frisch aufgesetzten Intranet weist die Startseite System-Admins auf die Einrichtung hin.
+- Für den Betrieb: Ein Skript prüft die `.env` vor dem ersten Start auf typische Fehler (Anleitung in `docs/inbetriebnahme.md`).
+
 ## 0.50.0 · 17.12.2026 · Einheitliche Filter und kürzere Wege
 
 - „Schwarzes Brett“ und „Hinter den Kulissen“ haben denselben Knopf „Filter“ für weitere Mandanten wie der Kalender.

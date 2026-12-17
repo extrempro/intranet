@@ -24,7 +24,10 @@ export interface Inhalte {
 }
 
 /** Reihenfolge wie in docs/inbetriebnahme.md, „Erster Start“ */
-const REIHENFOLGE = ['origin', 'proxy', 'migrationen', 'notfall', 'entra', 'mail', 'rechtliches'];
+const REIHENFOLGE = ['origin', 'proxy', 'datenbank', 'notfall', 'entra', 'mail', 'rechtliches'];
+
+/** Nur zeigen, wenn dort etwas zu tun ist (sonst wird die Folge unnötig lang) */
+const NUR_BEI_BEFUND = new Set(['push', 'teams', 'datenbank']);
 
 const AUFGABE: Record<string, string> = {
 	origin: 'ORIGIN in der .env auf die öffentliche Adresse mit https:// setzen und neu starten.',
@@ -35,7 +38,8 @@ const AUFGABE: Record<string, string> = {
 		'Werte der App-Registrierung prüfen, „Verbindung prüfen“ und danach „Jetzt abgleichen“ wählen.',
 	mail: 'Postausgang eintragen und „Test-E-Mail an mich“ senden.',
 	rechtliches: 'Beim Hauptmandanten die Links zu Datenschutz und Impressum eintragen.',
-	sicherung: 'BACKUP_AGE_RECIPIENTS setzen; der Dienst sichert und testet danach von selbst.'
+	sicherung:
+		'Den Dienst backup mit BACKUP_AGE_RECIPIENTS einrichten. Läuft er schon, zeigt sein Log die Ursache (docker compose logs backup).'
 };
 
 export function einrichtungsSchritte(punkte: Pruefpunkt[], inhalte: Inhalte): Schritt[] {
@@ -43,7 +47,8 @@ export function einrichtungsSchritte(punkte: Pruefpunkt[], inhalte: Inhalte): Sc
 		const i = REIHENFOLGE.indexOf(id);
 		return i === -1 ? REIHENFOLGE.length : i;
 	};
-	const technik: Schritt[] = [...punkte]
+	const technik: Schritt[] = punkte
+		.filter((p) => !NUR_BEI_BEFUND.has(p.id) || p.stufe === 'fehler' || p.stufe === 'warnung')
 		.sort((a, b) => rang(a.id) - rang(b.id))
 		.map((p) => ({
 			...p,
