@@ -98,7 +98,12 @@
 </script>
 
 {#snippet favoritenBereich()}
-	<section class="favoritenbereich" aria-labelledby="fav-h" data-tour="favoriten">
+	<section
+		class="favoritenbereich"
+		class:hinten={favLeer}
+		aria-labelledby="fav-h"
+		data-tour="favoriten"
+	>
 		<h2 id="fav-h" class="mit-info">
 			Favoriten
 			<Info
@@ -164,7 +169,7 @@
 
 {#snippet planBereich()}
 	{#if !bearbeiten && zeigePlaene}
-		<section class="plaene" aria-labelledby="plaene-h">
+		<section class="plaene" class:hinten={planLeer} aria-labelledby="plaene-h">
 			<div class="kartenkopf">
 				<h2 id="plaene-h">Aktuelle Pläne</h2>
 				<a class="aktionslink" href={resolve('/(app)/plaene')}>Alle Pläne</a>
@@ -214,7 +219,7 @@
 			<p class="unterzeile">{data.ich.mandant} · {data.datum}</p>
 		</div>
 		{#if !bearbeiten}
-			<button type="button" class="knopf zweit klein" onclick={starten}>
+			<button type="button" class="knopf zweit klein anpassen-oben" onclick={starten}>
 				Startseite anpassen
 			</button>
 		{/if}
@@ -614,6 +619,12 @@
 
 	{#if planLeer}{@render planBereich()}{/if}
 	{#if favLeer}{@render favoritenBereich()}{/if}
+	{#if !bearbeiten}
+		<!-- Handy: erst der Inhalt, das Anpassen steht am Ende -->
+		<div class="anpassen-unten">
+			<button type="button" class="knopf zweit klein" onclick={starten}>Startseite anpassen</button>
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -1171,6 +1182,11 @@
 		.fuerdich {
 			order: 2;
 		}
+		/* Leere Bereiche bleiben auch auf dem Handy hinter dem Inhalt */
+		.plaene.hinten,
+		.favoritenbereich.hinten {
+			order: 3;
+		}
 		.planliste {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 8px;
@@ -1290,5 +1306,18 @@
 		border-radius: 10px;
 		background: var(--tint);
 		font-size: 14px;
+	}
+	.anpassen-unten {
+		display: none;
+	}
+	@media (max-width: 599px) {
+		.anpassen-oben {
+			display: none;
+		}
+		.anpassen-unten {
+			order: 4;
+			display: flex;
+			justify-content: center;
+		}
 	}
 </style>

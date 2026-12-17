@@ -31,10 +31,10 @@
 	{/if}
 	<a class="zurueck" href={resolve('/(app)/hubs/[slug]', { slug: h.slug })}>← Zurück</a>
 	<div class="titel">
-		<h1 class="mit-hilfe">
-			{h.name} bearbeiten
+		<div class="mit-hilfe">
+			<h1>{h.name} bearbeiten</h1>
 			{#if h.canManage}<EinfuehrungKnopf tour={ROLLEN.hub_team} />{/if}
-		</h1>
+		</div>
 		<p class="unter">
 			{h.canManage
 				? 'Nur für Mitglieder des Hub-Teams (Rolle Hub-Verwaltung), die Verwaltung und die Redaktion.'

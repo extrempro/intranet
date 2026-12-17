@@ -17,13 +17,13 @@
 <svelte:head><title>Löschfristen · Verwaltung · Intranet</title></svelte:head>
 
 <div class="stapel seite">
-	<h1 class="mit-hilfe">
-		Löschfristen
+	<div class="mit-hilfe">
+		<h1>Löschfristen</h1>
 		<Info
 			thema="Löschfristen"
 			text="Eine kürzere Frist gilt beim nächsten Aufräumen auch für ältere Einträge. Gelöschtes lässt sich im Intranet nicht wiederherstellen."
 		/>
-	</h1>
+	</div>
 	<p class="hinweis">
 		Gelten für alle Mandanten. Gelöscht wird beim stündlichen Aufräumen.
 		{data.darfAendern ? '' : 'Ändern können nur System-Admins.'}

@@ -78,9 +78,10 @@
 	/>
 	<a class="zurueck" href={resolve('/(app)/abteilungen/[slug]', { slug: e.slug })}> ← Zur Seite </a>
 	<div>
-		<h1 class="mit-hilfe">
-			{e.name} bearbeiten <EinfuehrungKnopf tour={ROLLEN.abteilungsverwaltung} />
-		</h1>
+		<div class="mit-hilfe">
+			<h1>{e.name} bearbeiten</h1>
+			<EinfuehrungKnopf tour={ROLLEN.abteilungsverwaltung} />
+		</div>
 		<p class="hinweis">{e.label}</p>
 	</div>
 	{#if form && 'fehler' in form}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}

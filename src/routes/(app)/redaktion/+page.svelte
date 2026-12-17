@@ -44,10 +44,10 @@
 		/>
 	{/if}
 	<div>
-		<h1 class="mit-hilfe">
-			Redaktion
+		<div class="mit-hilfe">
+			<h1>Redaktion</h1>
 			{#if l.redaktion}<EinfuehrungKnopf tour={ROLLEN.redaktion} />{/if}
-		</h1>
+		</div>
 		<p class="hinweis">
 			Arbeitsliste{l.mandanten.length
 				? ` für ${l.mandanten.join(', ')} und zentrale Einheiten`

@@ -1,5 +1,5 @@
-import { fail } from '@sveltejs/kit';
-import { requirePrincipal, requireThat } from '#lib/server/auth/guard.ts';
+import { error, fail } from '@sveltejs/kit';
+import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import { editorialWorklist, mayOpenEditorial } from '#lib/server/redaktion.ts';
 import {
 	beitragEingreifen,
@@ -11,7 +11,11 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const p = requirePrincipal(locals);
-	requireThat(mayOpenEditorial(p));
+	if (!mayOpenEditorial(p))
+		error(
+			403,
+			'Diese Seite ist für die Rolle „Redaktion“ und für die Moderation des Schwarzen Bretts. Die Rollen werden unter Verwaltung → Benutzer vergeben.'
+		);
 	return { liste: await editorialWorklist(p) };
 };
 

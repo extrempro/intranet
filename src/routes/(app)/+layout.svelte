@@ -46,6 +46,16 @@
 		return { href: a.href, label: a.label };
 	});
 
+	// Handy: Führt der Link „← …“ der Seite zum selben Ziel wie der Pfeil in der Leiste, reicht der Pfeil.
+	$effect(() => {
+		const ziel = zurueck?.href;
+		void page.url.href;
+		for (const a of document.querySelectorAll<HTMLAnchorElement>('main a.zurueck')) {
+			const u = new URL(a.href);
+			a.classList.toggle('doppelt', !!ziel && u.pathname + u.search === ziel);
+		}
+	});
+
 	/** Zähler „neu“ an Bereich und Unterseite (bisher: neue Neuigkeiten). */
 	function zahl(key: string): number {
 		return key === 'aktuelles' || key === 'neuigkeiten' ? (data.neueBeitraege ?? 0) : 0;

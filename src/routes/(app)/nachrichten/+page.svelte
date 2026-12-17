@@ -29,9 +29,10 @@
 <div class="stapel schmal">
 	<EinfuehrungAngebot tour={SEITEN.nachrichten} />
 	<div>
-		<h1 class="mit-hilfe">
-			Nachrichten <EinfuehrungKnopf tour={SEITEN.nachrichten} />
-		</h1>
+		<div class="mit-hilfe">
+			<h1>Nachrichten</h1>
+			<EinfuehrungKnopf tour={SEITEN.nachrichten} />
+		</div>
 		<p class="hinweis">Gespräche zu Anzeigen am Schwarzen Brett, Hub-Anträgen und Rückmeldungen.</p>
 	</div>
 

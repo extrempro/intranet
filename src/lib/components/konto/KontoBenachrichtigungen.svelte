@@ -58,9 +58,30 @@
 	let ruheDringend = $state(untrack(() => daten.einstellung.quiet.urgent));
 	let tage = $state<QuietDay[]>(untrack(() => daten.einstellung.quiet.days.map((d) => ({ ...d }))));
 	const zusammenfassung = $derived(ruheText({ on: ruheAn, urgent: ruheDringend, days: tage }));
-	function montagUebernehmen() {
+	// Montag bis Freitag als ein Block, solange die Tage gleich sind (einzeln nur auf Wunsch)
+	const gleich = (a: QuietDay, b: QuietDay) =>
+		a.art === b.art && a.start === b.start && a.end === b.end;
+	let einzeln = $state(untrack(() => !tage.slice(1, 5).every((d) => gleich(d, tage[0]))));
+	const zeilen = $derived(
+		einzeln
+			? WOCHENTAGE.map((name, i) => ({ name, i }))
+			: [
+					{ name: 'Montag bis Freitag', i: 0 },
+					{ name: WOCHENTAGE[5], i: 5 },
+					{ name: WOCHENTAGE[6], i: 6 }
+				]
+	);
+	function zusammenfassen() {
 		tage = tage.map((d, i) => (i >= 1 && i <= 4 ? { ...tage[0] } : d));
+		einzeln = false;
 	}
+	// Im Block gilt der Montag für Dienstag bis Freitag mit
+	$effect(() => {
+		if (einzeln) return;
+		const mo = tage[0];
+		if (tage.slice(1, 5).some((d) => !gleich(d, mo)))
+			tage = tage.map((d, i) => (i >= 1 && i <= 4 ? { ...mo } : d));
+	});
 
 	// Abwesenheit
 	const abw = $derived(daten.einstellung.absence);
@@ -292,7 +313,7 @@
 
 				<div class="ruhe-teile" class:aus={!ruheAn}>
 					<div class="tage" role="group" aria-label="Ruhe je Wochentag">
-						{#each WOCHENTAGE as tag, i (tag)}
+						{#each zeilen as { name: tag, i } (i)}
 							<div class="tag">
 								<span class="tagname" id="tag{i}">{tag}</span>
 								<select
@@ -332,15 +353,33 @@
 								{/if}
 							</div>
 						{/each}
+						{#if ruheAn && !einzeln}
+							{#each [1, 2, 3, 4] as i (i)}
+								<input type="hidden" name="tag{i}_art" value={tage[0].art} />
+								<input type="hidden" name="tag{i}_von" value={tage[0].start} />
+								<input type="hidden" name="tag{i}_bis" value={tage[0].end} />
+							{/each}
+						{/if}
 					</div>
 					<p class="hinweis klein">
 						Über Mitternacht geht: 20:00 bis 07:00 heißt an diesem Tag morgens bis 7 Uhr und abends
 						ab 20 Uhr Ruhe.
 					</p>
 					<div>
-						<button class="linkknopf" type="button" onclick={montagUebernehmen} disabled={!ruheAn}>
-							Montag für Dienstag bis Freitag übernehmen
-						</button>
+						{#if einzeln}
+							<button class="linkknopf" type="button" onclick={zusammenfassen} disabled={!ruheAn}>
+								Montag bis Freitag zusammenfassen (Montag gilt)
+							</button>
+						{:else}
+							<button
+								class="linkknopf"
+								type="button"
+								onclick={() => (einzeln = true)}
+								disabled={!ruheAn}
+							>
+								Werktage einzeln einstellen
+							</button>
+						{/if}
 					</div>
 
 					<fieldset class="teil">

@@ -68,9 +68,16 @@
 		</nav>
 
 		{#if mitTreffern.length === 0}
-			<p class="karte hinweis" role="status">
-				Nichts gefunden für „{data.q}“. Versuche ein kürzeres oder anderes Wort.
-			</p>
+			<div class="karte ohne-treffer" role="status">
+				<p><strong>Nichts gefunden für „{data.q}“.</strong></p>
+				<p class="hinweis">Versuche ein kürzeres oder anderes Wort, oder schau hier nach:</p>
+				<ul class="wege">
+					<li><a href="/personen?q={encodeURIComponent(data.q)}">Personen durchsuchen</a></li>
+					<li><a href="/faqs">Häufige Fragen ansehen</a></li>
+					<li><a href="/wissen">Wissen nach Abteilung</a></li>
+					<li><a href="/handbuch">Handbuch zum Intranet</a></li>
+				</ul>
+			</div>
 		{/if}
 
 		{#each mitTreffern as a (a.key)}
@@ -171,5 +178,26 @@
 	.mehr {
 		font-weight: 600;
 		font-size: 14px;
+	}
+	.ohne-treffer {
+		display: grid;
+		gap: 6px;
+	}
+	.ohne-treffer p {
+		margin: 0;
+	}
+	.wege {
+		margin: 4px 0 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 18px;
+	}
+	.wege a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-weight: 600;
 	}
 </style>

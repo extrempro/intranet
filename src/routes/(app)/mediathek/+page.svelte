@@ -29,7 +29,10 @@
 	<EinfuehrungAngebot tour={SEITEN.mediathek} />
 	<div class="kopf">
 		<div class="stapel eng">
-			<h1 class="mit-hilfe">Mediathek <EinfuehrungKnopf tour={SEITEN.mediathek} /></h1>
+			<div class="mit-hilfe">
+				<h1>Mediathek</h1>
+				<EinfuehrungKnopf tour={SEITEN.mediathek} />
+			</div>
 			<p class="hinweis">
 				Videos aus den Abteilungen und Hubs, zum Beispiel Schulungen und Anleitungen.
 			</p>

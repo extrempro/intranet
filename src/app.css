@@ -302,6 +302,16 @@ textarea {
 }
 
 /* Überschrift mit „?“-Knopf für die Einführung */
+@media (max-width: 599px) {
+	a.zurueck.doppelt {
+		display: none;
+	}
+}
+
+.mit-hilfe > h1 {
+	margin: 0;
+}
+
 .mit-hilfe {
 	display: flex;
 	flex-wrap: wrap;
