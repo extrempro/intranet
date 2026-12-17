@@ -1,10 +1,10 @@
 /** Werte für die Startklar-Prüfung sammeln (Bewertung: src/lib/startklar.ts) */
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { bewerteStartklar } from '../startklar.ts';
 import { getEntraConfig } from './auth/entra.ts';
 import { lastSync } from './auth/entra-sync.ts';
 import { db } from './db/index.ts';
-import { persons, roleAssignments, tenants } from './db/schema.ts';
+import { locations, news, persons, roleAssignments, tenants, units } from './db/schema.ts';
 import { mailConfigured } from './mail.ts';
 import { pushStatus } from './push.ts';
 import { backupStatus, migrationStatus } from './system.ts';
@@ -57,4 +57,21 @@ export async function startklar(erkannteAdresse: string | null) {
 		},
 		migrationen
 	});
+}
+
+/** Stand der Inhalte für die geführte Einrichtung (nur Anzahlen) */
+export async function inhalteStand() {
+	const n = sql<number>`count(*)::int`;
+	const [[a], [s], [m], [b]] = await Promise.all([
+		db.select({ n }).from(units).where(ne(units.type, 'hub')),
+		db.select({ n }).from(locations),
+		db.select({ n }).from(tenants),
+		db.select({ n }).from(news)
+	]);
+	return {
+		abteilungen: a?.n ?? 0,
+		standorte: s?.n ?? 0,
+		mandanten: m?.n ?? 0,
+		neuigkeiten: b?.n ?? 0
+	};
 }

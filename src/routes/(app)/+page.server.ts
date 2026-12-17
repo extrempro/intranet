@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { eq } from 'drizzle-orm';
+import { eq, ne, sql } from 'drizzle-orm';
 import { berlinHour, greeting, HOME_CARDS, resolveLayout } from '#lib/home.ts';
 import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import { db } from '#lib/server/db/index.ts';
@@ -8,7 +8,8 @@ import { todayAndTomorrow } from '#lib/server/calendar.ts';
 import { subscribedHubIds } from '#lib/server/hubs.ts';
 import { canteenCards } from '#lib/server/canteen.ts';
 import { latestPlans } from '#lib/server/plans.ts';
-import { persons, tenants } from '#lib/server/db/schema.ts';
+import { persons, tenants, units } from '#lib/server/db/schema.ts';
+import { isSystemAdmin } from '#lib/server/auth/access.ts';
 import { vorname } from '#lib/vorname.ts';
 import { offeneUmfragen } from '#lib/server/umfragen.ts';
 import { getContentRules } from '#lib/server/rules.ts';
@@ -62,7 +63,17 @@ export const load: PageServerLoad = async ({ locals }) => {
 		.where(eq(persons.id, principal.personId));
 	const now = new Date();
 	const hour = berlinHour(now);
+	// Frisch aufgesetzt (noch keine Abteilung): System-Admins zur Einrichtung führen
+	const einrichten =
+		isSystemAdmin(principal) &&
+		(
+			await db
+				.select({ n: sql<number>`count(*)::int` })
+				.from(units)
+				.where(ne(units.type, 'hub'))
+		)[0]?.n === 0;
 	return {
+		einrichten,
 		gruss: `${greeting(hour)}, ${vorname(locals.person!.displayName, ich?.givenName)}`,
 		datum: new Intl.DateTimeFormat('de-DE', {
 			weekday: 'long',

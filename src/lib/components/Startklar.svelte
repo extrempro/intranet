@@ -12,6 +12,10 @@
 
 <section class="karte stapel" aria-labelledby="h-startklar">
 	<h2 id="h-startklar">Startklar</h2>
+	<p>
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- fester Pfad der Verwaltung -->
+		<a class="aktionslink" href="/verwaltung/system/einrichtung">Schritt für Schritt einrichten</a>
+	</p>
 	<p class={['meldung', fehler ? 'fehler' : offen.length ? 'warnung' : '']} role="status">
 		{#if !offen.length}
 			Alles eingerichtet.

@@ -225,6 +225,14 @@
 		{/if}
 	</div>
 
+	{#if data.einrichten}
+		<p class="meldung warnung einrichten">
+			<span>Das Intranet ist noch nicht fertig eingerichtet.</span>
+			<a class="knopf klein" href={resolve('/(app)/verwaltung/system/einrichtung')}>
+				Einrichtung fortsetzen
+			</a>
+		</p>
+	{/if}
 	{#if form?.gespeichert}<p class="meldung" role="status">Deine Startseite ist gespeichert.</p>{/if}
 	{#if form?.zurueckgesetzt}<p class="meldung" role="status">
 			Die Startseite ist auf den Standard zurückgesetzt.
@@ -1319,5 +1327,12 @@
 			display: flex;
 			justify-content: center;
 		}
+	}
+	.einrichten {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
 	}
 </style>
