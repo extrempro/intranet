@@ -30,7 +30,7 @@ test('Geführte Einrichtung: nur für System-Admins, Schritt nur aus der Liste',
 	page
 }, info) => {
 	test.skip(info.project.name !== 'pc', 'eine Prüfung genügt');
-	for (const wer of ['nils', 'hanna', 'bea', 'rita']) {
+	for (const wer of ['nils', 'hanna', 'bea', 'rita'] as const) {
 		await anmelden(page, wer);
 		const r = await page.request.get('/verwaltung/system/einrichtung');
 		expect(r.status(), wer).toBe(403);
