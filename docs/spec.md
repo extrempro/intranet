@@ -288,7 +288,7 @@ Listen, die mit der Zeit wachsen (Neuigkeiten, Pläne, Mitglieder, Mediathek …
 
 - Beiträge von Beschäftigten bzw. Einheiten; gehen ohne Freigabe online. Abgebildete Personen müssen zugestimmt haben (Bestätigung beim Erstellen).
 - Einheiten schalten die Funktion selbst frei; Schreibrecht je Person (5.2). Ein kleiner Hinweis „So geht’s“ erklärt die Freischaltung (Text in der Verwaltung editierbar).
-- **Mandantenübergreifend**: Schreibende wählen die Ziel-Mandanten, Lesende wählen „Aus: …“; der eigene Mandant ist immer enthalten.
+- **Mandantenübergreifend**: Schreibende wählen die Ziel-Mandanten, Lesende wählen weitere Mandanten über den Knopf „Filter“ (gleiche Bedienung im Kalender, im Schwarzen Brett und in „Hinter den Kulissen“); der eigene Mandant ist immer enthalten.
 - Bilder im Text wie bei Neuigkeiten (8.1).
 - Nicht auf Abteilungsseiten angezeigt.
 
