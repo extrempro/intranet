@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.49.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.50.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -185,7 +185,7 @@ Siehe Grundprinzip 1. Alle Rechte werden serverseitig geprüft, Mandantengrenzen
 ### 6.2 Darstellung je Gerät
 
 - **PC (ab 1024 px)** und **Tablet**: Hauptmenü links. Ausgeklappt mit Bereichen, deren Unterseiten sich auf- und zuklappen lassen (mehrere offen); eingeklappt nur Symbole, ein Klick zeigt die Unterseiten daneben. Ohne gemerkten Stand ist es auf dem PC aus-, auf dem Tablet eingeklappt; gemerkt wird je Gerät. Eingeklappt stehen die Unterseiten zusätzlich als Reiter über dem Inhalt („Mehr ▾“ für den Rest).
-- **Handy**: Leiste unten; ein Bereich öffnet zuerst eine Übersicht. Der Titel in der Kopfleiste öffnet die Liste der Unterseiten des Bereichs (kein eigener Knopf darunter, damit der Inhalt früher beginnt). Zurück-Pfeil oben links. In der Kopfleiste stehen Suche, Nachrichten und Glocke; „Rückmeldung geben“ steht auf dem Handy im Konto.
+- **Handy**: Leiste unten; ein Bereich öffnet zuerst eine Übersicht. Der Titel in der Kopfleiste öffnet die Liste der Unterseiten des Bereichs (kein eigener Knopf darunter, damit der Inhalt früher beginnt). Zurück-Pfeil oben links; führt ein Link „← …“ auf der Seite zum selben Ziel, wird er auf dem Handy ausgeblendet. In der Kopfleiste stehen Suche, Nachrichten und Glocke; „Rückmeldung geben“ steht auf dem Handy im Konto.
 
 ### 6.3 Kopfzeile
 
@@ -233,11 +233,11 @@ Listen, die mit der Zeit wachsen (Neuigkeiten, Pläne, Mitglieder, Mediathek …
 
 ## 7. Startseite
 
-1. Begrüßung mit Mandant und Datum; Knopf **„Startseite anpassen“**.
+1. Begrüßung mit Mandant und Datum; Knopf **„Startseite anpassen“** (auf dem Handy am Ende der Seite, damit der Inhalt zuerst kommt).
 2. **Dringende Meldungen** als rotes Banner (Kap. 8.2).
 3. **Favoriten**: Symbol-Kacheln (auf dem Handy vier je Reihe), höchstens 8; die Beschreibung steht im Tooltip. Hinzufügen per Stern ☆ auf der jeweiligen Seite. Neue Personen bekommen die Standard-Favoriten ihres Mandanten (Verwaltung → Mandanten → Startseite für neue Personen).
 4. **Aktuelle Pläne** (KBB) als eigene Leiste unter den Favoriten, auf dem Handy als Liste vor den Favoriten.
-   - Sind Favoriten oder Pläne leer, steht ihr Hinweis am Ende der Seite hinter „Für dich“ (auch in der Reihenfolge für Tastatur und Screenreader).
+   - Sind Favoriten oder Pläne leer, steht ihr Hinweis am Ende der Seite hinter „Für dich“ (auch in der Reihenfolge für Tastatur und Screenreader); das gilt auch auf dem Handy, wo das Layout die Bereiche sonst umsortiert.
 5. **Für dich**: Neuigkeiten, Heute und morgen, Neu in deinen Hubs, Speiseplan.
    - PC: Neuigkeiten links mit Aufmacher (angeheftet mit Bild, sonst neuester mit Bild, sonst neuester) und drei weiteren Beiträgen mit Mini-Vorschau; ungelesene Beiträge (seit dem letzten Besuch von Neuigkeiten) mit Punkt. Die übrigen Karten rechts; leere Karten werden ausgeblendet, sind alle leer, steht dort „So geht es los“.
    - Handy: eine Karte „Für dich“ mit vier gleich breiten Bereichen (Neues, Termine, Hubs, Kantine) zum Umschalten; die Zahl am Bereich Neues zeigt ungelesene Beiträge.
@@ -372,7 +372,7 @@ Gilt für Abteilungen, Geschäftsführung und Stabsstellen; Aufbau wie bei Hubs 
 
 ### 8.14 Suche
 
-Globale Suche über Personen, Einheiten, Beiträge, FAQs, Vereinbarungen und Seiten; Ergebnisse nur im Rahmen der Rechte und Mandantengrenzen.
+Globale Suche über Personen, Einheiten, Beiträge, FAQs, Vereinbarungen und Seiten; Ergebnisse nur im Rahmen der Rechte und Mandantengrenzen. Ohne Treffer nennt die Seite weitere Wege: Personen durchsuchen, FAQs, Wissen, Handbuch.
 
 ---
 
@@ -488,7 +488,7 @@ Teams ist für alle Themen wählbar und wie Push voreingestellt; Hubs nur mit Gl
 ### 11.3 Weitere Einstellungen
 
 - **E-Mail-Zusammenfassung** (Standard täglich): enthält alle Themen mit E-Mail.
-- **Ruhezeiten** (Standard an): keine Push- und Teams-Nachrichten, danach gesammelt zugestellt; Glocke und E-Mail nicht betroffen. Je Wochentag einzeln: Zeitraum (auch über Mitternacht), ganztägig oder keine Ruhe; Standard Mo–Fr 20–7 Uhr, Sa+So ganztägig. Ausnahme dringende Meldungen (8.2), Standard an. Ein Satz fasst die Einstellung zusammen.
+- **Ruhezeiten** (Standard an): keine Push- und Teams-Nachrichten, danach gesammelt zugestellt; Glocke und E-Mail nicht betroffen. Montag bis Freitag als ein Block, solange die Tage gleich sind, auf Wunsch je Wochentag einzeln („Werktage einzeln einstellen“ / „Montag bis Freitag zusammenfassen“); je Block: Zeitraum (auch über Mitternacht), ganztägig oder keine Ruhe; Standard Mo–Fr 20–7 Uhr, Sa+So ganztägig. Ausnahme dringende Meldungen (8.2), Standard an. Ein Satz fasst die Einstellung zusammen.
 - **Abwesenheit** (z. B. Urlaub): Zeitraum von–bis (Tage einschließlich, höchstens ein Jahr); keine Push- und Teams-Nachrichten und keine E-Mails, danach gesammelt (Push/Teams ab dem Tag nach der Abwesenheit unter Beachtung der Ruhezeiten, E-Mails mit dem nächsten Versand); Glocke unverändert. Dringende Meldungen nach Wahl (Standard aus). Nur für die Person selbst, für niemanden sonst sichtbar; vorzeitig beendbar.
 
 ---
@@ -507,7 +507,7 @@ Gruppen:
 ## 13. Hilfe
 
 - **Führung** beim ersten Start (8 Schritte) mit Hervorhebung und automatischem Scrollen; jederzeit erneut startbar.
-- **Einführungen auf Seiten**: Neuigkeiten, Kalender, Schwarzes Brett, Nachrichten, Mediathek (je 3 Schritte). Beim ersten Besuch als Zeile angeboten („Starten“ / „Nein danke“), danach über „?“ neben der Überschrift.
+- **Einführungen auf Seiten**: Neuigkeiten, Kalender, Schwarzes Brett, Nachrichten, Mediathek (je 3 Schritte). Beim ersten Besuch als Zeile angeboten („Starten“ / „Nein danke“), danach über „?“ neben der Überschrift (der Knopf steht neben, nicht in der Überschrift, damit Screenreader nur den Titel vorlesen).
 - **Einführungen für Rollen**: Abteilungsverwaltung, Hub-Team, Redaktion, Moderation – einmalig beim ersten Öffnen des Bereichs nach Erhalt der Rolle angeboten.
 - **Handbuch** unter Wissen, nach Rolle gefiltert, mit Suche und Kapiteln (Grundlagen, Erstellen, Pflegen, Verwaltung).
 - **„i“-Erläuterungen** an Feldern.

@@ -10,6 +10,16 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.50.0 · 17.12.2026 · Einheitliche Filter und kürzere Wege
+
+- „Schwarzes Brett“ und „Hinter den Kulissen“ haben denselben Knopf „Filter“ für weitere Mandanten wie der Kalender.
+- Ruhezeiten: Montag bis Freitag stehen als ein Block. Wer mag, stellt die Werktage einzeln ein.
+- Die Suche nennt ohne Treffer weitere Wege: Personen, FAQs, Wissen und Handbuch.
+- Die Seite „Redaktion“ sagt, welche Rolle fehlt und wo sie vergeben wird.
+- Handy: „Startseite anpassen“ steht am Ende der Startseite. Der zweite Zurück-Link unter der Kopfleiste entfällt, wenn der Pfeil dasselbe tut.
+- Behoben: Auf dem Handy standen leere „Aktuelle Pläne“ und leere „Favoriten“ weiter ganz oben.
+- Screenreader lesen bei Überschriften mit „?“ nur noch den Titel vor.
+
 ## 0.49.0 · 16.12.2026 · Aufgeräumter Kalender und weniger Schilder
 
 - Im Kalender stecken „Quelle“ und die weiteren Mandanten jetzt hinter einem Knopf „Filter“. Ein „Übernehmen“ gilt für beides. Der Knopf zeigt, wenn ein Filter aktiv ist.

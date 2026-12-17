@@ -15,7 +15,10 @@ test('Beitrag schreiben: Entwurf, Rückfrage beim Verlassen, Veröffentlichen', 
 	await page.keyboard.type('Das Sommerfest findet im Innenhof statt.');
 
 	// Sofort weg: Rückfrage als eigenes Fenster
-	await page.getByRole('link', { name: '← Neuigkeiten' }).click();
+	// Auf dem Handy reicht der Pfeil in der Kopfleiste, der Link darunter ist ausgeblendet
+	const link = page.getByRole('link', { name: '← Neuigkeiten' });
+	if (await link.isVisible()) await link.click();
+	else await page.getByRole('link', { name: 'Zurück zu Neuigkeiten' }).click();
 	const frage = page.getByRole('alertdialog', { name: 'Seite verlassen?' });
 	await expect(frage).toBeVisible();
 	await frage.getByRole('button', { name: 'Hierbleiben' }).click();

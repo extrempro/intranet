@@ -186,7 +186,7 @@
 					<Icon d={KLAMMER} size={14} stroke={2} />
 					{anhaenge === 1 ? '1 Anhang' : `${anhaenge} Anhänge`}
 				</span>{/if}
-			{#if v && v.minuten >= 3}<span>{v.minuten} Min. Lesezeit</span>{/if}
+			{#if v}<span>{v.minuten} Min. Lesezeit</span>{/if}
 			{#if item.expiresAt}<span>Sichtbar bis {formatDay(item.expiresAt)}</span>{/if}
 			{#if mitReaktionen && reaktionen.summe}<span
 					aria-label="{reaktionen.summe} {reaktionen.summe === 1 ? 'Reaktion' : 'Reaktionen'}"
