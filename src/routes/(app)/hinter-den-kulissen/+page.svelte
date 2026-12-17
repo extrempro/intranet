@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { imFenster } from '#lib/imFenster.ts';
+	import MandantenFilter from '#lib/components/MandantenFilter.svelte';
 	import { livesuche } from '#lib/livesuche.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -30,12 +30,6 @@
 		return { summe: mit.reduce((s, x) => s + x.n, 0), oben: mit.slice(0, 3).map((x) => x.emoji) };
 	}
 	const PFEIL = 'M5 12h14M13 18l6 -6M13 6l6 6';
-	const weitere = $derived(data.mandanten.filter((m) => m.an && !m.eigener));
-	const ausLabel = $derived(
-		weitere.length
-			? `Aus: dein Mandant + ${weitere.map((m) => m.short).join(', ')}`
-			: 'Aus: dein Mandant'
-	);
 </script>
 
 <svelte:head><title>Hinter den Kulissen · Intranet</title></svelte:head>
@@ -83,23 +77,10 @@
 				/>
 			</label>
 		</form>
-		<details class="auf">
-			<summary class="pille">{ausLabel}</summary>
-			<form method="POST" action="?/aus" class="liste-auf" use:imFenster>
-				<input type="hidden" name="zurueck" value={page.url.search} />
-				{#each data.mandanten as m (m.id)}
-					<label>
-						<input type="checkbox" name="aus" value={m.id} checked={m.an} disabled={m.eigener} />
-						<span>{m.name}</span>
-						{#if m.eigener}<span class="hinweis">immer dabei</span>{/if}
-					</label>
-				{/each}
-				<button class="knopf klein" type="submit">Übernehmen</button>
-			</form>
-		</details>
+		<MandantenFilter mandanten={data.mandanten} action="?/aus" zurueck={page.url.search} />
 		<Info
 			thema="Hinter den Kulissen"
-			text="Einblicke aus den Abteilungen – ohne Freigabe, mit Einwilligung der Abgebildeten. Über „Aus“ holst du Beiträge anderer Mandanten dazu."
+			text="Einblicke aus den Abteilungen – ohne Freigabe, mit Einwilligung der Abgebildeten. Über „Filter“ holst du Beiträge anderer Mandanten dazu."
 		/>
 		{#if mehrereFotos}
 			<button
@@ -230,35 +211,6 @@
 	}
 	.suche .feld {
 		flex: 1;
-	}
-	.auf {
-		position: relative;
-	}
-	.liste-auf {
-		position: absolute;
-		top: calc(100% + 6px);
-		left: 0;
-		z-index: 30;
-		min-width: 260px;
-		display: grid;
-		gap: 2px;
-		padding: 8px;
-		background: var(--sf);
-		border: 1px solid var(--bd);
-		border-radius: 14px;
-		box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
-	}
-	.liste-auf label {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-height: 44px;
-		padding: 0 8px;
-	}
-	.liste-auf input {
-		width: 18px;
-		height: 18px;
-		accent-color: var(--fill);
 	}
 	.raster {
 		display: grid;

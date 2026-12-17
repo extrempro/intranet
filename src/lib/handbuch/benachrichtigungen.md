@@ -16,7 +16,8 @@ Push-Nachrichten schaltest du je Gerät ein: „Push auf diesem Gerät einschalt
 
 In der Ruhezeit kommen keine Push- und Teams-Nachrichten. Was in der Zeit passiert, bekommst du danach gesammelt als eine Nachricht. Glocke und E-Mail sind nicht betroffen. Die Zeiten gelten in deutscher Zeit.
 
-- **Jeder Wochentag einzeln:** „Ruhe von … bis“, „Ganztägig Ruhe“ oder „Keine Ruhe“. Voreingestellt ist Montag bis Freitag 20:00 bis 07:00 und Samstag und Sonntag ganztägig. „Montag für Dienstag bis Freitag übernehmen“ spart Tipparbeit.
+- **Montag bis Freitag, Samstag, Sonntag:** „Ruhe von … bis“, „Ganztägig Ruhe“ oder „Keine Ruhe“. Voreingestellt ist Montag bis Freitag 20:00 bis 07:00 und Samstag und Sonntag ganztägig.
+- **Werktage einzeln:** Mit „Werktage einzeln einstellen“ bekommt jeder Tag eigene Zeiten. „Montag bis Freitag zusammenfassen“ macht daraus wieder einen Block; dann gilt der Montag.
 - **Über Mitternacht:** 20:00 bis 07:00 heißt an diesem Tag morgens bis 7 Uhr und abends ab 20 Uhr Ruhe.
 - **Ausnahme:** „Dringende Meldungen trotzdem sofort“ ist voreingestellt. Dringend sind nur Meldungen, die alle sofort wissen müssen.
 

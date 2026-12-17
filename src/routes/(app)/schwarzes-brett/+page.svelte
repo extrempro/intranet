@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { imFenster } from '#lib/imFenster.ts';
+	import MandantenFilter from '#lib/components/MandantenFilter.svelte';
 	import { bildAlt } from '#lib/bildbeschreibung.ts';
 	import { livesuche } from '#lib/livesuche.ts';
 	/* eslint-disable svelte/no-navigation-without-resolve -- Suchparameter der eigenen Seite, mailto/Teams-Links */
@@ -37,12 +38,6 @@
 		expired: 'Abgelaufen',
 		removed: 'Entfernt'
 	};
-	const weitere = $derived(data.mandanten.filter((m) => m.an && !m.eigener));
-	const ausLabel = $derived(
-		weitere.length
-			? `Aus: dein Mandant + ${weitere.map((m) => m.short).join(', ')}`
-			: 'Aus: dein Mandant'
-	);
 	const kat = $derived(data.kategorien.find((k) => k.id === data.kategorie));
 	const teams = (mail: string) =>
 		`https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(mail)}`;
@@ -168,27 +163,11 @@
 						{/each}
 					</div>
 				</details>
-				<details class="auf">
-					<summary class="pille">{ausLabel}</summary>
-					<form method="POST" action={aktion('aus')} class="liste-auf" use:imFenster>
-						<input type="hidden" name="zurueck" value={page.url.search} />
-						{#each data.mandanten as m (m.id)}
-							<label>
-								<input
-									type="checkbox"
-									name="aus"
-									value={m.id}
-									checked={m.an}
-									disabled={m.eigener}
-								/>
-								<span>{m.name}</span>
-								{#if m.eigener}<span class="hinweis">immer dabei</span>{/if}
-							</label>
-						{/each}
-						<span class="hinweis">Wird in deinem Konto gespeichert.</span>
-						<button class="knopf klein" type="submit">Übernehmen</button>
-					</form>
-				</details>
+				<MandantenFilter
+					mandanten={data.mandanten}
+					action={aktion('aus')}
+					zurueck={page.url.search}
+				/>
 			</div>
 		{/if}
 	</div>
@@ -505,8 +484,7 @@
 		border-radius: 14px;
 		box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
 	}
-	.liste-auf a,
-	.liste-auf label {
+	.liste-auf a {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -520,14 +498,6 @@
 	.liste-auf a[aria-current='true'] {
 		background: var(--tint);
 		font-weight: 600;
-	}
-	.liste-auf label {
-		justify-content: flex-start;
-	}
-	.liste-auf input {
-		width: 18px;
-		height: 18px;
-		accent-color: var(--fill);
 	}
 	.raster {
 		display: grid;

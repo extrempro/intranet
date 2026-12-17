@@ -43,8 +43,11 @@ test('Konto: Einstieg zu Benachrichtigungen und Rückmeldung', async ({ page }) 
 test('Startseite: leere Favoriten stehen hinter „Für dich“', async ({ page }) => {
 	await anmelden(page, 'bea');
 	await page.goto('/');
+	// Reihenfolge, wie sie zu sehen ist (auf dem Handy sortiert das Layout per CSS um)
 	const reihenfolge = await page.evaluate(() =>
-		[...document.querySelectorAll('main h2')].map((h) => h.textContent?.trim() ?? '')
+		[...document.querySelectorAll('main h2')]
+			.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+			.map((h) => h.textContent?.trim() ?? '')
 	);
 	const fav = reihenfolge.findIndex((t) => t.startsWith('Favoriten'));
 	const neu = reihenfolge.findIndex((t) => t.startsWith('Neuigkeiten') || t.startsWith('Für dich'));

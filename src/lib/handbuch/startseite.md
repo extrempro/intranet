@@ -18,6 +18,6 @@ Auf dem Handy stehen die Pläne zuerst. „Für dich“ ist dort eine Karte mit 
 
 ## Startseite anpassen
 
-Mit **„Startseite anpassen“** blendest du Karten ein oder aus und sortierst sie mit ↑ ↓. Im selben Modus sortierst du Favoriten mit ← → und entfernst sie mit ×.
+Mit **„Startseite anpassen“** (auf dem Handy am Ende der Seite) blendest du Karten ein oder aus und sortierst sie mit ↑ ↓. Im selben Modus sortierst du Favoriten mit ← → und entfernst sie mit ×.
 
 „Auf Standard zurücksetzen“ stellt die Startseite deines Mandanten wieder her. Die Einstellung gilt für dein Konto, also auf allen Geräten.

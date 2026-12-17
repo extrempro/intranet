@@ -67,7 +67,7 @@
 <fieldset class="gruppe">
 	<legend>Wer sieht das?</legend>
 	<p class="hinweis">
-		Dein Mandant ist immer dabei. Andere Mandanten können den Beitrag auch über „Aus: …“ einblenden.
+		Dein Mandant ist immer dabei. Andere Mandanten können den Beitrag auch über „Filter“ einblenden.
 	</p>
 	{#each mandanten as m (m.id)}
 		<label class="option">
