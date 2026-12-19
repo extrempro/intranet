@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 26
+          node-version: '^26.15.1'
       - name: Versionen auf den neuesten Stand heben
         run: npx --yes npm-check-updates@23.1.1 --upgrade --peer --target minor --cooldown 7
       - name: Installieren und Lock-Datei erzeugen

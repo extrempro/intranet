@@ -3,7 +3,7 @@
 Mandantenfähiges Intranet als Progressive Web App: Neuigkeiten, Abteilungen und Hubs, Kalender,
 Pläne, Speiseplan, Schwarzes Brett, Nachrichten und eine Verwaltung.
 
-Stand: Version 0.51.0
+Stand: Version 0.51.1
 
 Was das Intranet können soll, steht in der **[Spezifikation](docs/spec.md)**.
 
@@ -15,7 +15,7 @@ Was das Intranet können soll, steht in der **[Spezifikation](docs/spec.md)**.
 
 ## Entwicklung
 
-Voraussetzungen: Node.js 26, eine PostgreSQL-Datenbank (18), z. B.:
+Voraussetzungen: Node.js 26 (ab 26.15.1), eine PostgreSQL-Datenbank (18), z. B.:
 
 ```bash
 docker run -d --name intranet-db -p 5432:5432 \
