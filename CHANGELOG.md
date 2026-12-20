@@ -10,7 +10,7 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
-## 0.51.1 · 19.12.2026 · Sicherheitsupdate der Laufzeit
+## 0.51.1 · 20.12.2026 · Sicherheitsupdate der Laufzeit
 
 - Das Intranet läuft jetzt auf Node.js 26.15.1. Diese Version schließt eine kritische Sicherheitslücke in Node.js 26 (CVE-2026-143945). Bitte zeitnah aktualisieren und die Anwendung dabei neu starten.
 
