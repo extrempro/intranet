@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.51.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.51.1 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 

@@ -1,6 +1,6 @@
 # Sicherheitsprüfung (OWASP ASVS 5.0, Level 2)
 
-Stand: 17.12.2026 (zuletzt Nachprüfung geführte Einrichtung und Prüfung der .env, Version 0.51.0, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
+Stand: 19.12.2026 (zuletzt Nachprüfung Node.js 26.15.1, Version 0.51.1, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
 
 Vorgehen:
 
@@ -356,6 +356,18 @@ Eigene Prüfung: kein Fund.
 - **Dockerfile**: kopiert eine einzelne Datei, die nur eingebaute Node-Module nutzt.
 
 Nicht geprüft: das fertige Image und der dokumentierte Aufruf mit `docker run`, das Verhalten hinter einem echten Reverse Proxy, die Teams-Einbettung.
+
+## Nachprüfung Node.js 26.15.1 (19.12.2026, Version 0.51.1)
+
+Anlass: CVE-2026-143945, eine kritische Speicherbeschädigung in `JSON.parse()` in Node.js 26 bis 26.15.0, behoben in 26.15.1 (Sicherheitsmeldung des Node.js-Projekts vom Dezember 2026).
+
+Geändert: `Dockerfile` (beide `FROM`-Zeilen von `node:26-alpine` auf `node:26.15.1-alpine`, Index-Digest `sha256:5f34ae84…1e33`, vom Betreiber mit `docker buildx imagetools inspect` ermittelt), `engines.node` in `package.json` und `package-lock.json` auf `>=26.15.1`, und auf ausdrücklichen Auftrag `node-version` in `ci.yml` (zwei Stellen), `release.yml` und `update-deps.yml` auf `^26.15.1`. Mit `engine-strict=true` bricht `npm ci` damit auf einer älteren Version ab, statt unbemerkt auf ihr zu laufen.
+
+Bewusste Abweichung: Das Basis-Image war beim Wechsel zwei Tage alt; die sonst übliche Wartezeit von 7 Tagen für Images gilt bei einem kritischen Sicherheitsupdate nicht.
+
+Unabhängige Prüfung des Diffs (separater Agent, ohne Netz) ohne Fund am Diff: genau zwei `FROM`-Zeilen mit demselben Tag und Digest; der Digest ist zeichengenau der des Multi-Arch-Index (nicht der eines Plattform-Manifests oder einer Attestierung); keine Reste des alten Digests; das `Dockerfile` hängt nicht von der Alpine-Version ab; in `package.json` und `package-lock.json` sind nur Version und `engines.node` geändert, keine Abhängigkeit, kein `integrity`, kein `resolved`; keine weitere Festlegung von Node im Repo (`e2e/package.json` ohne `engines`, kein `.nvmrc`). Seine Hinweise sind übernommen: dieser Abschnitt, die Abweichung von der Wartezeit und die Untergrenze in den Workflows.
+
+Nicht geprüft: der Digest gegen die Registry (beruht auf der Ausgabe des Betreibers) und das gebaute Image. Bau, `node -v` im Image, Trivy und die Tests auf 26.15.1 zeigt die CI.
 
 ## Stand je ASVS-Kapitel (5.0)
 
