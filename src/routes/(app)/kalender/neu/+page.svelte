@@ -15,6 +15,7 @@
 			<TerminFormular
 				einheiten={data.einheiten}
 				mandanten={data.mandanten}
+				terminals={data.terminals}
 				werte={form?.werte ?? data.werte}
 				fehler={form?.fehler ?? {}}
 			/>

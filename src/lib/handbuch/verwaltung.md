@@ -11,6 +11,7 @@ Die Verwaltung erreichst du über das Konto-Menü. Mandanten-Admins verwalten ih
 - **Mandanten**: Angaben und Farben, E-Mail-Domains, Mandanten-Admins, Startseite für neue Personen (Karten und Standard-Favoriten).
 - **Abteilungen und Hubs**: anlegen, Typ, Zuständigkeit, Ausblenden, Rechte (Dringend, Termine), Umfragen freischalten, Pflicht-Abo, Team und Pflege-Rolle.
 - **Standorte**: Kantinen und Betreiber-Konten.
+- **Infoterminals**: Geräte, die ohne Anmeldung freigegebene Inhalte zeigen (Handbuch „Infoterminals“).
 - **Benutzer und Rollen**: Rollen mit Geltungsbereich vergeben, Konten sperren; lokale Konten einladen. Test- oder Funktionskonten blendest du unter „Sichtbarkeit“ für andere aus: Sie erscheinen dann nicht mehr in Personen, Suche, Teams und Zuständigkeiten, die Profilseite ist für andere nicht erreichbar. Anmelden und Rechte bleiben.
 - **Nur System-Admins**: Anmeldung, Rollen aus Entra-Gruppen, Kategorien des Schwarzen Bretts, Hinweis „Hinter den Kulissen“ und **System**.
 
@@ -33,7 +34,7 @@ Fragt jemand nach seinen Daten (zum Beispiel nach dem Ausscheiden), öffnest du 
 
 ## Erneute Anmeldung
 
-Bei besonders wichtigen Änderungen fragt das Intranet noch einmal nach, ob wirklich du es bist: beim Vergeben und Entziehen von Rollen (auch Mandanten-Admins und Rollen aus Entra-Gruppen), beim Sperren und Freigeben von Konten, vor der „Ansicht als …“, bei den Einstellungen unter **Anmeldung** und beim **SMTP-Server**. So kann niemand eine offen gelassene Sitzung dafür nutzen.
+Bei besonders wichtigen Änderungen fragt das Intranet noch einmal nach, ob wirklich du es bist: beim Vergeben und Entziehen von Rollen (auch Mandanten-Admins und Rollen aus Entra-Gruppen), beim Sperren und Freigeben von Konten, vor der „Ansicht als …“, bei den Einstellungen unter **Anmeldung**, beim **SMTP-Server** und beim Koppeln von **Infoterminals**. So kann niemand eine offen gelassene Sitzung dafür nutzen.
 
 - Mit **Microsoft-Konto** meldest du dich in einem kleinen Fenster noch einmal bei Microsoft an.
 - Mit **lokalem Konto** bestätigst du mit dem Code aus deiner Authenticator-App, einem Wiederherstellungscode oder deinem Passkey.

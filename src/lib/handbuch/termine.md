@@ -11,6 +11,7 @@ Unter Aktuelles → Kalender → „Termin anlegen“ – oder direkt auf der Ab
 - **Datum, Von, Bis** oder **Ganztägig**.
 - **Ort** und **Beschreibung** sind optional. Die Beschreibung steht nur im Intranet, nicht im Kalender-Abo.
 - **Wer sieht das?**: wie bei Neuigkeiten.
+- **Am Infoterminal zeigen**: Der Termin steht dann auch an den Infoterminals, ohne Anmeldung und auch für Gäste.
 
 Ob Abteilungen bzw. Hubs Termine eintragen dürfen, legt die Verwaltung fest.
 

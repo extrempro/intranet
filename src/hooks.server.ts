@@ -18,6 +18,11 @@ import {
 	TEAMS_SESSION_COOKIE,
 	validateSession
 } from '#lib/server/auth/session.ts';
+import {
+	deleteTerminalCookie,
+	TERMINAL_COOKIE,
+	terminalPruefen
+} from '#lib/server/auth/terminal.ts';
 
 /** Beim Start ausstehende Migrationen einspielen (abschaltbar mit MIGRATE_ON_START=false). */
 export const init: ServerInit = async () => {
@@ -62,6 +67,7 @@ const securityHeaders: Record<string, string> = {
 /** /ical: persönliches Kalender-Abo, geschützt durch den geheimen Link (Kap. 8.8). */
 /** /teams/app: Einstieg der Teams-App (Anmeldung per SSO), /teams/anmelden: Token-Tausch. */
 /** /status: Zustand für einen Monitor, geschützt durch STATUS_TOKEN (Kap. 14.2). */
+/** /terminal: Infoterminals, jede Seite prüft das gekoppelte Gerät selbst (Kap. 8.18). */
 const PUBLIC_PATHS = [
 	'/anmelden',
 	'/einladung',
@@ -72,8 +78,14 @@ const PUBLIC_PATHS = [
 	'/teams/app',
 	'/teams/anmelden',
 	'/teams/teams.js',
-	'/marke'
+	'/marke',
+	'/terminal'
 ];
+
+/** Was ein gekoppeltes Infoterminal abrufen darf; Anmelden geht dort nicht (Kap. 8.18). */
+const TERMINAL_PATHS = ['/terminal', '/marke', '/health'];
+const amTerminalErlaubt = (pathname: string) =>
+	TERMINAL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 function isPublic(pathname: string): boolean {
 	return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -94,6 +106,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.principal = null;
 	event.locals.theme = 'auto';
 	event.locals.teams = false;
+	event.locals.terminal = null;
 
 	// Im Browser das normale Cookie, in der Teams-App das partitionierte Teams-Cookie
 	const browserToken = event.cookies.get(SESSION_COOKIE);
@@ -121,6 +134,24 @@ export const handle: Handle = async ({ event, resolve }) => {
 			deleteTeamsSessionCookie(event.cookies);
 		} else {
 			deleteSessionCookie(event.cookies);
+		}
+	}
+
+	// Infoterminal: eigenes Gerätetoken statt Sitzung. Das Gerät sieht nur /terminal,
+	// damit an einem gemeinsam genutzten Gerät keine persönliche Sitzung entsteht.
+	const geraeteToken = event.cookies.get(TERMINAL_COOKIE);
+	if (geraeteToken && !event.locals.person) {
+		event.locals.terminal = await terminalPruefen(geraeteToken, event.cookies);
+		if (!event.locals.terminal) deleteTerminalCookie(event.cookies);
+		else if (!amTerminalErlaubt(event.url.pathname)) {
+			if (event.request.method !== 'GET' && event.request.method !== 'HEAD')
+				return mitKoepfen(new Response('Am Infoterminal nicht möglich.', { status: 403 }));
+			return mitKoepfen(
+				new Response(null, {
+					status: 303,
+					headers: { Location: '/terminal', 'Cache-Control': 'private, no-store' }
+				})
+			);
 		}
 	}
 
@@ -158,7 +189,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 		transformPageChunk: async ({ html }) => {
 			if (!html.includes('%intranet.')) return html;
 			symbole ??= headLinks(
-				event.locals.person ? await brandingFor(event.locals.person.tenantId) : await mainBranding()
+				event.locals.person || event.locals.terminal
+					? await brandingFor((event.locals.person ?? event.locals.terminal)!.tenantId)
+					: await mainBranding()
 			);
 			return html.replace('%intranet.theme%', theme).replace('%intranet.symbole%', symbole);
 		}
@@ -178,7 +211,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	// Angemeldete Inhalte nicht in gemeinsamen Caches ablegen
 	// (Mandantenbilder unter /marke sind öffentlich und dürfen zwischengespeichert werden)
-	if (event.locals.person && !event.url.pathname.startsWith('/marke/'))
+	if ((event.locals.person || event.locals.terminal) && !event.url.pathname.startsWith('/marke/'))
 		response.headers.set('Cache-Control', 'private, no-store');
 	return response;
 };

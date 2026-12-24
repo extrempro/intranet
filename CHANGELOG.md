@@ -10,6 +10,14 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.52.0 · 24.12.2026 · Infoterminals
+
+- Neu: Infoterminals. Geräte zum Beispiel im Eingangsbereich zeigen ohne Anmeldung Speiseplan, Öffnungszeiten und ausgewählte Inhalte, auch für Gäste.
+- Bei Neuigkeiten, Terminen und Plänen gibt es dafür den Haken „Am Infoterminal zeigen“. Er ist immer erst einmal aus. Inhalte nur für euer Team erscheinen dort nie.
+- Pläne: Lädst du eine neue Fassung hoch, setzt du den Haken neu.
+- Neben jedem Inhalt steht ein QR-Code. Damit öffnest du ihn auf deinem Handy und meldest dich nur dort an.
+- Für die Verwaltung: Unter „Infoterminals“ legst du Geräte an, koppelst sie mit einem Code und entfernst sie wieder.
+
 ## 0.51.2 · 24.12.2026 · Bilder auf das Nötige reduziert
 
 - Hochgeladene Fotos und Bilder enthalten nur noch, was zum Anzeigen nötig ist. Aussehen, Größe und Drehung bleiben gleich.

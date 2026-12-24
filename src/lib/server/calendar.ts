@@ -42,6 +42,7 @@ function abdecken<T extends { place: string | null; description?: string | null 
 import { decryptSecret, encryptSecret, randomToken, sha256Hex } from './crypto.ts';
 import { doc, matches } from './fts.ts';
 import { getRetention } from './retention.ts';
+import { audit } from './audit.ts';
 import { db } from './db/index.ts';
 import {
 	calendarFeeds,
@@ -140,6 +141,7 @@ const columns = {
 	tenantShort: tenants.shortName,
 	/** Nur für das Team (Kap. 8.17) */
 	teamScope: events.teamScope,
+	terminal: events.terminal,
 	updatedAt: events.updatedAt
 };
 
@@ -301,6 +303,8 @@ export interface SaveEventInput extends EventInput {
 	tenantIds: string[];
 	/** Nur für das Team (Kap. 8.17) */
 	teamScope?: 'mitglieder' | 'stamm' | null;
+	/** Ohne Anmeldung am Infoterminal zeigen (Kap. 8.18); nie bei internen Terminen */
+	terminal?: boolean;
 }
 
 export async function saveEvent(
@@ -309,12 +313,14 @@ export async function saveEvent(
 	input: SaveEventInput
 ): Promise<{ ok: true; id: string } | { ok: false; errors: EventErrors }> {
 	const writable = await eventWritableUnits(p);
+	let warTerminal = false;
 	if (id) {
 		const [cur] = GUID.test(id)
 			? await db
 					.select({
 						unitId: events.unitId,
 						teamScope: events.teamScope,
+						terminal: events.terminal,
 						createdBy: events.createdBy
 					})
 					.from(events)
@@ -326,6 +332,7 @@ export async function saveEvent(
 			siehtIntern(p, cur.unitId, cur.teamScope === 'stamm' ? 'stamm' : 'mitglieder');
 		if (!cur || !internOk || !writable.some((u) => u.id === cur.unitId))
 			throw new CalendarError('Diesen Termin gibt es nicht oder du darfst ihn nicht ändern.');
+		warTerminal = cur.terminal;
 	}
 	const errors = validateEvent(input);
 	const unit = writable.find((u) => u.id === input.unitId);
@@ -355,6 +362,7 @@ export async function saveEvent(
 		description: input.description.trim() || null,
 		allTenants: all,
 		teamScope,
+		terminal: Boolean(input.terminal) && !teamScope,
 		updatedBy: p.personId
 	};
 	const eventId = await db.transaction(async (tx) => {
@@ -374,6 +382,17 @@ export async function saveEvent(
 				.values(selected.map((tenantId) => ({ eventId: eid!, tenantId })));
 		return eid;
 	});
+	// Ohne Anmeldung sichtbar machen (oder zurücknehmen) soll nachvollziehbar sein
+	if (values.terminal !== warTerminal)
+		await audit({
+			category: 'admin',
+			action: 'event.terminal',
+			actorId: p.personId,
+			tenantId: unit.tenantId,
+			entityType: 'event',
+			entityId: eventId,
+			details: { unitId: unit.id, terminal: values.terminal }
+		});
 	return { ok: true, id: eventId };
 }
 

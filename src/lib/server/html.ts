@@ -87,6 +87,16 @@ export function cleanHtml(html: string, { bilder, erweitert }: HtmlOptionen = {}
 	);
 }
 
+/**
+ * Beitrag am Infoterminal (Kap. 8.18): Links werden zu Text (niemand soll die
+ * Ansicht verlassen), Bilder kommen über die eigene Adresse des Terminals.
+ */
+export function terminalHtml(html: string, bilder: ReadonlySet<string>): string {
+	return cleanHtml(html, { bilder, erweitert: true })
+		.replace(/<a [^>]*>([\s\S]*?)<\/a>/g, '$1')
+		.replace(/(<img [^>]*?src=")\/dateien\//g, '$1/terminal/datei/');
+}
+
 const ENTITAETEN: Record<string, string> = {
 	nbsp: ' ',
 	amp: '&',

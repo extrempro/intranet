@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import { ownUnlinkedFiles, readStored } from '#lib/server/files/store.ts';
+import { dateiAntwort } from '#lib/server/files/antwort.ts';
 import { ohneMetadaten } from '#lib/server/files/metadaten.ts';
-import { contentDisposition, INLINE } from '#lib/server/files/types.ts';
 import { boardPhotoAllowed } from '#lib/server/board.ts';
 import { menuFileAllowed } from '#lib/server/canteen.ts';
 import { kulissenFileAllowed } from '#lib/server/kulissen.ts';
@@ -52,23 +52,5 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 	const bild = ['jpeg', 'png', 'webp'].includes(file.kind);
 	const data = bild ? ohneMetadaten(file.data, file.kind) : file.data;
 	if (!data) error(422, 'Dieses Bild ist beschädigt und lässt sich nicht anzeigen.');
-	const inline = INLINE.has(file.kind) && url.searchParams.get('download') === null;
-	return new Response(new Uint8Array(data), {
-		headers: {
-			'Content-Type': file.mime,
-			'Content-Length': String(data.length),
-			'Content-Disposition': contentDisposition(file.name, inline),
-			'Cache-Control': 'private, no-store',
-			'X-Content-Type-Options': 'nosniff',
-			'Cross-Origin-Resource-Policy': 'same-origin',
-			// Bilder wie fremde Dokumente behandeln. PDFs nicht: Chrome blockiert
-			// seinen PDF-Viewer in einer Sandbox; Office geht ohnehin als Download.
-			...(file.kind === 'pdf'
-				? { 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'self'" }
-				: {
-						'Content-Security-Policy':
-							"sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
-					})
-		}
-	});
+	return dateiAntwort({ ...file, data }, url.searchParams.get('download') !== null);
 };

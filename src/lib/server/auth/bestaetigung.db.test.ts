@@ -26,7 +26,8 @@ function locals(
 		session: { id: sessionId, authMethod, confirmedAt },
 		principal: null,
 		theme: 'auto',
-		teams
+		teams,
+		terminal: null
 	};
 }
 

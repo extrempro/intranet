@@ -20,6 +20,7 @@ const OEFFENTLICH: [RegExp, string][] = [
 	[/^\/marke\//, 'Logos und Symbole für Anmeldeseite und Teams'],
 	[/^\/ical\//, 'Kalender-Abo mit geheimem Token'],
 	[/^\/teams\//, 'Teams-Einstieg (prüft selbst)'],
+	[/^\/terminal\/koppeln$/, 'Infoterminal mit Code koppeln'],
 	[/^\/offline$/, 'Offline-Seite der PWA']
 ];
 
@@ -66,7 +67,10 @@ test('jede Route als Fremder: keine Inhalte, keine Serverfehler', async ({ baseU
 		}
 		if (OEFFENTLICH.some(([m]) => m.test(route))) continue;
 		const zurAnmeldung = (status === 302 || status === 303) && /\/anmelden/.test(ort);
-		if (!zurAnmeldung && ![401, 403, 404].includes(status))
+		// Infoterminal ohne gekoppeltes Gerät: nur die Seite zum Koppeln, kein Inhalt
+		const zurKopplung =
+			status === 303 && /^\/terminal(\/|$)/.test(route) && ort === '/terminal/koppeln';
+		if (!zurAnmeldung && !zurKopplung && ![401, 403, 404].includes(status))
 			fehler.push(`${route} → ${status}${ort ? ` (${ort})` : ''}`);
 	}
 	await fremd.dispose();

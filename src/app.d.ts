@@ -1,6 +1,7 @@
 // Typen für SvelteKit, siehe https://svelte.dev/docs/kit/types#app.d.ts
 import type { Principal } from '#lib/server/auth/access.ts';
 import type { SessionPerson } from '#lib/server/auth/session.ts';
+import type { TerminalGeraet } from '#lib/server/auth/terminal.ts';
 
 declare global {
 	namespace App {
@@ -15,6 +16,8 @@ declare global {
 			theme: 'auto' | 'hell' | 'dunkel';
 			/** Anfrage aus der Teams-App (Sitzung über das Teams-Cookie) */
 			teams: boolean;
+			/** Gekoppeltes Infoterminal (Kap. 8.18), nur ohne angemeldete Person */
+			terminal: TerminalGeraet | null;
 			/** 403 nur wegen fehlender erneuter Anmeldung (kein verweigerter Zugriff fürs Protokoll) */
 			bestaetigungVerlangt?: boolean;
 			/**

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { untrack } from 'svelte';
+	import Info from '#lib/components/Info.svelte';
 
 	let { data, form } = $props();
 	let sendet = $state(false);
@@ -9,7 +10,8 @@
 		untrack(() => ({
 			title: form?.werte?.title ?? '',
 			from: form?.werte?.validFrom ?? '',
-			until: form?.werte?.validUntil ?? ''
+			until: form?.werte?.validUntil ?? '',
+			terminal: form?.werte?.terminal ?? false
 		}))
 	);
 </script>
@@ -50,6 +52,24 @@
 			<input type="file" name="datei" accept=".pdf,application/pdf" required />
 			{#if form?.fehler}<span class="hinweis">Wähle die Datei bitte erneut aus.</span>{/if}
 		</label>
+		{#if data.terminals}
+			<div class="terminal">
+				<label class="informieren">
+					<input type="checkbox" name="terminal" bind:checked={w.terminal} />
+					<span>
+						Am Infoterminal zeigen
+						<span class="hinweis">
+							Ohne Anmeldung lesbar, auch für Gäste. Prüf vorher, ob Namen oder Internes im PDF
+							stehen.
+						</span>
+					</span>
+				</label>
+				<Info
+					thema="Am Infoterminal zeigen"
+					text="Der ganze Plan steht an den Infoterminals des Mandanten, solange er gültig ist oder noch kommt. Bei einer neuen Fassung setzt du den Haken neu."
+				/>
+			</div>
+		{/if}
 		<label class="informieren">
 			<input type="checkbox" name="informieren" checked />
 			<span>
@@ -67,6 +87,11 @@
 </div>
 
 <style>
+	.terminal {
+		display: flex;
+		align-items: flex-start;
+		gap: 6px;
+	}
 	.seite {
 		max-width: 40rem;
 	}

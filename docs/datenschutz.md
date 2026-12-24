@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.43.2
+Stand: Version 0.52.0
 
 Welche Daten über Personen das Intranet verarbeitet, wozu, wer sie sieht und wann sie gelöscht werden. Grundlage für das Verzeichnis der Verarbeitungstätigkeiten, die Unterlage für den Betriebsrat und die Datenschutzhinweise. Rechtliche Bewertungen trifft die Datenschutzbeauftragte bzw. der Betreiber; was noch zu klären ist, steht als **[OFFEN]**.
 
@@ -59,6 +59,7 @@ Standardwerte, in der Verwaltung einstellbar, sofern Optionen angegeben.
 
 Weitere Regeln:
 
+- Infoterminals zeigen freigegebene Inhalte ohne Anmeldung, auch Gästen. Sie speichern nichts über Personen, die sie benutzen; zum Gerät werden Name, Standort und letzter Kontakt gespeichert, bis es entfernt wird. Der Kontakt eines Standorts erscheint dort nicht. Stehen Namen in einem Plan oder Beitrag, sind sie nach dem Freigeben für alle lesbar; darauf weisen Formular und Handbuch hin.
 - Beiträge gehören der Einheit und bleiben beim Deaktivieren eines Kontos erhalten.
 - Reaktionen: nur „hat reagiert“ wird gespeichert, angezeigt nur die Anzahl – auch der Verwaltung.
 - Offline gespeicherte Pläne liegen auf dem Gerät und werden beim Abmelden gelöscht.

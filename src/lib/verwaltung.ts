@@ -36,6 +36,12 @@ export const VERWALTUNG: VerwaltungsGruppe[] = [
 				label: 'Standorte',
 				text: 'Kantinen und Betreiber-Konten',
 				icon: 'M12 11m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M17.66 16.66l-4.24 4.24a2 2 0 0 1 -2.83 0l-4.25 -4.24a8 8 0 1 1 11.31 0z'
+			},
+			{
+				key: 'infoterminals',
+				label: 'Infoterminals',
+				text: 'Geräte ohne Anmeldung koppeln und entfernen',
+				icon: 'M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1zM7 20h10M9 16v4M15 16v4'
 			}
 		]
 	},

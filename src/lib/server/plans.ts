@@ -75,6 +75,7 @@ const planColumns = {
 	validUntil: plans.validUntil,
 	fileId: plans.fileId,
 	size: files.size,
+	terminal: plans.terminal,
 	updatedAt: plans.updatedAt
 };
 
@@ -199,7 +200,9 @@ export async function createPlan(
 	input: PlanInput,
 	file: File | null,
 	ip: string,
-	inform = false
+	inform = false,
+	/** Ohne Anmeldung am Infoterminal zeigen (Kap. 8.18) */
+	terminal = false
 ) {
 	const kbb = await requireKbb(unitId);
 	if (!canMaintainPlans(p, unitId)) throw new PlanError('Dafür fehlt dir das Recht (Fachpflege).');
@@ -214,7 +217,7 @@ export async function createPlan(
 	}
 	const [row] = await db
 		.insert(plans)
-		.values({ unitId, ...values, fileId: stored.id, uploadedBy: p.personId })
+		.values({ unitId, ...values, terminal, fileId: stored.id, uploadedBy: p.personId })
 		.returning({ id: plans.id });
 	await audit({
 		category: 'admin',
@@ -223,7 +226,7 @@ export async function createPlan(
 		tenantId: kbb.tenantId,
 		entityType: 'plan',
 		entityId: row.id,
-		details: { unitId, ...values },
+		details: { unitId, ...values, terminal },
 		ip
 	});
 	if (inform) await informAboutPlan(kbb, row.id, values.title);
@@ -237,7 +240,9 @@ export async function replacePlan(
 	input: PlanInput,
 	file: File | null,
 	ip: string,
-	inform = false
+	inform = false,
+	/** Ohne Anmeldung am Infoterminal zeigen (Kap. 8.18) */
+	terminal = false
 ) {
 	const [plan] = await db.select().from(plans).where(eq(plans.id, id));
 	if (!plan || !canMaintainPlans(p, plan.unitId)) throw new PlanError('Plan nicht gefunden.');
@@ -254,7 +259,11 @@ export async function replacePlan(
 	}
 	await db
 		.update(plans)
-		.set({ ...values, ...(newFileId ? { fileId: newFileId, uploadedBy: p.personId } : {}) })
+		.set({
+			...values,
+			terminal,
+			...(newFileId ? { fileId: newFileId, uploadedBy: p.personId } : {})
+		})
 		.where(eq(plans.id, id));
 	if (newFileId) {
 		await deleteStored([plan.fileId]);
@@ -265,10 +274,21 @@ export async function replacePlan(
 			tenantId: kbb.tenantId,
 			entityType: 'plan',
 			entityId: id,
-			details: { unitId: plan.unitId, neueFassung: true, ...values },
+			details: { unitId: plan.unitId, neueFassung: true, ...values, terminal },
 			ip
 		});
 		if (inform) await informAboutPlan(kbb, id, `${values.title} (neue Fassung)`);
+	} else if (plan.terminal !== terminal) {
+		await audit({
+			category: 'admin',
+			action: 'plan.terminal',
+			actorId: p.personId,
+			tenantId: kbb.tenantId,
+			entityType: 'plan',
+			entityId: id,
+			details: { terminal },
+			ip
+		});
 	}
 }
 

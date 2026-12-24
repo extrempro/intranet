@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.51.2 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.52.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -308,7 +308,8 @@ Listen, die mit der Zeit wachsen (Neuigkeiten, Pläne, Mitglieder, Mediathek …
 - Hochladen und Löschen durch **Fachpflege** des jeweiligen KBB.
 - **Offline**: Einzelne Pläne können offline gespeichert werden. Nach dem Wiederverbinden erscheint ein Hinweis, wenn sich ein offline gespeicherter Plan geändert hat.
 - Protokolliert werden nur Hochladen und Löschen.
-- Zugriff für Externe: **verworfen**.
+- **Am Infoterminal zeigen** (Haken, Standard aus): Der Plan erscheint auf den Infoterminals des Mandanten, dessen KBB ihn pflegt, und ist damit auch für Gäste lesbar (8.18). Eine neue Fassung der Datei nimmt den Haken zurück; er muss neu gesetzt werden.
+- Zugriff für Externe über das Internet: **verworfen**.
 
 ### 8.7 Speiseplan und Standorte
 
@@ -428,6 +429,19 @@ Abteilungen können Beiträge, Termine und Dokumentordner nur für das eigene Te
 - **Durchsetzung:** Die Datenbank prüft interne Beiträge selbst (Row-Level Security), zusätzlich zu den Prüfungen im Code.
 - **Später:** Gruppen innerhalb eines Teams.
 
+### 8.18 Infoterminals
+
+Geräte an allgemein zugänglichen Stellen zeigen ausgewählte Inhalte **ohne Anmeldung**, auch für Gäste.
+
+- **Registrieren:** Mandanten-Admins (eigener Mandant) und System-Admins legen unter Verwaltung → Infoterminals ein Gerät an (Name, Mandant, Standort optional) und bekommen einen Code, der einmal und 60 Minuten gilt. Am Gerät wird er unter `/terminal` eingegeben. „Neuer Code“ koppelt neu; das bisherige Gerät zeigt weiter an, bis der Code eingelöst ist. „Entfernen“ sperrt das Gerät sofort. Nach 90 Tagen ohne Kontakt muss ein Gerät neu gekoppelt werden. Anlegen und „Neuer Code“ verlangen die erneute Anmeldung (16).
+- **Ohne registriertes Gerät** zeigt `/terminal` nur die Eingabe des Codes, keine Inhalte.
+- **Inhalte:** Speiseplan, Öffnungs- und Schließzeiten des Standorts (ohne Freitexte wie „Kontakt“, Hinweis oder Grund einer Schließzeit); dazu Neuigkeiten, Termine und Pläne mit dem Haken **„Am Infoterminal zeigen“** (Standard aus). Setzen kann ihn, wer den Inhalt anlegen oder ändern darf, auch Hub-Teams; bei zentralen Einheiten gilt er für alle gewählten Mandanten. Das Setzen wird protokolliert. Gezeigt wird nur, was veröffentlicht und nicht abgelaufen ist und den Mandanten des Geräts betrifft; bei Plänen nur aktuelle und kommende, kein Archiv.
+- **Startansicht:** Die Neuigkeiten stehen im Mittelpunkt, der neueste Beitrag am größten (dringende und angeheftete zuerst). Speiseplan, Pläne, Termine und QR-Code stehen daneben, bei schmalem oder hochkantem Bildschirm darunter.
+- **Nie am Infoterminal:** Inhalte „Nur für unser Team“, Personen, Organigramm, Schwarzes Brett, Hinter den Kulissen, Rechtliches, FAQs, Mediathek, Reaktionen, Umfragen und Anhänge außer Bildern. Links im Text stehen als reiner Text, Bilder kommen ohne Metadaten.
+- **Am Handy öffnen:** Ein QR-Code neben dem Inhalt öffnet ihn im Intranet auf dem eigenen Handy; dort gilt die normale Anmeldung. Der Code enthält nur die Adresse. Er ist mit „Für Beschäftigte“ beschriftet, weil Gäste kein Konto haben. Am Gerät selbst meldet sich niemand an: Ein gekoppeltes Gerät erreicht nur `/terminal`, auch die Anmeldeseite nicht.
+- **Rückkehr:** Nach 90 Sekunden ohne Eingabe fragt das Terminal „Noch da?“, 30 Sekunden später zeigt es wieder die Übersicht. Die Übersicht lädt alle 5 Minuten neu.
+- **Durchsetzung:** Die Datenbank prüft Haken, Mandant und Zeitraum selbst (eigene Sichten, 16).
+
 ## 9. Nachrichten
 
 - **Nur Gespräche zu Vorgängen**: Hub-Anträge, Anzeigen am Schwarzen Brett (Moderation und Interessierte), Rückmeldungen. Keine freien Nachrichten zwischen Personen (dafür ist Teams da).
@@ -525,6 +539,7 @@ Nur Mandanten-Admins (eigener Mandant) und System-Admins.
 | Mandanten            | Name, Kürzel, Admins, Domains, Branding, Leitung, KBB, Interessenvertretung, Startseite für neue Personen                                                                                                                                                         |
 | Abteilungen und Hubs | Liste mit Filtern (u. a. „Nur ohne Pflege“), Anlegen/Bearbeiten: Typ, Titel, Name, Zuständigkeit, Ausblenden, Pflege, Rechte (Dringend, Termine), Pflicht-Abo                                                                                                     |
 | Standorte            | Standorte, Betreiber-Konten                                                                                                                                                                                                                                       |
+| Infoterminals        | Geräte anlegen, neuer Code, entfernen (8.18)                                                                                                                                                                                                                      |
 | Benutzer und Rollen  | Benutzerliste, lokale Konten anlegen/deaktivieren, Rollen mit Geltungsbereich, Rollen aus Entra-Gruppen, Konten für andere ausblenden (Personen, Suche, Profil, Teams, Zuständigkeiten; Anmelden und Rechte bleiben; System- und Mandanten-Admins, protokolliert) |
 | Anmeldung            | Entra-Verbindung, Zugangsgruppe, Abgleich, Graph-Berechtigungen; Passwortrichtlinie (4.2)                                                                                                                                                                         |
 | Regeln für Inhalte   | Anheften, Dringende Meldungen, Schreibrechte, Kalender, Zuständigkeiten, Hinter den Kulissen, Schwarzes Brett, Hub-Anträge, Reaktionen, Umfragen                                                                                                                  |
@@ -573,8 +588,9 @@ Datenarten, Zwecke, Empfänger, Löschfristen und offene Punkte stehen in [daten
 - **Schutzbedarf: hoch**, weil das Intranet aus dem Internet erreichbar ist und Anwendungsberechtigungen in Microsoft Entra hält. Zusätzlich Pflicht: Nachweis der Berechtigungen bei anderen Systemen ([berechtigungen.md](berechtigungen.md)), automatischer Scan gegen die laufende Anwendung in der CI (DAST, passiv mit ZAP) und ein externer Penetrationstest vor dem Echtbetrieb und nach großen Änderungen (neue Anbindung mit Schreibrechten, neue öffentliche Route, neues Anmeldeverfahren).
 - **Authentisierung** nach Kap. 4; Passwörter mit Argon2id gehasht.
 - **Sitzungen**: sichere, HttpOnly-, SameSite-Cookies; Abmelden nach Inaktivität; Sitzungen beendbar.
-- **Erneute Anmeldung** vor kritischen Verwaltungsaktionen (Rollen vergeben und entziehen, Konten sperren und freigeben, Anmeldung und Entra, SMTP, Ansicht als … nach 14.1): Microsoft-Konten melden sich neu bei Microsoft an, lokale Konten bestätigen mit dem zweiten Faktor; gilt 10 Minuten. In der Teams-App nicht möglich, dort Link in den Browser.
+- **Erneute Anmeldung** vor kritischen Verwaltungsaktionen (Rollen vergeben und entziehen, Konten sperren und freigeben, Anmeldung und Entra, SMTP, Infoterminals koppeln, Ansicht als … nach 14.1): Microsoft-Konten melden sich neu bei Microsoft an, lokale Konten bestätigen mit dem zweiten Faktor; gilt 10 Minuten. In der Teams-App nicht möglich, dort Link in den Browser.
 - **Zugriffskontrolle** serverseitig für jede Anfrage: Rolle, Geltungsbereich und Mandant. Mandantentrennung zusätzlich auf Datenbankebene mit Row-Level Security in PostgreSQL.
+- **Infoterminals** (8.18): Gerät mit eigenem zufälligem Token (`__Host-`-Cookie, in der Datenbank nur als Hash), getrennt von Personensitzungen. Gelesen wird mit der eingeschränkten Datenbankrolle nur über eigene Sichten, die alle Bedingungen enthalten.
 - **Eingaben**: Validierung serverseitig; HTML aus dem Editor wird bereinigt; Schutz gegen CSRF; Content Security Policy und übliche Sicherheits-Header.
 - **Dateien**: Verschlüsselung je Datei mit eigenem Schlüssel; Schlüssel werden mit einem Hauptschlüssel geschützt; Auslieferung nur nach Rechteprüfung; Typprüfung und Größenlimits beim Hochladen. Bilder (JPEG, PNG, WebP) nur mit dem, was die Anzeige braucht (Bilddaten, Farbprofil, Drehung bei JPEG, Animation), beim Speichern und beim Ausliefern; beschädigte Bilder werden abgelehnt.
 - **Ausgehende Verbindungen** nur zu freigegebenen Zielen: Microsoft (Anmeldung, Graph), SMTP-Server, Push-Dienste, `api.pwnedpasswords.com`; später Spielplan-Quelle. Schutz gegen SSRF (nur HTTPS, keine internen Adressen).
@@ -629,7 +645,7 @@ Datenarten, Zwecke, Empfänger, Löschfristen und offene Punkte stehen in [daten
 
 ### Verworfen
 
-- Zugriff für Externe auf die Pläne des KBB
+- Zugriff für Externe auf die Pläne des KBB über das Internet (am Infoterminal seit 0.52.0 mit Haken je Plan, 8.18)
 - Urlaubsbeantragung
 - Organigramm als eigene Darstellung im Intranet, Strukturpflege („Gehört zu“, „Nur im Organigramm“, Beziehungen) und Rolle „Organisation pflegen“
 - Notfall-Upload des Speiseplans durch die Verwaltung

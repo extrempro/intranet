@@ -637,6 +637,8 @@ export interface SaveInput extends NewsDraft {
 	replacePin: boolean;
 	/** Anhänge in Reihenfolge: behaltene und neu hochgeladene Datei-IDs. */
 	attachmentIds: string[];
+	/** Ohne Anmeldung am Infoterminal zeigen (Kap. 8.18); nie bei internen Beiträgen */
+	terminal?: boolean;
 	/** Bildbeschreibungen je Datei-ID */
 	descriptions?: Map<string, string>;
 }
@@ -816,6 +818,7 @@ export async function saveNews(
 		expiresAt: draft.expiresAt,
 		allTenants: targets.allTenants,
 		teamScope,
+		terminal: Boolean(input.terminal) && !teamScope,
 		pinnedUntil: draft.pinnedUntil,
 		pinnedByEditorial: Boolean(draft.pinnedUntil) && editorial,
 		urgentUntil: draft.urgentUntil,
@@ -875,6 +878,7 @@ export async function saveNews(
 			unitId: sender.id,
 			urgent: Boolean(values.urgentUntil),
 			pinned: Boolean(values.pinnedUntil),
+			terminal: values.terminal,
 			unpinned: unpinIds,
 			attachments: att.wanted.length,
 			attachmentsRemoved: att.removed.length

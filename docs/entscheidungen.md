@@ -2,6 +2,13 @@
 
 Neueste oben. Je Eintrag: Entscheidung, Grund, Version.
 
+## Infoterminals: registrierte Geräte, QR-Code nur als Link (0.52.0)
+
+- **Entscheidung:** Die Ansicht ohne Anmeldung gibt es nur auf registrierten Geräten, nicht als offene Seite im Internet. Der QR-Code enthält nur die Adresse des Inhalts; angemeldet wird am Handy, nie das Terminal. Freigegeben wird je Beitrag, Termin und Plan mit einem Haken. Gelesen wird über eigene Datenbank-Sichten mit der eingeschränkten Rolle.
+- **Grund:** Freigegebene Pläne sollen im Haus lesbar sein, nicht weltweit. Eine Anmeldung des Terminals über das Handy wäre anfällig für untergeschobene QR-Codes und ließe an einem geteilten Gerät eine persönliche Sitzung offen. Mit den Sichten zeigt auch ein Fehler im Code nichts ohne Haken.
+- **Folge:** Der Haken heißt „für jeden sichtbar, der am Gerät steht“. Ob etwas für Gäste geeignet ist, entscheidet, wer ihn setzt.
+- **Version:** 0.52.0
+
 ## Überwachung: Bewertung in der Anwendung, Abfrage durch den Monitor (0.45.0)
 
 - **Entscheidung:** Das Intranet bewertet seinen Zustand selbst (Stufen je Prüfung, Schwellen im Code) und gibt ihn über `/status` mit eigenem Token aus. Ein Monitor (Zabbix-Vorlage im Repo) übernimmt die Stufen, statt eigene Schwellen zu rechnen. `/health` bleibt ohne Datenbankprüfung. Alarm in der Anwendung nur bei Wechseln (Glocke, optional Mail an eine Funktionsadresse); kein Prometheus-Endpunkt.
