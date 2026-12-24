@@ -139,6 +139,14 @@ Als Faustregel dauern Umwandlung und Untertitel mit 2 Kernen zusammen etwa doppe
 3. Die **App-ID** (steht unter „Aussehen der Teams-App“) als `TEAMS_APP_ID` in die `.env` eintragen. So bleibt sie auch nach einer Neuinstallation mit neuer Datenbank gleich (eine Wiederherstellung aus der Sicherung behält sie ohnehin); sonst meldet Teams „App nicht gefunden“ und die App muss neu verteilt werden. Nach einer neuen Datenbank beginnt die Paketversion wieder bei 1.0.1: vor dem Aktualisieren im Teams Admin Center so oft „Neue Version erzeugen“, bis sie über der hochgeladenen liegt.
 4. „Testmeldung an mich“ senden und in Teams auf Desktop, im Browser, auf iPhone und Android prüfen: Die Meldung erscheint unter „Aktivität“, ein Klick zeigt den Hinweis auf die neue Benachrichtigung, „In der Intranet-App öffnen“ wechselt in die App.
 
+### Infoterminals (optional)
+
+1. **Verwaltung → Infoterminals → Infoterminal anlegen**: Name, Mandant und, für Speiseplan und Zeiten, der Standort. Der Code gilt einmal und 60 Minuten.
+2. Am Gerät `https://<Adresse>/terminal` öffnen und den Code eingeben. Das Gerät muss Cookies dauerhaft behalten (kein privates Fenster, kein Löschen beim Beenden), sonst ist nach jedem Neustart ein neuer Code nötig.
+3. Den Browser im **Kiosk-Modus** des Betriebssystems fest auf `/terminal` starten: keine Adresszeile, keine weiteren Fenster, keine Downloads, kein Zugriff auf Einstellungen oder andere Programme, automatischer Start nach Stromausfall. Das Intranet kann das nicht erzwingen.
+4. Eigenes Benutzerkonto ohne Rechte auf dem Gerät, keine gespeicherten Passwörter, USB-Anschlüsse nicht zugänglich, möglichst ein getrenntes Netz, aus dem nur das Intranet erreichbar ist.
+5. Gerät verloren oder ersetzt: in der Verwaltung **Entfernen**; es zeigt sofort nichts mehr an.
+
 ## 9. Vor dem Start
 
 - [ ] Startklar ohne Fehler und Hinweise

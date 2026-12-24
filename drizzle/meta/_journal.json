@@ -393,6 +393,13 @@
       "when": 1797000000000,
       "tag": "0055_ansicht_als",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798106700000,
+      "tag": "0056_infoterminals",
+      "breakpoints": true
     }
   ]
 }

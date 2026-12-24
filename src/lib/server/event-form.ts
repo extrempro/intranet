@@ -17,6 +17,7 @@ export function readEventForm(f: FormData): SaveEventInput {
 		tenantIds: f.getAll('mandanten').map(String).slice(0, 50),
 		// Nur für das Team (Kap. 8.17)
 		teamScope:
-			f.get('sicht') === 'team' ? (f.get('kreis') === 'stamm' ? 'stamm' : 'mitglieder') : null
+			f.get('sicht') === 'team' ? (f.get('kreis') === 'stamm' ? 'stamm' : 'mitglieder') : null,
+		terminal: f.get('terminal') === 'on'
 	};
 }

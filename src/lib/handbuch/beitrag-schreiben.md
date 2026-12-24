@@ -14,6 +14,7 @@ Unter Aktuelles → Neuigkeiten → „Beitrag schreiben“. Als Absender ersche
 - **Wer sieht das?**: Bei zentralen Einheiten wählst du die Mandanten, sonst sieht es dein Mandant.
 - **Freigabe**: ab wann der Beitrag sichtbar ist. Liegt sie in der Zukunft, ist der Beitrag geplant und nur für dich, deine Einheit und die Redaktion sichtbar.
 - **Ablauf** (optional): danach verschwindet der Beitrag.
+- **Am Infoterminal zeigen**: Der Beitrag steht dann auch an den Infoterminals, ohne Anmeldung und auch für Gäste. Dort erscheinen Text und Bilder, aber keine Links und keine anderen Anhänge.
 - **Anhänge**: PDF, Bilder und Office-Dateien ohne Makros, je höchstens 20 MB.
 
 ## Entwürfe und nichts verlieren

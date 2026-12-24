@@ -8,6 +8,7 @@ import { tenants } from '#lib/server/db/schema.ts';
 import { readNewsForm, type NewsFormValues } from '#lib/server/news-form.ts';
 import { describeAttachments, NewsError, saveNews, writableUnits } from '#lib/server/news.ts';
 import { getContentRules } from '#lib/server/rules.ts';
+import { terminalsVorhanden } from '#lib/server/terminals.ts';
 import {
 	mitUmfrageRecht,
 	UmfrageFehler,
@@ -40,6 +41,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		tenantIds: start.isCentral ? [] : [start.tenantId],
 		// ?sicht=team aus dem Reiter „Intern“ der Abteilung
 		teamScope: url.searchParams.get('sicht') === 'team' && start.intern ? 'mitglieder' : '',
+		terminal: false,
 		replacePin: false,
 		attachments: [],
 		umfrage: ''
@@ -61,7 +63,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			.select({ id: tenants.id, name: tenants.name })
 			.from(tenants)
 			.orderBy(asc(tenants.name)),
-		regeln: await getContentRules()
+		regeln: await getContentRules(),
+		terminals: await terminalsVorhanden()
 	};
 };
 

@@ -17,12 +17,15 @@
 		tenantIds: string[];
 		/** Nur für das Team (Kap. 8.17) */
 		teamScope?: 'mitglieder' | 'stamm' | null;
+		/** Am Infoterminal zeigen (Kap. 8.18) */
+		terminal?: boolean;
 	}
 
 	let {
 		einheiten,
 		mandanten,
 		werte,
+		terminals = false,
 		fehler = {}
 	}: {
 		einheiten: {
@@ -35,6 +38,8 @@
 		}[];
 		mandanten: { id: string; name: string }[];
 		werte: Werte;
+		/** Es gibt Infoterminals: Haken anbieten */
+		terminals?: boolean;
 		fehler?: Partial<Record<keyof Werte | 'targets', string>>;
 	} = $props();
 
@@ -224,8 +229,24 @@
 		einblenden.
 	</p>
 {/if}
+{#if terminals && !team}
+	<div class="terminal">
+		<label class="option">
+			<input type="checkbox" name="terminal" bind:checked={v.terminal} /> Am Infoterminal zeigen
+		</label>
+		<Info
+			thema="Am Infoterminal zeigen"
+			text="Der Termin steht dann mit Ort und Beschreibung an den Infoterminals der gewählten Mandanten, ohne Anmeldung, auch für Gäste."
+		/>
+	</div>
+{/if}
 
 <style>
+	.terminal {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
 	.zeile {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));

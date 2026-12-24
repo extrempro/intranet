@@ -156,6 +156,7 @@ export function openState(
 /** Kompakte Öffnungszeiten: gleiche aufeinanderfolgende Tage zusammengefasst. */
 export function hoursSummary(hours: OpeningDay[]): { days: string; time: string }[] {
 	const out: { days: string; time: string }[] = [];
+	if (hours.length < 7) return out;
 	let start = 0;
 	const key = (d: OpeningDay) => (d.open ? `${d.from}–${d.to}` : 'Ruhetag');
 	for (let i = 1; i <= 7; i++) {

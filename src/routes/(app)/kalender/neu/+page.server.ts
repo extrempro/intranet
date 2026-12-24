@@ -3,6 +3,7 @@ import { berlinNow } from '#lib/canteen.ts';
 import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import { allTenants, eventWritableUnits, saveEvent } from '#lib/server/calendar.ts';
 import { readEventForm } from '#lib/server/event-form.ts';
+import { terminalsVorhanden } from '#lib/server/terminals.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -13,6 +14,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		einheiten,
 		mandanten: await allTenants(),
+		terminals: await terminalsVorhanden(),
 		werte: {
 			unitId:
 				einheiten.find((e) => e.id === url.searchParams.get('absender'))?.id ?? einheiten[0].id,
@@ -27,7 +29,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			tenantIds: [],
 			// ?sicht=team aus dem Reiter „Intern“ der Abteilung
 			teamScope: (url.searchParams.get('sicht') === 'team' ? 'mitglieder' : null) as
-				'mitglieder' | 'stamm' | null
+				'mitglieder' | 'stamm' | null,
+			terminal: false
 		}
 	};
 };

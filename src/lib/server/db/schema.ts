@@ -536,6 +536,8 @@ export const news = pgTable(
 		/** Benachrichtigt beim Veröffentlichen (Kap. 11); dringend ggf. später nachgeholt */
 		/** Nur für das Team der Abteilung (Kap. 8.17): alle Mitglieder oder nur Stammabteilung */
 		teamScope: text('team_scope', { enum: ['mitglieder', 'stamm'] }),
+		/** Ohne Anmeldung an registrierten Infoterminals zeigen (Kap. 8.18) */
+		terminal: boolean('terminal').notNull().default(false),
 		notifiedAt: timestamp('notified_at', { withTimezone: true }),
 		notifiedUrgent: boolean('notified_urgent').notNull().default(false),
 		createdAt: createdAt(),
@@ -544,6 +546,11 @@ export const news = pgTable(
 	(t) => [
 		index('news_publish').on(t.publishAt),
 		index('news_unit').on(t.unitId),
+		// Interne Beiträge und „Hinter den Kulissen“ nie am Terminal
+		check(
+			'news_terminal',
+			sql`not ${t.terminal} or (${t.teamScope} is null and ${t.channel} = 'news')`
+		),
 		check('news_urgent_text', sql`(${t.urgentUntil} is null) = (${t.urgentText} is null)`),
 		check(
 			'news_expiry_after_urgent',
@@ -702,6 +709,8 @@ export const plans = pgTable(
 			.notNull()
 			.unique()
 			.references(() => files.id, { onDelete: 'restrict' }),
+		/** Ohne Anmeldung an registrierten Infoterminals zeigen (Kap. 8.18), je Fassung */
+		terminal: boolean('terminal').notNull().default(false),
 		uploadedBy: uuid('uploaded_by').references(() => persons.id, { onDelete: 'set null' }),
 		createdAt: createdAt(),
 		updatedAt: updatedAt()
@@ -1109,6 +1118,77 @@ export const locationOperators = pgTable('location_operators', {
 	createdAt: createdAt()
 });
 
+/**
+ * Infoterminals (Kap. 8.18): gekoppelte Geräte, die freigegebene Inhalte ohne
+ * Anmeldung zeigen. Kopplungscode und Gerätetoken stehen nur als SHA-256 hier.
+ */
+export const terminals = pgTable(
+	'terminals',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		tenantId: uuid('tenant_id')
+			.notNull()
+			.references(() => tenants.id, { onDelete: 'cascade' }),
+		/** Speiseplan und Öffnungszeiten dieses Standorts; leer = ohne */
+		locationId: uuid('location_id').references(() => locations.id, { onDelete: 'set null' }),
+		name: text('name').notNull(),
+		codeHash: text('code_hash').unique(),
+		codeExpiresAt: timestamp('code_expires_at', { withTimezone: true }),
+		tokenHash: text('token_hash').unique(),
+		pairedAt: timestamp('paired_at', { withTimezone: true }),
+		lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+		createdAt: createdAt(),
+		updatedAt: updatedAt()
+	},
+	(t) => [
+		index('terminals_tenant').on(t.tenantId),
+		check('terminals_code', sql`(${t.codeHash} is null) = (${t.codeExpiresAt} is null)`)
+	]
+);
+
+/**
+ * Was ein Terminal sieht. Die Bedingungen (Haken, nicht intern, veröffentlicht,
+ * nicht abgelaufen, Mandant aus app.tenant_id) stehen in den Sichten selbst.
+ */
+export const terminalBeitraege = pgView('terminal_beitraege', {
+	id: uuid('id').notNull(),
+	title: text('title').notNull(),
+	bodyHtml: text('body_html').notNull(),
+	bodyText: text('body_text').notNull(),
+	publishAt: timestamp('publish_at', { withTimezone: true }).notNull(),
+	pinnedUntil: timestamp('pinned_until', { withTimezone: true }),
+	urgentUntil: timestamp('urgent_until', { withTimezone: true }),
+	unitName: text('unit_name').notNull()
+}).existing();
+
+export const terminalTermine = pgView('terminal_termine', {
+	id: uuid('id').notNull(),
+	title: text('title').notNull(),
+	date: date('date').notNull(),
+	allDay: boolean('all_day').notNull(),
+	startTime: text('start_time'),
+	endTime: text('end_time'),
+	place: text('place'),
+	description: text('description'),
+	unitName: text('unit_name').notNull()
+}).existing();
+
+export const terminalPlaene = pgView('terminal_plaene', {
+	id: uuid('id').notNull(),
+	title: text('title').notNull(),
+	validFrom: date('valid_from').notNull(),
+	validUntil: date('valid_until').notNull(),
+	fileId: uuid('file_id').notNull()
+}).existing();
+
+/** Dateien freigegebener Inhalte: Bilder der Beiträge und PDFs der Pläne */
+export const terminalDateien = pgView('terminal_dateien', {
+	fileId: uuid('file_id').notNull(),
+	newsId: uuid('news_id'),
+	position: integer('position'),
+	description: text('description')
+}).existing();
+
 export const locationClosures = pgTable(
 	'location_closures',
 	{
@@ -1194,6 +1274,8 @@ export const events = pgTable(
 		description: text('description'),
 		/** Nur für das Team der Abteilung (Kap. 8.17) */
 		teamScope: text('team_scope', { enum: ['mitglieder', 'stamm'] }),
+		/** Ohne Anmeldung an registrierten Infoterminals zeigen (Kap. 8.18) */
+		terminal: boolean('terminal').notNull().default(false),
 		allTenants: boolean('all_tenants').notNull().default(false),
 		createdBy: uuid('created_by').references(() => persons.id, { onDelete: 'set null' }),
 		updatedBy: uuid('updated_by').references(() => persons.id, { onDelete: 'set null' }),
@@ -1203,6 +1285,7 @@ export const events = pgTable(
 	(t) => [
 		index('events_date').on(t.date),
 		index('events_unit_date').on(t.unitId, t.date),
+		check('events_terminal', sql`not ${t.terminal} or ${t.teamScope} is null`),
 		check(
 			'events_times',
 			sql`(${t.allDay} and ${t.startTime} is null and ${t.endTime} is null) or (not ${t.allDay} and ${t.startTime} is not null)`

@@ -27,6 +27,20 @@ insert into role_assignments (person_id, role, scope) values
 insert into role_assignments (person_id, role, scope, scope_unit_id) values
 	('00000000-0000-4000-8000-0000000000c3', 'hub_team', 'unit', '00000000-0000-4000-8000-0000000000b1');
 
+-- Infoterminal: Standort mit Öffnungszeiten und ein freigegebener Termin
+insert into locations (id, tenant_id, name, hours) values
+	('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-000000000001', 'Kantine Haus A',
+		(select jsonb_agg(jsonb_build_object('open', d < 6, 'from', '08:00', 'to', '15:00')) from generate_series(1, 7) d));
+insert into events (unit_id, tenant_id, title, date, all_day, place, terminal) values
+	('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-000000000001', 'Führung durch das Lager',
+		current_date + 5, true, 'Foyer', true);
+
+-- Pläne: Das Lager ist im Beispielhaus das KBB, Ida pflegt seine Pläne
+update tenants set kbb_unit_id = '00000000-0000-4000-8000-0000000000a2'
+where id = '00000000-0000-4000-8000-000000000001';
+insert into role_assignments (person_id, role, scope, scope_unit_id) values
+	('00000000-0000-4000-8000-0000000000c6', 'fachpflege', 'unit', '00000000-0000-4000-8000-0000000000a2');
+
 insert into unit_members (unit_id, person_id, is_primary, may_write_news) values
 	('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000c1', true, true),
 	('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000c2', true, false),

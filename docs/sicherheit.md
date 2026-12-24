@@ -1,6 +1,6 @@
 # Sicherheitsprüfung (OWASP ASVS 5.0, Level 2)
 
-Stand: 19.12.2026 (zuletzt Nachprüfung Node.js 26.15.1, Version 0.51.1, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
+Stand: 24.12.2026 (zuletzt Nachprüfung Infoterminals, Version 0.52.0, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
 
 Vorgehen:
 
@@ -368,6 +368,38 @@ Bewusste Abweichung: Das Basis-Image war beim Wechsel zwei Tage alt; die sonst �
 Unabhängige Prüfung des Diffs (separater Agent, ohne Netz) ohne Fund am Diff: genau zwei `FROM`-Zeilen mit demselben Tag und Digest; der Digest ist zeichengenau der des Multi-Arch-Index (nicht der eines Plattform-Manifests oder einer Attestierung); keine Reste des alten Digests; das `Dockerfile` hängt nicht von der Alpine-Version ab; in `package.json` und `package-lock.json` sind nur Version und `engines.node` geändert, keine Abhängigkeit, kein `integrity`, kein `resolved`; keine weitere Festlegung von Node im Repo (`e2e/package.json` ohne `engines`, kein `.nvmrc`). Seine Hinweise sind übernommen: dieser Abschnitt, die Abweichung von der Wartezeit und die Untergrenze in den Workflows.
 
 Nicht geprüft: der Digest gegen die Registry (beruht auf der Ausgabe des Betreibers) und das gebaute Image. Bau, `node -v` im Image, Trivy und die Tests auf 26.15.1 zeigt die CI.
+
+## Nachprüfung Infoterminals (24.12.2026, Version 0.52.0)
+
+Geändert: neue Ansicht ohne Anmeldung unter `/terminal` für registrierte Geräte (Spezifikation 8.18), Verwaltung der Geräte, Haken „Am Infoterminal zeigen“ bei Beiträgen, Terminen und Plänen, Migration `0056_infoterminals.sql` mit eigenen Sichten.
+
+Berührte Pfade aus `.github/sicherheitskritisch.txt`: `src/hooks.server.ts`, `src/lib/server/auth/terminal.ts` (neu), `src/routes/(app)/verwaltung/infoterminals/` (neu), `src/lib/server/db/schema.ts`, `drizzle/`, `src/lib/server/files/antwort.ts` und `metadaten.ts` (neu), `src/routes/(app)/dateien/[id]/+server.ts` (Antwort nur ausgelagert), `src/lib/server/html.ts`, `src/lib/server/rate-limit.ts`.
+
+Vorgehen: eigene Angriffstests (`terminals.db.test.ts`, `metadaten.test.ts`, `infoterminal.spec.ts`) und ein unabhängiger Prüfer (separater Agent mit Adresse, Testkonten und Code, ohne Kenntnis der eigenen Ergebnisse) gegen den Produktions-Build mit zwei Mandanten. Die nach seinem Bericht geänderten Stellen sind mit Tests belegt, aber nicht noch einmal von ihm geprüft.
+
+### Funde des unabhängigen Prüfers
+
+| #   | Fund                                                                                                  | Schwere | Stand                                                                                                          |
+| --- | ----------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
+| P18 | Auslieferung von Bildern an das Terminal: Angaben in der Datei, die Gäste nicht brauchen.             | niedrig | behoben vor der Veröffentlichung: am Terminal nur Bilddaten, ohne Metadaten und ohne ursprünglichen Dateinamen |
+| P19 | Eine Gesamtgrenze für Kopplungsversuche ließ sich ausschöpfen und verhinderte dann jede Kopplung.     | niedrig | behoben: Grenze nur noch je IP (10 in 10 Minuten); der Code hat rund 50 Bit Zufall und gilt 60 Minuten         |
+| P20 | Das Freigeben eines Termins für das Terminal stand nicht im Protokoll.                                | niedrig | behoben: Ereignis `event.terminal`                                                                             |
+| P21 | Hinweis und Schließgrund eines Standorts (Freitexte) erschienen ohne Haken.                           | Info    | behoben: am Terminal keine Freitexte des Standorts                                                             |
+| P22 | Die Kopplung eines Geräts lief serverseitig nie ab.                                                   | Info    | behoben: nach 90 Tagen ohne Kontakt ist ein neuer Code nötig                                                   |
+| P23 | Hub-Teams zentraler Hubs können Beiträge für die Terminals aller Mandanten freigeben.                 | Info    | bewusst so: Der Haken folgt dem Schreibrecht und der gewählten Zielgruppe; protokolliert                       |
+| P24 | Ein Standort ohne Öffnungszeiten führte zu einem Serverfehler auf der Speiseplan-Seite des Terminals. | Info    | behoben (kommt über die Verwaltung nicht vor)                                                                  |
+| P25 | Die Umleitung am gekoppelten Gerät kam ohne Sicherheits-Header.                                       | Info    | behoben                                                                                                        |
+
+### Ohne Fund geprüft
+
+- **Kopplung**: sechs gleichzeitige Einlösungen ergeben genau eine; benutzter, abgelaufener und ersetzter Code abgelehnt; Entfernen sperrt sofort; Token und Code nur als Hash gespeichert; Koppeln in einem angemeldeten Browser nicht möglich.
+- **Andere Routen**: 164 Routen mit GET, HEAD, POST und `__data.json`, ohne Anmeldung und mit gekoppeltem Gerät, dazu kodierte Pfade. Das Gerät erreicht nur `/terminal`, `/marke` und `/health`, auch die Anmeldung nicht.
+- **Verwaltung**: ohne Admin-Rolle 403; Mandanten-Admin nur im eigenen Mandanten; Anlegen und „Neuer Code“ nur nach erneuter Anmeldung; in der „Ansicht als …“ gesperrt; fremder Origin 403.
+- **Inhalte und Dateien**: ohne Haken, geplant, abgelaufen, intern, archiviert, anderer Mandant und alte Planfassung ergeben 404.
+- **Datenbank**: Die App-Rolle sieht ohne Mandant nichts, die Gerätetabelle nie; interne Inhalte können den Haken nicht tragen (CHECK).
+- **XSS, QR-Code, Caching**: Nutzlasten in Titeln, Texten und Namen ohne Wirkung; der QR-Code hängt nicht vom Host-Header ab; Antworten mit `no-store`, nichts im Service Worker.
+
+Nicht geprüft: echtes Gerät mit Kiosk-Modus und dessen Netz (Hinweise in `docs/inbetriebnahme.md`), Betrieb hinter dem Reverse Proxy, Teams-Einbettung. PDF-Dateien gehen unverändert an das Terminal, das Handbuch weist auf ihre Eigenschaften hin. Die neue Route ohne Anmeldung ist ein Anlass für den externen Penetrationstest nach Kap. 16 der Spezifikation.
 
 ## Stand je ASVS-Kapitel (5.0)
 

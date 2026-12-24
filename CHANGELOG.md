@@ -10,6 +10,14 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.52.0 · 24.12.2026 · Infoterminals
+
+- Neu: Infoterminals. Geräte zum Beispiel im Eingangsbereich zeigen ohne Anmeldung Speiseplan, Öffnungszeiten und ausgewählte Inhalte, auch für Gäste.
+- Bei Neuigkeiten, Terminen und Plänen gibt es dafür den Haken „Am Infoterminal zeigen“. Er ist immer erst einmal aus. Inhalte nur für euer Team erscheinen dort nie.
+- Pläne: Lädst du eine neue Fassung hoch, setzt du den Haken neu.
+- Neben jedem Inhalt steht ein QR-Code. Damit öffnest du ihn auf deinem Handy und meldest dich nur dort an.
+- Für die Verwaltung: Unter „Infoterminals“ legst du Geräte an, koppelst sie mit einem Code und entfernst sie wieder.
+
 ## 0.51.1 · 20.12.2026 · Sicherheitsupdate der Laufzeit
 
 - Das Intranet läuft jetzt auf Node.js 26.15.1. Diese Version schließt eine kritische Sicherheitslücke in Node.js 26 (CVE-2026-143945). Bitte zeitnah aktualisieren und die Anwendung dabei neu starten.

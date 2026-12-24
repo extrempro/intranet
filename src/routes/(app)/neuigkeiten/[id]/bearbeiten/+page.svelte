@@ -23,6 +23,7 @@
 				pinKonflikt={form?.pinKonflikt ?? null}
 				umfrageGesperrt={data.umfrageGesperrt}
 				regeln={data.regeln}
+				terminals={data.terminals}
 				knopf="Speichern"
 			/>
 		{/key}

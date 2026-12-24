@@ -8,6 +8,7 @@ import {
 	saveEvent
 } from '#lib/server/calendar.ts';
 import { readEventForm } from '#lib/server/event-form.ts';
+import { terminalsVorhanden } from '#lib/server/terminals.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -18,6 +19,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		id: ev.id,
 		einheiten: await eventWritableUnits(p),
 		mandanten: await allTenants(),
+		terminals: ev.terminal || (await terminalsVorhanden()),
 		werte: {
 			unitId: ev.unitId,
 			title: ev.title,
@@ -29,7 +31,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			description: ev.description ?? '',
 			allTenants: ev.allTenants,
 			tenantIds: ev.targets.map((t) => t.id),
-			teamScope: ev.teamScope
+			teamScope: ev.teamScope,
+			terminal: ev.terminal
 		}
 	};
 };

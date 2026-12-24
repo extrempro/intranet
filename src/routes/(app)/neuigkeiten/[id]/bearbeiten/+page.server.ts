@@ -14,6 +14,7 @@ import {
 	writableUnits
 } from '#lib/server/news.ts';
 import { getContentRules } from '#lib/server/rules.ts';
+import { terminalsVorhanden } from '#lib/server/terminals.ts';
 import {
 	mitUmfrageRecht,
 	umfrageFuerEditor,
@@ -44,6 +45,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		allTenants: n.allTenants,
 		tenantIds: n.tenantIds,
 		teamScope: n.teamScope ?? '',
+		terminal: n.terminal,
 		replacePin: false,
 		attachments: n.attachments
 	};
@@ -62,7 +64,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			.select({ id: tenants.id, name: tenants.name })
 			.from(tenants)
 			.orderBy(asc(tenants.name)),
-		regeln: await getContentRules()
+		regeln: await getContentRules(),
+		terminals: n.terminal || (await terminalsVorhanden())
 	};
 };
 

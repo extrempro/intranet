@@ -13,6 +13,14 @@
 	const pl = $derived(data.plan);
 	const datei = $derived(resolve('/(app)/dateien/[id]', { id: pl.fileId }));
 	let bearbeiten = $state(false);
+	// Haken „Am Infoterminal zeigen“ gilt je Fassung: neue Datei gewählt, neu bestätigen
+	let neueDatei = $state(false);
+	let amTerminal = $state(false);
+	function oeffnen() {
+		neueDatei = false;
+		amTerminal = pl.terminal;
+		bearbeiten = true;
+	}
 	const LADEN = 'M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2M7 11l5 5l5 -5M12 4l0 12';
 	const DRUCKER =
 		'M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4M7 13m0 2a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2z';
@@ -28,6 +36,8 @@
 			{pl.kbb.unitName} ({pl.kbb.tenantName}) · gültig {formatRange(pl.validFrom, pl.validUntil)}
 			{#if planState(pl, data.heute) === 'abgelaufen'}
 				&nbsp;· <span class="schild rand">abgelaufen</span>{/if}
+			{#if pl.terminal && pl.darfPflegen}
+				&nbsp;· <span class="schild rand">am Infoterminal</span>{/if}
 		</p>
 		<div class="werkzeuge">
 			<a class="knopf zweit klein mit-symbol" href="{datei}?download" download>
@@ -98,9 +108,35 @@
 					</div>
 					<label class="feld">
 						<span>Neue Fassung (PDF, optional)</span>
-						<input type="file" name="datei" accept=".pdf,application/pdf" />
+						<input
+							type="file"
+							name="datei"
+							accept=".pdf,application/pdf"
+							onchange={(e) => {
+								neueDatei = Boolean(e.currentTarget.files?.length);
+								amTerminal = neueDatei ? false : pl.terminal;
+							}}
+						/>
 						<span class="hinweis">Die bisherige Datei wird ersetzt und gelöscht.</span>
 					</label>
+					{#if data.terminals}
+						<label class="informieren">
+							<input
+								type="checkbox"
+								name="terminal"
+								value={neueDatei ? 'neu' : 'ja'}
+								bind:checked={amTerminal}
+							/>
+							<span>
+								Am Infoterminal zeigen (ohne Anmeldung, auch für Gäste)
+								{#if neueDatei && pl.terminal}
+									<span class="hinweis" role="status">
+										Neue Datei: Prüf sie auf Namen und Internes und setz den Haken dann neu.
+									</span>
+								{/if}
+							</span>
+						</label>
+					{/if}
 					<label class="informieren">
 						<input type="checkbox" name="informieren" />
 						Über die neue Fassung informieren (nur wenn eine neue Datei hochgeladen wird)
@@ -115,7 +151,7 @@
 			{:else}
 				<div class="aktionen">
 					<span class="hinweis schieben">Nur für die Fachpflege des KBB sichtbar</span>
-					<button class="knopf zweit klein" type="button" onclick={() => (bearbeiten = true)}>
+					<button class="knopf zweit klein" type="button" onclick={oeffnen}>
 						Neue Fassung hochladen
 					</button>
 					<MitFrage

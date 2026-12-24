@@ -40,6 +40,8 @@
 		tenantIds: string[];
 		/** Nur für das Team (Kap. 8.17): '' = alle */
 		teamScope?: '' | 'mitglieder' | 'stamm';
+		/** Am Infoterminal zeigen (Kap. 8.18) */
+		terminal?: boolean;
 		replacePin: boolean;
 		attachments: {
 			id: string;
@@ -59,6 +61,7 @@
 		regeln,
 		knopf,
 		zusatz,
+		terminals = false,
 		umfrageGesperrt = false,
 		pruefenNurBeiAenderung = false
 	}: {
@@ -71,6 +74,8 @@
 		knopf: string;
 		/** Weitere Knöpfe neben „Speichern“, z. B. Entwurf */
 		zusatz?: Snippet;
+		/** Es gibt Infoterminals: Haken anbieten */
+		terminals?: boolean;
 		/** Umfrage hat schon Antworten */
 		umfrageGesperrt?: boolean;
 		/** Bearbeiten: Prüfdialog nur, wenn sich „Wer sieht das?“ geändert hat */
@@ -121,11 +126,15 @@
 	const start = untrack(() => ({
 		team: werte.teamScope ?? '',
 		alle: werte.allTenants,
+		terminal: Boolean(werte.terminal),
 		ids: [...werte.tenantIds].sort().join()
 	}));
 	const geaendert = $derived(
 		(v.teamScope ?? '') !== start.team ||
-			(!team && (v.allTenants !== start.alle || [...v.tenantIds].sort().join() !== start.ids))
+			(!team &&
+				(Boolean(v.terminal) !== start.terminal ||
+					v.allTenants !== start.alle ||
+					[...v.tenantIds].sort().join() !== start.ids))
 	);
 	// Klingt der Titel nach einer internen Info? Dann bei „an alle“ nachfragen.
 	const INTERN_WOERTER = [
@@ -167,6 +176,8 @@
 			);
 		} else {
 			z.push(`Wer sieht das: ${mandantText}`);
+			if (terminals && v.terminal)
+				z.push('Zusätzlich am Infoterminal: ohne Anmeldung lesbar, auch für Gäste');
 			if (v.pin && v.pinnedUntil) z.push('Oben in den Neuigkeiten angeheftet');
 			if (v.urgent && v.urgentUntil) z.push('Als dringende Meldung mit Banner');
 			if (klingtIntern)
@@ -359,6 +370,17 @@
 {:else}
 	<p class="hinweis">Wer sieht das? Alle Personen deines Mandanten.</p>
 {/if}
+{#if terminals && !team}
+	<div class="terminal">
+		<label class="option">
+			<input type="checkbox" name="terminal" bind:checked={v.terminal} /> Am Infoterminal zeigen
+		</label>
+		<Info
+			thema="Am Infoterminal zeigen"
+			text="Der Beitrag ist dann an den Infoterminals der gewählten Mandanten ohne Anmeldung zu lesen, auch für Gäste. Gezeigt werden Text und Bilder; Links, andere Anhänge und Umfragen gibt es nur nach Anmeldung am Handy."
+		/>
+	</div>
+{/if}
 
 <div class="zeile">
 	<label class="feld">
@@ -500,6 +522,11 @@
 </div>
 
 <style>
+	.terminal {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
 	.gruppe {
 		border: 1px solid var(--bd);
 		border-radius: var(--radius);

@@ -56,3 +56,5 @@ export const draftLimit = limiter(600, 60 * 60_000);
 export function wait(seconds: number): string {
 	return seconds > 90 ? `${Math.ceil(seconds / 60)} Minuten` : `${seconds} Sekunden`;
 }
+/** Kopplungscode eines Infoterminals je IP und insgesamt (Kap. 8.18) */
+export const terminalCodeLimit = limiter(10, 10 * 60_000);

@@ -1,6 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import { createPlan, kbbList, PlanError } from '#lib/server/plans.ts';
+import { terminalsVorhanden } from '#lib/server/terminals.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -9,7 +10,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		(k) => k.unitId === url.searchParams.get('kbb') && k.darfPflegen
 	);
 	if (!kbb) error(403, 'Dafür fehlt dir das Recht (Fachpflege).');
-	return { kbb };
+	return { kbb, terminals: await terminalsVorhanden() };
 };
 
 export const actions: Actions = {
@@ -19,7 +20,8 @@ export const actions: Actions = {
 		const input = {
 			title: String(f.get('titel') ?? '').slice(0, 200),
 			validFrom: String(f.get('von') ?? ''),
-			validUntil: String(f.get('bis') ?? '')
+			validUntil: String(f.get('bis') ?? ''),
+			terminal: f.get('terminal') === 'on'
 		};
 		const datei = f.get('datei');
 		let id: string;
@@ -30,7 +32,8 @@ export const actions: Actions = {
 				input,
 				datei instanceof File ? datei : null,
 				getClientAddress(),
-				f.get('informieren') === 'on'
+				f.get('informieren') === 'on',
+				input.terminal
 			);
 		} catch (err) {
 			if (err instanceof PlanError) return fail(400, { fehler: err.message, werte: input });

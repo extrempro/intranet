@@ -10,7 +10,8 @@
 		src,
 		titel,
 		download = '',
-		name = ''
+		name = '',
+		terminal = false
 	}: {
 		src: string;
 		titel: string;
@@ -18,6 +19,8 @@
 		download?: string;
 		/** Dateiname links in der Leiste (z. B. beim Speiseplan) */
 		name?: string;
+		/** Am Infoterminal: kein Hinweis aufs Herunterladen */
+		terminal?: boolean;
 	} = $props();
 
 	let flaeche: HTMLDivElement | undefined = $state();
@@ -170,7 +173,7 @@
 		{#if laedt}<p class="hinweis" role="status">PDF wird geladen …</p>{/if}
 		{#if fehler}
 			<p class="meldung fehler" role="alert">
-				Die Vorschau klappt hier nicht. Lade das PDF bitte herunter.
+				Die Vorschau klappt hier nicht.{#if !terminal}&nbsp;Lade das PDF bitte herunter.{/if}
 			</p>
 		{/if}
 		<div
@@ -182,10 +185,12 @@
 		</div>
 	</div>
 </div>
-<p class="hinweis fuss">
-	Wie barrierefrei ein PDF ist, hängt von der Quelle ab. Für Bildschirmleser die Datei
-	herunterladen.
-</p>
+{#if !terminal}
+	<p class="hinweis fuss">
+		Wie barrierefrei ein PDF ist, hängt von der Quelle ab. Für Bildschirmleser die Datei
+		herunterladen.
+	</p>
+{/if}
 
 <style>
 	.pdf {

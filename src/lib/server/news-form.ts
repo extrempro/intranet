@@ -18,6 +18,8 @@ export interface NewsFormValues {
 	tenantIds: string[];
 	/** Nur für das Team (Kap. 8.17): '' = alle */
 	teamScope: '' | 'mitglieder' | 'stamm';
+	/** Am Infoterminal zeigen (Kap. 8.18) */
+	terminal: boolean;
 	replacePin: boolean;
 	attachments: {
 		id: string;
@@ -47,6 +49,7 @@ export function readNewsForm(form: FormData): { input: SaveInput; values: NewsFo
 		tenantIds: form.getAll('mandanten').map(String).slice(0, 50),
 		teamScope:
 			form.get('sicht') === 'team' ? (form.get('kreis') === 'stamm' ? 'stamm' : 'mitglieder') : '',
+		terminal: form.get('terminal') === 'on',
 		replacePin: form.get('ersetzen') === 'on',
 		attachments: [],
 		umfrage: form.has('umfrage') ? s('umfrage', 100_000) : undefined
@@ -72,6 +75,7 @@ export function readNewsForm(form: FormData): { input: SaveInput; values: NewsFo
 		allTenants: values.allTenants,
 		tenantIds: values.tenantIds,
 		teamScope: values.teamScope || null,
+		terminal: values.terminal,
 		replacePin: values.replacePin,
 		attachmentIds: form.getAll('anhaenge').map(String).slice(0, 20),
 		descriptions: beschreibungenAusForm(form)

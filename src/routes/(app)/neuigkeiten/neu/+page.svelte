@@ -23,6 +23,7 @@
 				fehler={form?.fehler ?? {}}
 				pinKonflikt={form?.pinKonflikt ?? null}
 				regeln={data.regeln}
+				terminals={data.terminals}
 				knopf="Speichern und freigeben"
 			>
 				{#snippet zusatz()}

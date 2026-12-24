@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import { ownUnlinkedFiles, readStored } from '#lib/server/files/store.ts';
-import { contentDisposition, INLINE } from '#lib/server/files/types.ts';
+import { dateiAntwort } from '#lib/server/files/antwort.ts';
 import { boardPhotoAllowed } from '#lib/server/board.ts';
 import { menuFileAllowed } from '#lib/server/canteen.ts';
 import { kulissenFileAllowed } from '#lib/server/kulissen.ts';
@@ -47,23 +47,5 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 	if (!allowed) error(404, 'Diese Datei gibt es nicht oder nicht mehr.');
 	const file = await readStored(params.id);
 	if (!file) error(404, 'Diese Datei gibt es nicht oder nicht mehr.');
-	const inline = INLINE.has(file.kind) && url.searchParams.get('download') === null;
-	return new Response(new Uint8Array(file.data), {
-		headers: {
-			'Content-Type': file.mime,
-			'Content-Length': String(file.data.length),
-			'Content-Disposition': contentDisposition(file.name, inline),
-			'Cache-Control': 'private, no-store',
-			'X-Content-Type-Options': 'nosniff',
-			'Cross-Origin-Resource-Policy': 'same-origin',
-			// Bilder wie fremde Dokumente behandeln. PDFs nicht: Chrome blockiert
-			// seinen PDF-Viewer in einer Sandbox; Office geht ohnehin als Download.
-			...(file.kind === 'pdf'
-				? { 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'self'" }
-				: {
-						'Content-Security-Policy':
-							"sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"
-					})
-		}
-	});
+	return dateiAntwort(file, url.searchParams.get('download') !== null);
 };
