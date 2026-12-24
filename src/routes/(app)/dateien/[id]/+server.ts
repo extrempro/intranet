@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import { ownUnlinkedFiles, readStored } from '#lib/server/files/store.ts';
 import { dateiAntwort } from '#lib/server/files/antwort.ts';
+import { ohneMetadaten } from '#lib/server/files/metadaten.ts';
 import { boardPhotoAllowed } from '#lib/server/board.ts';
 import { menuFileAllowed } from '#lib/server/canteen.ts';
 import { kulissenFileAllowed } from '#lib/server/kulissen.ts';
@@ -47,5 +48,9 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 	if (!allowed) error(404, 'Diese Datei gibt es nicht oder nicht mehr.');
 	const file = await readStored(params.id);
 	if (!file) error(404, 'Diese Datei gibt es nicht oder nicht mehr.');
-	return dateiAntwort(file, url.searchParams.get('download') !== null);
+	// Bilder nur mit dem, was die Anzeige braucht; gilt auch für früher gespeicherte Dateien
+	const bild = ['jpeg', 'png', 'webp'].includes(file.kind);
+	const data = bild ? ohneMetadaten(file.data, file.kind) : file.data;
+	if (!data) error(422, 'Dieses Bild ist beschädigt und lässt sich nicht anzeigen.');
+	return dateiAntwort({ ...file, data }, url.searchParams.get('download') !== null);
 };

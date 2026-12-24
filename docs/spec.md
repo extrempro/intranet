@@ -592,7 +592,7 @@ Datenarten, Zwecke, Empfänger, Löschfristen und offene Punkte stehen in [daten
 - **Zugriffskontrolle** serverseitig für jede Anfrage: Rolle, Geltungsbereich und Mandant. Mandantentrennung zusätzlich auf Datenbankebene mit Row-Level Security in PostgreSQL.
 - **Infoterminals** (8.18): Gerät mit eigenem zufälligem Token (`__Host-`-Cookie, in der Datenbank nur als Hash), getrennt von Personensitzungen. Gelesen wird mit der eingeschränkten Datenbankrolle nur über eigene Sichten, die alle Bedingungen enthalten.
 - **Eingaben**: Validierung serverseitig; HTML aus dem Editor wird bereinigt; Schutz gegen CSRF; Content Security Policy und übliche Sicherheits-Header.
-- **Dateien**: Verschlüsselung je Datei mit eigenem Schlüssel; Schlüssel werden mit einem Hauptschlüssel geschützt; Auslieferung nur nach Rechteprüfung; Typprüfung und Größenlimits beim Hochladen.
+- **Dateien**: Verschlüsselung je Datei mit eigenem Schlüssel; Schlüssel werden mit einem Hauptschlüssel geschützt; Auslieferung nur nach Rechteprüfung; Typprüfung und Größenlimits beim Hochladen. Bilder (JPEG, PNG, WebP) nur mit dem, was die Anzeige braucht (Bilddaten, Farbprofil, Drehung bei JPEG, Animation), beim Speichern und beim Ausliefern; beschädigte Bilder werden abgelehnt.
 - **Ausgehende Verbindungen** nur zu freigegebenen Zielen: Microsoft (Anmeldung, Graph), SMTP-Server, Push-Dienste, `api.pwnedpasswords.com`; später Spielplan-Quelle. Schutz gegen SSRF (nur HTTPS, keine internen Adressen).
 - **Protokollierung** sicherheitsrelevanter Ereignisse ohne Inhalte; Anmeldeprotokoll mit gekürzter IP.
 - **Abhängigkeiten** werden in der Pipeline auf Sicherheitslücken geprüft; regelmäßige eigene Prüfung der lokal gehosteten Instanz.

@@ -1,3 +1,4 @@
+import { crc32 } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { ohneMetadaten } from './metadaten.ts';
 
@@ -98,5 +99,146 @@ describe('ohneMetadaten', () => {
 			expect(ohneMetadaten(Buffer.from('kein Bild'), kind)).toBeNull();
 			expect(ohneMetadaten(new Uint8Array(), kind)).toBeNull();
 		}
+	});
+
+	it('PNG und WebP: auch unbekannte Zusatzteile fallen weg, Farbe und Animation bleiben', () => {
+		const png = (t: string, d: string) => {
+			const k = Buffer.alloc(4);
+			k.writeUInt32BE(d.length);
+			return Buffer.concat([k, Buffer.from(t + d + 'crc!')]);
+		};
+		const p = ohneMetadaten(
+			Buffer.concat([
+				Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]),
+				...['IHDR', 'iCCP', 'tRNS', 'acTL', 'fcTL', 'IDAT', 'fdAT'].map((t) => png(t, 'x')),
+				png('caBX', 'GEHEIMER-ORT'),
+				png('prVt', 'GEHEIMER-ORT'),
+				png('IEND', '')
+			]),
+			'png'
+		);
+		expect(text(p)).not.toContain('GEHEIMER-ORT');
+		for (const t of ['IHDR', 'iCCP', 'tRNS', 'acTL', 'fcTL', 'IDAT', 'fdAT', 'IEND'])
+			expect(text(p)).toContain(t);
+
+		const w = (t: string, d: string) => {
+			const k = Buffer.alloc(4);
+			k.writeUInt32LE(d.length);
+			return Buffer.concat([Buffer.from(t), k, Buffer.from(d)]);
+		};
+		const inhalt = Buffer.concat([
+			Buffer.from('WEBP'),
+			w('ANIM', 'x1'),
+			w('ANMF', 'x2'),
+			w('C2PA', 'GEHEIMER-ORT')
+		]);
+		const g = Buffer.alloc(4);
+		g.writeUInt32LE(inhalt.length);
+		const r = text(ohneMetadaten(Buffer.concat([Buffer.from('RIFF'), g, inhalt]), 'webp'));
+		expect(r).toMatch(/ANIM.*ANMF/s);
+		expect(r).not.toContain('GEHEIMER-ORT');
+	});
+
+	it('JPEG: Angaben zwischen den Durchläufen und mehrere EXIF-Segmente fallen weg', () => {
+		const scan = Buffer.concat([seg(0xda, Buffer.from([1, 1, 0, 0, 63, 0])), Buffer.from([1, 2])]);
+		const r = text(
+			ohneMetadaten(
+				Buffer.concat([
+					Buffer.from([0xff, 0xd8]),
+					seg(0xe1, exif),
+					seg(0xe1, exif),
+					scan,
+					seg(0xe1, exif),
+					seg(0xe2, Buffer.from('ICC_PROFILE\0GEHEIMER-ORT')),
+					seg(0xfe, Buffer.from('GEHEIMER-ORT')),
+					scan
+				]),
+				'jpeg'
+			)
+		);
+		expect(r).not.toContain('GEHEIMER-ORT');
+		expect(r.split('Exif')).toHaveLength(2);
+		expect(r.split(scan.toString('latin1'))).toHaveLength(3);
+	});
+
+	it('Millionen leerer Abschnitte: zügig und ohne Fehler', () => {
+		const kopf = Buffer.from([0xff, 0xd8]);
+		const leer = Buffer.alloc(8 * 1024 * 1024, Buffer.from([0xff, 0xda, 0, 2]));
+		const start = performance.now();
+		const r = ohneMetadaten(Buffer.concat([kopf, leer]), 'jpeg');
+		expect(r!.length).toBe(leer.length + 4);
+		expect(performance.now() - start).toBeLessThan(10_000);
+	});
+
+	it('JPEG: ohne eingebettetes Vorschaubild und unbekannte Marken; erstes EXIF bestimmt die Drehung', () => {
+		const r = text(
+			ohneMetadaten(
+				Buffer.concat([
+					Buffer.from([0xff, 0xd8]),
+					seg(0xe0, Buffer.from('JFIF\0\x01\x02\0\0\x01\0\x01\x02\x02GEHEIMER-ORT')),
+					seg(0xee, Buffer.from('Adobe\0\x64\0\0\0\0\x01GEHEIMER-ORT')),
+					seg(0xe1, exif),
+					seg(0xe1, Buffer.from('Exif\0\0II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x03\0\0\0')),
+					seg(0xf7, Buffer.from('GEHEIMER-ORT')),
+					seg(0xda, Buffer.from([1, 1, 0, 0, 63, 0])),
+					Buffer.from([1, 0xff, 0xd9])
+				]),
+				'jpeg'
+			)
+		);
+		expect(r).not.toContain('GEHEIMER-ORT');
+		expect(r).toContain('\0\x10JFIF\0\x01\x02\0\0\x01\0\x01\0\0\xff');
+		expect(r).toContain('\0\x0eAdobe\0\x64\0\0\0\0\x01\xff');
+		expect(r).toContain('\x01\x12\0\x03\0\0\0\x01\0\x06');
+	});
+
+	it('PNG behält nur die Drehung, WebP-Einzelbilder nur die Bilddaten', () => {
+		const c = (t: string, d: Buffer) => {
+			const k = Buffer.alloc(4);
+			k.writeUInt32BE(d.length);
+			return Buffer.concat([k, Buffer.from(t), d, Buffer.from('crc!')]);
+		};
+		const p = ohneMetadaten(
+			Buffer.concat([
+				Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]),
+				c('IHDR', Buffer.from('kopf')),
+				c('eXIf', exif.subarray(6)),
+				c('IDAT', Buffer.from('bild')),
+				c('IEND', Buffer.alloc(0))
+			]),
+			'png'
+		)!;
+		expect(text(p)).not.toContain('GEHEIMER-ORT');
+		const o = p.indexOf('eXIf');
+		expect(p.readUInt32BE(o - 4)).toBe(26);
+		expect(p.readUInt32BE(o + 30)).toBe(crc32(p.subarray(o, o + 30)));
+		expect(text(p)).toContain('\x01\x12\0\x03\0\0\0\x01\0\x06');
+
+		const w = (t: string, d: Buffer) => {
+			const k = Buffer.alloc(4);
+			k.writeUInt32LE(d.length);
+			return Buffer.concat([Buffer.from(t), k, d, Buffer.alloc(d.length % 2)]);
+		};
+		const bild = w('VP8 ', Buffer.from('bild!'));
+		const frame = (...mehr: Buffer[]) =>
+			w('ANMF', Buffer.concat([Buffer.alloc(16, 1), bild, ...mehr]));
+		const riff = (...t: Buffer[]) => w('RIFF', Buffer.concat([Buffer.from('WEBP'), ...t]));
+		const r = ohneMetadaten(
+			riff(frame(w('EXIF', Buffer.from('GEHEIMER-ORT')), w('XMP ', Buffer.from('x'))), frame()),
+			'webp'
+		)!;
+		expect(r.equals(riff(frame(), frame()))).toBe(true);
+	});
+
+	it('Millionen EXIF-Segmente: zügig', () => {
+		const eins = seg(0xe1, Buffer.from('Exif\0\0'));
+		const datei = Buffer.concat([
+			Buffer.from([0xff, 0xd8]),
+			Buffer.alloc(eins.length * 1_000_000, eins),
+			seg(0xda, Buffer.from([1, 1, 0, 0, 63, 0]))
+		]);
+		const start = performance.now();
+		expect(ohneMetadaten(datei, 'jpeg')).not.toBeNull();
+		expect(performance.now() - start).toBeLessThan(2_000);
 	});
 });
