@@ -14,6 +14,7 @@ Release mit Tag v<Version> an (.github/workflows/release.yml).
 
 - Hochgeladene Fotos und Bilder enthalten nur noch, was zum Anzeigen nötig ist. Aussehen, Größe und Drehung bleiben gleich.
 - Beschädigte Bilder lehnt das Intranet beim Hochladen mit einem Hinweis ab.
+- Eine Programmbibliothek zur Bereinigung von Texten ist aktualisiert (Sicherheitsupdate).
 
 ## 0.51.1 · 20.12.2026 · Sicherheitsupdate der Laufzeit
 

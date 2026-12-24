@@ -394,6 +394,8 @@ Vorgehen: eigene Tests (`metadaten.test.ts`, `bilder.db.test.ts`), Vergleich ech
 - **Typen und Header**: HTML, SVG, GIF und Mischdateien abgelehnt; `nosniff`, CSP mit `sandbox`, `no-store` und passende Länge.
 - **Robustheit**: Zufallstest mit rund 2,5 Millionen Varianten ohne unerwartete Ausnahme oder Endlosschleife.
 
+Zusätzlich aktualisiert: `domutils` (Abhängigkeit von `sanitize-html`) von 4.0.2 auf 4.1.1 wegen CVE-2026-145164 und CVE-2026-145165 (hoher Verbrauch von Speicher und Rechenzeit bei tief verschachtelten Dokumenten). Nur dieser Eintrag im Lock geändert; die Wartezeit von 7 Tagen ist eingehalten.
+
 Grenzen: Die Funktion prüft den Aufbau der Datei, nicht den Inhalt der Bilddaten. Wer eine Datei absichtlich präpariert, kann darin weiter Daten verstecken, etwa in Bilddaten oder im Farbprofil. PDF- und Office-Dateien bleiben unverändert.
 
 Nicht geprüft: S3-Speicher, Safari und Firefox, das fertige Image, Dateien besonderer Kameraformate (z. B. Ultra HDR).
