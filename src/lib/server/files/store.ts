@@ -7,6 +7,7 @@ import { db } from '../db/index.ts';
 import { files } from '../db/schema.ts';
 import { decryptFile, encryptFile, newFileKey, unwrapFileKey } from './crypto.ts';
 import { detectKind, MIME, safeFileName, type FileKind } from './types.ts';
+import { ohneMetadaten } from './metadaten.ts';
 import { stripWebp, WebpError } from './webp.ts';
 import { objektLesen, objektLoeschen, objektSchreiben, zielFuer } from './speicherorte.ts';
 import type { Kategorie } from '../../speicher.ts';
@@ -27,8 +28,13 @@ export async function storeUpload(file: File, personId: string, category: Katego
 			'Dieser Dateityp ist nicht erlaubt. Erlaubt sind PDF, JPG, PNG, WebP, Word, Excel und PowerPoint (ohne Makros).'
 		);
 	}
-	// WebP: Metadaten (EXIF, XMP) entfernen; Animation bleibt
+	// Bilder: nur speichern, was die Anzeige braucht; Drehung und Animation bleiben
 	let inhalt: Uint8Array = bytes;
+	if (kind === 'jpeg' || kind === 'png') {
+		const sauber = ohneMetadaten(bytes, kind);
+		if (!sauber) throw new FileError('Dieses Bild ist beschädigt.');
+		inhalt = sauber;
+	}
 	if (kind === 'webp') {
 		try {
 			inhalt = stripWebp(bytes);

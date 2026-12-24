@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import { ownUnlinkedFiles, readStored } from '#lib/server/files/store.ts';
+import { ohneMetadaten } from '#lib/server/files/metadaten.ts';
 import { contentDisposition, INLINE } from '#lib/server/files/types.ts';
 import { boardPhotoAllowed } from '#lib/server/board.ts';
 import { menuFileAllowed } from '#lib/server/canteen.ts';
@@ -47,11 +48,15 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 	if (!allowed) error(404, 'Diese Datei gibt es nicht oder nicht mehr.');
 	const file = await readStored(params.id);
 	if (!file) error(404, 'Diese Datei gibt es nicht oder nicht mehr.');
+	// Bilder nur mit dem, was die Anzeige braucht; gilt auch für früher gespeicherte Dateien
+	const bild = ['jpeg', 'png', 'webp'].includes(file.kind);
+	const data = bild ? ohneMetadaten(file.data, file.kind) : file.data;
+	if (!data) error(422, 'Dieses Bild ist beschädigt und lässt sich nicht anzeigen.');
 	const inline = INLINE.has(file.kind) && url.searchParams.get('download') === null;
-	return new Response(new Uint8Array(file.data), {
+	return new Response(new Uint8Array(data), {
 		headers: {
 			'Content-Type': file.mime,
-			'Content-Length': String(file.data.length),
+			'Content-Length': String(data.length),
 			'Content-Disposition': contentDisposition(file.name, inline),
 			'Cache-Control': 'private, no-store',
 			'X-Content-Type-Options': 'nosniff',
