@@ -9,6 +9,7 @@
  */
 import { sql, type SQL } from 'drizzle-orm';
 import { db } from './db/index.ts';
+import { ohneMetadaten } from './files/metadaten.ts';
 import { readStored } from './files/store.ts';
 import { ROLE_LABEL } from './messages.ts';
 import { zip } from './zip.ts';
@@ -267,7 +268,8 @@ export async function datenexport(
 	];
 	if (typeof profil.photo_file_id === 'string') {
 		const foto = await readStored(profil.photo_file_id).catch(() => null);
-		if (foto) dateien.push({ name: `profilfoto.${ENDUNG[foto.mime] ?? 'bin'}`, data: foto.data });
+		const data = foto && ohneMetadaten(foto.data, foto.kind);
+		if (data) dateien.push({ name: `profilfoto.${ENDUNG[foto.mime] ?? 'bin'}`, data });
 	}
 	const tag = jetzt.toISOString().slice(0, 10);
 	return { name: `meine-daten-${tag}.zip`, data: zip(dateien, jetzt) };

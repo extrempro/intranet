@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { requirePrincipal } from '#lib/server/auth/guard.ts';
+import { ohneMetadaten } from '#lib/server/files/metadaten.ts';
 import { readStored } from '#lib/server/files/store.ts';
 import { photoFileFor } from '#lib/server/people.ts';
 import type { RequestHandler } from './$types';
@@ -10,10 +11,12 @@ export const GET: RequestHandler = async ({ locals, params }) => {
 	if (!fileId) error(404, 'Kein Foto.');
 	const file = await readStored(fileId);
 	if (!file || file.kind !== 'jpeg') error(404, 'Kein Foto.');
-	return new Response(new Uint8Array(file.data), {
+	const data = ohneMetadaten(file.data, file.kind);
+	if (!data) error(404, 'Kein Foto.');
+	return new Response(new Uint8Array(data), {
 		headers: {
 			'Content-Type': 'image/jpeg',
-			'Content-Length': String(file.data.length),
+			'Content-Length': String(data.length),
 			// Adresse enthält die Fassung (?v=…); privat zwischenspeichern ist unbedenklich
 			'Cache-Control': 'private, max-age=86400',
 			'X-Content-Type-Options': 'nosniff',

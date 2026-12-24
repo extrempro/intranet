@@ -4,6 +4,8 @@
  * ICC, IPTC und Kommentare fallen weg. Ohne Bildbibliothek, rein in TypeScript.
  */
 
+import { ohneMetadaten } from './metadaten.ts';
+
 export class JpegError extends Error {}
 
 /** Segmente, die bleiben: JFIF (APP0), Tabellen, Bildkopf, Huffman, Restart. */
@@ -53,7 +55,10 @@ export function stripJpeg(input: Uint8Array): CleanJpeg {
 				data.set(x, o);
 				o += x.length;
 			}
-			return { data, width, height };
+			// Ab hier können weitere Segmente folgen (progressiv), auch solche mit Metadaten
+			const sauber = ohneMetadaten(data, 'jpeg');
+			if (!sauber) throw new JpegError('Beschädigtes JPEG.');
+			return { data: sauber, width, height };
 		}
 		if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
 			if (len < 7) throw new JpegError('Beschädigtes JPEG.');
