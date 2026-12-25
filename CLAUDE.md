@@ -37,7 +37,7 @@ Ein mandantenfähiges Intranet als PWA für PC, Tablet und Handy: Neuigkeiten, A
 | Betrieb   | Docker-Images aus GHCR, Sicherung als eigener Dienst (`backup/`)                                        |
 | Tests     | Vitest (mit echter PostgreSQL), Playwright mit axe in drei Profilen, Lighthouse                         |
 
-Bezeichner und Code-Kommentare englisch oder deutsch wie im umgebenden Code; Oberfläche, Doku, Commits und PRs deutsch, Anrede „du“. Zeit intern UTC, Anzeige `Europe/Berlin`.
+Neuer Code: Bezeichner und Kommentare deutsch, Umlaute in Bezeichnern als `ae`, `oe`, `ue`, `ss` (`beitragSpeichern`, `loeschen`). Englisch bleiben Namen, die Sprache, Framework oder Bibliotheken vorgeben (`load`, `actions`, `onclick`), und übliche Fachbegriffe (`id`, `url`, `token`). Bestehende englische Namen nicht nebenbei umbenennen. Oberfläche, Doku, Commits und PRs deutsch, Anrede „du“. Zeit intern UTC, Anzeige `Europe/Berlin`.
 
 ## Befehle
 
