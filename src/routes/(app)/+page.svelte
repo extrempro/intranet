@@ -36,11 +36,12 @@
 </script>
 
 {#snippet favoritenBereich()}
-	{#if bearbeiten}
-		<Favoriten bind:favoriten bearbeiten hinten={false} />
-	{:else}
-		<Favoriten favoriten={data.favoriten} bearbeiten={false} hinten={favLeer} />
-	{/if}
+	<!-- Eine Instanz für Ansicht und Anpassen, damit beim Umschalten nichts zuklappt oder springt -->
+	<Favoriten
+		bind:favoriten={() => (bearbeiten ? favoriten : data.favoriten), (neu) => (favoriten = neu)}
+		{bearbeiten}
+		hinten={favLeer}
+	/>
 {/snippet}
 
 <svelte:head><title>Start · Intranet</title></svelte:head>
