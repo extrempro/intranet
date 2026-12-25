@@ -432,6 +432,18 @@ Vorgehen: eigene Angriffstests (`terminals.db.test.ts`, `metadaten.test.ts`, `in
 
 Nicht geprüft: echtes Gerät mit Kiosk-Modus und dessen Netz (Hinweise in `docs/inbetriebnahme.md`), Betrieb hinter dem Reverse Proxy, Teams-Einbettung. PDF-Dateien gehen unverändert an das Terminal, das Handbuch weist auf ihre Eigenschaften hin. Die neue Route ohne Anmeldung ist ein Anlass für den externen Penetrationstest nach Kap. 16 der Spezifikation.
 
+## Nachprüfung Sprachregel und aufgeteilter Code (25.12.2026, nach Version 0.52.0)
+
+Geändert: In `CLAUDE.md` ein Satz (neuer Code mit deutschen Namen), auf ausdrücklichen Auftrag. Außerdem sind `saveNews` (`src/lib/server/news.ts`) und die Startseite ohne neue Funktion in kleinere Teile zerlegt.
+
+Berührte Pfade aus `.github/sicherheitskritisch.txt`: `CLAUDE.md`.
+
+Vorgehen: Tests für das Speichern von Beiträgen zuerst gegen den alten Code geschrieben (`news-speichern.db.test.ts`: Rechte, Zielmandanten, Anheften, Dringend, Anhänge, Protokoll), dann aufgeteilt. Ein unabhängiger Prüfer (separater Agent) hat den Diff gelesen und altes und neues `saveNews` mit 3.000 zufälligen Eingaben gegen eine echte Datenbank verglichen: Rückgabe, Fehler, Tabellen und Protokoll gleich. In `CLAUDE.md` ist keine Sicherheitsregel geändert; kein Servercode im Browser-Bündel; eingeschleustes HTML auf der Startseite wird nicht ausgeführt.
+
+Sicherheitsrelevante Funde: keine. Ein Hinweis zur Bedienung der Startseite (Bereich „Favoriten“ wurde beim Anpassen neu aufgebaut) ist behoben; diese Stelle hat der Prüfer nicht noch einmal geprüft.
+
+Nicht geprüft: Beiträge mit Bildern im Text (nur gelesen), gleichzeitiges Speichern, Safari und Firefox.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel                                    | Stand             | Umsetzung, Belege                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
