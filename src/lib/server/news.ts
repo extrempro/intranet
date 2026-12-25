@@ -60,6 +60,7 @@ import { deleteStored, MAX_ATTACHMENTS, ownUnlinkedFiles } from './files/store.t
 import { excerpt, htmlToText } from './html.ts';
 import { bilderVerknuepfen, textMitBildern } from './textbilder.ts';
 import { doc, headline, matches, rank } from './fts.ts';
+import type { ContentRules } from '../rules-config.ts';
 import { getContentRules } from './rules.ts';
 import { lesezeit, tabellenVorschau } from './news-vorschau.ts';
 
@@ -678,6 +679,213 @@ async function loadSender(p: Principal, unitId: string): Promise<SenderUnit> {
 	return sender;
 }
 
+type Beitragszeile = typeof news.$inferSelect;
+type Zielmandantenwahl = { allTenants: boolean; tenantIds: string[] };
+
+/** Bestehender Beitrag zum Ändern: nur mit Recht für den bisherigen Absender */
+async function beitragZumAendern(p: Principal, newsId: string): Promise<Beitragszeile> {
+	const [beitrag] = await db.select().from(news).where(eq(news.id, newsId));
+	if (!beitrag || !newsUnitIds(p).has(beitrag.unitId))
+		throw new NewsError('Beitrag nicht gefunden.');
+	return beitrag;
+}
+
+/** Interne Beiträge (Kap. 8.17) und Hubs (Kap. 8.3): weder anheften noch dringend */
+function entwurfVon(input: SaveInput, sender: SenderUnit, bodyText: string): NewsDraft {
+	return sender.isHub || input.teamScope
+		? { ...input, bodyText, pinnedUntil: null, urgentUntil: null, urgentText: null }
+		: { ...input, bodyText };
+}
+
+/** Andere noch laufende dringende Meldungen derselben Einheit */
+async function andereDringende(unitId: string, now: Date, newsId?: string): Promise<number> {
+	const [{ n }] = await db
+		.select({ n: sql<number>`count(*)::int` })
+		.from(news)
+		.where(
+			and(
+				eq(news.unitId, unitId),
+				gt(news.urgentUntil, now),
+				newsId ? ne(news.id, newsId) : undefined
+			)
+		);
+	return n;
+}
+
+/** Prüft die Eingaben (ohne Mandanten, Anheften und Anhänge, die eigene Abfragen brauchen). */
+async function eingabenPruefen(
+	p: Principal,
+	draft: NewsDraft,
+	sender: SenderUnit,
+	regeln: ContentRules,
+	now: Date,
+	existing?: Beitragszeile
+): Promise<NewsErrors> {
+	const errors = validateNews(draft, {
+		now,
+		zielMandanten: sender.zielMandanten,
+		unitTenantId: sender.tenantId,
+		unitMayPostUrgent: sender.mayUrgent,
+		pinMaxDays: regeln.pinMaxDays,
+		urgentMaxDays: regeln.urgentMaxDays,
+		otherActiveUrgent: await andereDringende(sender.id, now, existing?.id),
+		urgentPerUnit: regeln.urgentPerUnit
+	});
+	if (draft.teamScope) {
+		if (sender.isHub) errors.tenants = 'Nur Abteilungen können intern schreiben.';
+		else if (!siehtIntern(p, sender.id))
+			errors.tenants = 'Intern schreiben kann nur, wer selbst zum Team gehört.';
+		else delete errors.tenants;
+	}
+	// Freigabe in der Vergangenheit nur bei bestehenden Beiträgen
+	if (!existing && draft.publishAt && draft.publishAt.getTime() < now.getTime() - 5 * 60_000) {
+		errors.publishAt = 'Die Freigabe darf nicht in der Vergangenheit liegen.';
+	}
+	return errors;
+}
+
+/**
+ * An welche Mandanten der Beitrag geht. Ohne eigene Mandantenwahl bleiben die
+ * Zielmandanten eines bestehenden Beitrags erhalten (z. B. von der Redaktion an
+ * mehrere Mandanten gerichtet).
+ */
+async function zielmandantenFuer(
+	draft: NewsDraft,
+	sender: SenderUnit,
+	existing?: Beitragszeile
+): Promise<Zielmandantenwahl> {
+	const nurEigener = { allTenants: false, tenantIds: [sender.tenantId] };
+	if (draft.teamScope) return nurEigener;
+	if (existing && !sender.zielMandanten && existing.unitId === sender.id) {
+		if (existing.allTenants) return { allTenants: true, tenantIds: [] };
+		const bisher = await db
+			.select({ tenantId: newsTenants.tenantId })
+			.from(newsTenants)
+			.where(eq(newsTenants.newsId, existing.id));
+		return bisher.length
+			? { allTenants: false, tenantIds: bisher.map((r) => r.tenantId) }
+			: nurEigener;
+	}
+	return effectiveTargets(draft, {
+		zielMandanten: sender.zielMandanten,
+		unitTenantId: sender.tenantId
+	});
+}
+
+async function alleMandantenBekannt(tenantIds: string[]): Promise<boolean> {
+	if (!tenantIds.length) return true;
+	const bekannt = await db
+		.select({ id: tenants.id })
+		.from(tenants)
+		.where(inArray(tenants.id, tenantIds));
+	return bekannt.length === tenantIds.length;
+}
+
+/**
+ * Anheften ist je Absender begrenzt, die Redaktion hat eine eigene Grenze (Kap. 8.1).
+ * Ist kein Platz: mit „ablösen“ die IDs der zu lösenden Beiträge, sonst der
+ * Beitrag, der im Weg ist, und die Meldung dazu.
+ */
+async function platzZumAnheften(
+	redaktion: boolean,
+	sender: SenderUnit,
+	regeln: ContentRules,
+	abloesen: boolean,
+	now: Date,
+	newsId?: string
+): Promise<{
+	loesen: string[];
+	konflikt?: { id: string; title: string };
+	fehler?: string;
+}> {
+	const angeheftet = await db
+		.select({
+			id: news.id,
+			title: news.title,
+			unitId: news.unitId,
+			vonRedaktion: news.pinnedByEditorial
+		})
+		.from(news)
+		.where(and(gt(news.pinnedUntil, now), newsId ? ne(news.id, newsId) : undefined))
+		.orderBy(asc(news.pinnedUntil));
+	const relevant = angeheftet.filter((x) =>
+		redaktion ? x.vonRedaktion : x.unitId === sender.id && !x.vonRedaktion
+	);
+	const grenze = redaktion ? regeln.pinEditorial : regeln.pinPerSender;
+	if (relevant.length < grenze) return { loesen: [] };
+	// Die am frühesten endenden lösen, bis Platz ist
+	if (abloesen) return { loesen: relevant.slice(0, relevant.length - grenze + 1).map((x) => x.id) };
+	const [erster] = relevant;
+	return {
+		loesen: [],
+		konflikt: { id: erster.id, title: erster.title },
+		fehler: redaktion
+			? `Die Redaktion hat schon ${grenze} angeheftete Beiträge.`
+			: `${sender.name} hat schon einen angehefteten Beitrag: „${erster.title}“.`
+	};
+}
+
+/** Abgelaufene Dringlichkeit bleibt beim Bearbeiten erhalten („War dringend bis …“). */
+function dringlichkeitVon(draft: NewsDraft, now: Date, existing?: Beitragszeile) {
+	if (existing?.urgentUntil && existing.urgentUntil <= now && !draft.urgentUntil)
+		return { urgentUntil: existing.urgentUntil, urgentText: existing.urgentText };
+	return {
+		urgentUntil: draft.urgentUntil,
+		urgentText: draft.urgentUntil ? draft.urgentText!.trim() : null
+	};
+}
+
+/** Schreibt den geprüften Beitrag mit Zielmandanten, Anhängen und Bildern in einem Schritt. */
+async function beitragSchreiben(
+	p: Principal,
+	newsId: string | undefined,
+	beitrag: {
+		werte: Omit<typeof news.$inferInsert, 'id' | 'createdBy'>;
+		tenantIds: string[];
+		/** Angeheftete Beiträge, die dieser ablöst */
+		loesen: string[];
+		anhaenge: string[];
+		beschreibungen: SaveInput['descriptions'];
+		bilder: Awaited<ReturnType<typeof textMitBildern>>['bilder'];
+	}
+): Promise<string> {
+	const { werte, tenantIds, loesen, anhaenge, beschreibungen, bilder } = beitrag;
+	return db.transaction(async (tx) => {
+		if (loesen.length)
+			await tx
+				.update(news)
+				.set({ pinnedUntil: null, pinnedByEditorial: false })
+				.where(inArray(news.id, loesen));
+		let id: string;
+		if (newsId) {
+			id = newsId;
+			await tx.update(news).set(werte).where(eq(news.id, id));
+			await tx.delete(newsTenants).where(eq(newsTenants.newsId, id));
+		} else {
+			const [zeile] = await tx
+				.insert(news)
+				.values({ ...werte, createdBy: p.personId })
+				.returning({ id: news.id });
+			id = zeile.id;
+		}
+		if (tenantIds.length)
+			await tx.insert(newsTenants).values(tenantIds.map((tenantId) => ({ newsId: id, tenantId })));
+		await tx.delete(newsAttachments).where(eq(newsAttachments.newsId, id));
+		if (anhaenge.length)
+			await tx
+				.insert(newsAttachments)
+				.values(anhaenge.map((fileId, position) => ({ newsId: id, fileId, position })));
+		await beschreibungenSpeichern(tx, anhaenge, beschreibungen);
+		await bilderVerknuepfen(tx, { art: 'news', id }, bilder);
+		return id;
+	});
+}
+
+/**
+ * Beitrag anlegen oder (mit newsId) ändern: Rechte prüfen, Eingaben prüfen,
+ * speichern, protokollieren. Eingabefehler kommen gesammelt zurück; fehlt das
+ * Recht, wirft die Funktion einen NewsError.
+ */
 export async function saveNews(
 	p: Principal,
 	input: SaveInput,
@@ -685,186 +893,60 @@ export async function saveNews(
 	newsId?: string
 ): Promise<SaveResult> {
 	const sender = await loadSender(p, input.unitId);
-	const rules = await getContentRules();
+	const regeln = await getContentRules();
 	const now = new Date();
-
-	let existing: typeof news.$inferSelect | undefined;
-	if (newsId) {
-		[existing] = await db.select().from(news).where(eq(news.id, newsId));
-		// Bearbeiten nur mit Recht für den bisherigen Absender
-		if (!existing || !newsUnitIds(p).has(existing.unitId))
-			throw new NewsError('Beitrag nicht gefunden.');
-	}
-
+	const existing = newsId ? await beitragZumAendern(p, newsId) : undefined;
 	const text = await textMitBildern(p, input.bodyHtml, { art: 'news', id: newsId });
-	const bodyHtml = text.html;
-	const bodyText = htmlToText(bodyHtml);
 	if (existing && !internErlaubt(p, existing)) throw new NewsError('Beitrag nicht gefunden.');
-	// Interne Beiträge (Kap. 8.17) und Hubs (Kap. 8.3): weder anheften noch dringend
-	const teamScope = input.teamScope ?? null;
-	const draft: NewsDraft =
-		sender.isHub || teamScope
-			? { ...input, bodyText, pinnedUntil: null, urgentUntil: null, urgentText: null }
-			: { ...input, bodyText };
 
-	const [{ n: otherUrgent }] = await db
-		.select({ n: sql<number>`count(*)::int` })
-		.from(news)
-		.where(
-			and(
-				eq(news.unitId, sender.id),
-				gt(news.urgentUntil, now),
-				newsId ? ne(news.id, newsId) : undefined
-			)
-		);
+	const bodyText = htmlToText(text.html);
+	const draft = entwurfVon(input, sender, bodyText);
+	const errors = await eingabenPruefen(p, draft, sender, regeln, now, existing);
 
-	const errors = validateNews(draft, {
-		now,
-		zielMandanten: sender.zielMandanten,
-		unitTenantId: sender.tenantId,
-		unitMayPostUrgent: sender.mayUrgent,
-		pinMaxDays: rules.pinMaxDays,
-		urgentMaxDays: rules.urgentMaxDays,
-		otherActiveUrgent: otherUrgent,
-		urgentPerUnit: rules.urgentPerUnit
-	});
-	if (teamScope) {
-		if (sender.isHub) errors.tenants = 'Nur Abteilungen können intern schreiben.';
-		else if (!siehtIntern(p, sender.id))
-			errors.tenants = 'Intern schreiben kann nur, wer selbst zum Team gehört.';
-		else delete errors.tenants;
-	}
-	// Freigabe in der Vergangenheit nur bei bestehenden Beiträgen
-	if (!existing && input.publishAt && input.publishAt.getTime() < now.getTime() - 5 * 60_000) {
-		errors.publishAt = 'Die Freigabe darf nicht in der Vergangenheit liegen.';
-	}
+	const ziele = await zielmandantenFuer(draft, sender, existing);
+	if (!(await alleMandantenBekannt(ziele.tenantIds))) errors.tenants = 'Unbekannter Mandant.';
 
-	// Zielmandanten prüfen
-	// Ohne eigene Mandantenwahl bleiben die Zielmandanten eines bestehenden
-	// Beitrags erhalten (z. B. von der Redaktion an mehrere Mandanten gerichtet)
-	const bisher =
-		existing && !sender.zielMandanten
-			? (
-					await db
-						.select({ t: newsTenants.tenantId })
-						.from(newsTenants)
-						.where(eq(newsTenants.newsId, existing.id))
-				).map((r) => r.t)
-			: [];
-	const targets = teamScope
-		? { allTenants: false, tenantIds: [sender.tenantId] }
-		: existing && !sender.zielMandanten && existing.unitId === sender.id
-			? existing.allTenants
-				? { allTenants: true, tenantIds: [] }
-				: { allTenants: false, tenantIds: bisher.length ? bisher : [sender.tenantId] }
-			: effectiveTargets(draft, {
-					zielMandanten: sender.zielMandanten,
-					unitTenantId: sender.tenantId
-				});
-	if (targets.tenantIds.length) {
-		const known = await db
-			.select({ id: tenants.id })
-			.from(tenants)
-			.where(inArray(tenants.id, targets.tenantIds));
-		if (known.length !== targets.tenantIds.length) errors.tenants = 'Unbekannter Mandant.';
-	}
-
-	// Anheften: je Absender begrenzt, Redaktion mit eigener Grenze (Kap. 8.1)
-	const editorial = isEditorial(p);
-	let pinConflict: { id: string; title: string } | undefined;
-	let unpinIds: string[] = [];
-	if (draft.pinnedUntil && !errors.pinnedUntil) {
-		const activePins = await db
-			.select({
-				id: news.id,
-				title: news.title,
-				unitId: news.unitId,
-				byEditorial: news.pinnedByEditorial,
-				pinnedUntil: news.pinnedUntil
-			})
-			.from(news)
-			.where(and(gt(news.pinnedUntil, now), newsId ? ne(news.id, newsId) : undefined))
-			.orderBy(asc(news.pinnedUntil));
-		const relevant = editorial
-			? activePins.filter((x) => x.byEditorial)
-			: activePins.filter((x) => x.unitId === sender.id && !x.byEditorial);
-		const limit = editorial ? rules.pinEditorial : rules.pinPerSender;
-		if (relevant.length >= limit) {
-			if (input.replacePin) {
-				// Die am frühesten endenden lösen, bis Platz ist
-				unpinIds = relevant.slice(0, relevant.length - limit + 1).map((x) => x.id);
-			} else {
-				pinConflict = { id: relevant[0].id, title: relevant[0].title };
-				errors.pinnedUntil = editorial
-					? `Die Redaktion hat schon ${limit} angeheftete Beiträge.`
-					: `${sender.name} hat schon einen angehefteten Beitrag: „${relevant[0].title}“.`;
-			}
-		}
-	}
+	const redaktion = isEditorial(p);
+	const platz =
+		draft.pinnedUntil && !errors.pinnedUntil
+			? await platzZumAnheften(redaktion, sender, regeln, input.replacePin, now, newsId)
+			: { loesen: [] };
+	if (platz.fehler) errors.pinnedUntil = platz.fehler;
 
 	if (text.fehler && !errors.body) errors.body = text.fehler;
-	const att = await checkAttachments(p, input.attachmentIds, newsId);
-	if ('error' in att) errors.attachments = att.error;
+	const anhaenge = await checkAttachments(p, input.attachmentIds, newsId);
+	if ('error' in anhaenge) errors.attachments = anhaenge.error;
 
-	if (Object.keys(errors).length > 0 || 'error' in att) return { ok: false, errors, pinConflict };
+	if (Object.keys(errors).length > 0 || 'error' in anhaenge)
+		return { ok: false, errors, pinConflict: platz.konflikt };
 
-	const values = {
+	const teamScope = input.teamScope ?? null;
+	const werte = {
 		unitId: sender.id,
 		tenantId: sender.tenantId,
 		title: draft.title.trim(),
-		bodyHtml,
+		bodyHtml: text.html,
 		bodyText,
 		publishAt: draft.publishAt!,
 		expiresAt: draft.expiresAt,
-		allTenants: targets.allTenants,
+		allTenants: ziele.allTenants,
 		teamScope,
 		terminal: Boolean(input.terminal) && !teamScope,
 		pinnedUntil: draft.pinnedUntil,
-		pinnedByEditorial: Boolean(draft.pinnedUntil) && editorial,
-		urgentUntil: draft.urgentUntil,
-		urgentText: draft.urgentUntil ? draft.urgentText!.trim() : null,
+		pinnedByEditorial: Boolean(draft.pinnedUntil) && redaktion,
+		...dringlichkeitVon(draft, now, existing),
 		updatedBy: p.personId
 	};
-	// Abgelaufene Dringlichkeit bleibt erhalten („War dringend bis …“)
-	if (existing?.urgentUntil && existing.urgentUntil <= now && !draft.urgentUntil) {
-		values.urgentUntil = existing.urgentUntil;
-		values.urgentText = existing.urgentText;
-	}
-
-	const id = await db.transaction(async (tx) => {
-		if (unpinIds.length)
-			await tx
-				.update(news)
-				.set({ pinnedUntil: null, pinnedByEditorial: false })
-				.where(inArray(news.id, unpinIds));
-		let id = newsId;
-		if (id) {
-			await tx.update(news).set(values).where(eq(news.id, id));
-			await tx.delete(newsTenants).where(eq(newsTenants.newsId, id));
-		} else {
-			const [row] = await tx
-				.insert(news)
-				.values({ ...values, createdBy: p.personId })
-				.returning({ id: news.id });
-			id = row.id;
-		}
-		if (targets.tenantIds.length) {
-			await tx
-				.insert(newsTenants)
-				.values(targets.tenantIds.map((tenantId) => ({ newsId: id!, tenantId })));
-		}
-		await tx.delete(newsAttachments).where(eq(newsAttachments.newsId, id));
-		if (att.wanted.length) {
-			await tx
-				.insert(newsAttachments)
-				.values(att.wanted.map((fileId, position) => ({ newsId: id!, fileId, position })));
-		}
-		await beschreibungenSpeichern(tx, att.wanted, input.descriptions);
-		await bilderVerknuepfen(tx, { art: 'news', id: id! }, text.bilder);
-		return id;
+	const id = await beitragSchreiben(p, newsId, {
+		werte,
+		tenantIds: ziele.tenantIds,
+		loesen: platz.loesen,
+		anhaenge: anhaenge.wanted,
+		beschreibungen: input.descriptions,
+		bilder: text.bilder
 	});
 	// Entfernte Anhänge sofort löschen (Schlüssel und Datei, Kap. 15)
-	await deleteStored(att.removed);
+	await deleteStored(anhaenge.removed);
 
 	await audit({
 		category: 'admin',
@@ -876,12 +958,12 @@ export async function saveNews(
 		// Keine Inhalte protokollieren (Kap. 14)
 		details: {
 			unitId: sender.id,
-			urgent: Boolean(values.urgentUntil),
-			pinned: Boolean(values.pinnedUntil),
-			terminal: values.terminal,
-			unpinned: unpinIds,
-			attachments: att.wanted.length,
-			attachmentsRemoved: att.removed.length
+			urgent: Boolean(werte.urgentUntil),
+			pinned: Boolean(werte.pinnedUntil),
+			terminal: werte.terminal,
+			unpinned: platz.loesen,
+			attachments: anhaenge.wanted.length,
+			attachmentsRemoved: anhaenge.removed.length
 		},
 		ip
 	});
