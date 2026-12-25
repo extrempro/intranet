@@ -17,6 +17,7 @@ Dieses Repository ist öffentlich. Beiträge sind willkommen, wenn sie diese Reg
 
 ## Bei jeder Änderung
 
+- Neuer Code: Namen und Kommentare deutsch (Einzelheiten in [CLAUDE.md](CLAUDE.md), Abschnitt „Stack“); bestehende englische Namen nicht nebenbei umbenennen.
 - Rechte serverseitig prüfen, verbotenen Zugriff testen.
 - Tests ergänzen: Unit- und Datenbanktests, Browsertests für neue Seiten (PC, Tablet, Handy, mit axe).
 - Spezifikation (`docs/spec.md`), Nachweise (`docs/sicherheit.md`, `docs/barrierefreiheit.md`) und Handbuch mitziehen.

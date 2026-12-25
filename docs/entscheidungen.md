@@ -2,6 +2,12 @@
 
 Neueste oben. Je Eintrag: Entscheidung, Grund, Version.
 
+## Neuer Code mit deutschen Namen (nach 0.52.0)
+
+- **Entscheidung:** Neuer Code bekommt deutsche Bezeichner und Kommentare. Englisch bleiben Namen, die Sprache, Framework oder Bibliotheken vorgeben, und übliche Fachbegriffe. Bestehende englische Namen werden nicht nebenbei umbenannt. Ersetzt „Bezeichner im Code deutsch und englisch“ (0.43.1).
+- **Grund:** Gemischte Namen erschweren das Lesen und Suchen. Viele Module, die Oberfläche und die Doku sind schon deutsch. Eine Umbenennung des Bestands brächte weiterhin einen großen Diff ohne Nutzen.
+- **Version:** nach 0.52.0
+
 ## Infoterminals: registrierte Geräte, QR-Code nur als Link (0.52.0)
 
 - **Entscheidung:** Die Ansicht ohne Anmeldung gibt es nur auf registrierten Geräten, nicht als offene Seite im Internet. Der QR-Code enthält nur die Adresse des Inhalts; angemeldet wird am Handy, nie das Terminal. Freigegeben wird je Beitrag, Termin und Plan mit einem Haken. Gelesen wird über eigene Datenbank-Sichten mit der eingeschränkten Rolle.
@@ -22,6 +28,8 @@ Neueste oben. Je Eintrag: Entscheidung, Grund, Version.
 - **Version:** 0.44.0
 
 ## Bezeichner im Code deutsch und englisch (0.43.1)
+
+Abgelöst durch „Neuer Code mit deutschen Namen“.
 
 - **Entscheidung:** Bezeichner und Kommentare folgen dem umgebenden Code; viele Module sind deutsch benannt. Neue Module dürfen englisch sein. Abweichung vom Baukasten (dort: Code englisch).
 - **Grund:** Das Projekt ist so gewachsen; eine Umbenennung brächte großen Diff ohne Nutzen.
