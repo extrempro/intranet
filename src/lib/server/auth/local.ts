@@ -29,7 +29,7 @@ import {
 import { escapeHtml, sendMail } from '../mail.ts';
 import { burnPasswordTime, hashPassword, isPwnedPassword, verifyPassword } from './password.ts';
 import { generateRecoveryCodes, normalizeRecoveryCode } from './recovery.ts';
-import { remainingWaitMs } from './throttle.ts';
+import { remainingWaitMs, versuchOhneKonto } from './throttle.ts';
 import { verifyTotpStep } from './totp.ts';
 
 export const PENDING_COOKIE = '__Host-intranet-anmeldung';
@@ -213,6 +213,49 @@ export type PasswordLoginResult =
 	| { ok: false; reason: 'invalid' } // bewusst ohne Unterscheidung
 	| { ok: false; reason: 'wait'; seconds: number };
 
+type Versuch = { warten: number; anzahl: number; zeit: Date; vorher: Date | null };
+
+/**
+ * Zählt einen Versuch schon vor der Prüfung des Passworts und sperrt dabei die
+ * Zeile, damit gleichzeitige Anfragen nacheinander zählen. Bei laufender
+ * Wartezeit (warten > 0) wird nichts gezählt.
+ */
+async function versuchZaehlen(personId: string): Promise<Versuch | null> {
+	return db.transaction(async (tx) => {
+		const [stand] = await tx
+			.select({ anzahl: localCredentials.failedAttempts, zuletzt: localCredentials.lastFailedAt })
+			.from(localCredentials)
+			.where(eq(localCredentials.personId, personId))
+			.for('update');
+		// Konto wurde gerade entfernt
+		if (!stand) return null;
+		const zeit = new Date();
+		const vorher = stand.zuletzt;
+		const warten = remainingWaitMs(stand.anzahl, vorher, zeit.getTime());
+		if (warten > 0) return { warten, anzahl: stand.anzahl, zeit, vorher };
+		const anzahl = stand.anzahl + 1;
+		await tx
+			.update(localCredentials)
+			.set({ failedAttempts: anzahl, lastFailedAt: zeit })
+			.where(eq(localCredentials.personId, personId));
+		return { warten: 0, anzahl, zeit, vorher };
+	});
+}
+
+/** Passwort richtig: Der Versuch zählt nicht; frühere Fehlversuche bleiben bis zum zweiten Faktor. */
+async function versuchZuruecknehmen(personId: string, v: Versuch) {
+	const zeit = v.zeit.toISOString();
+	const vorher = v.vorher?.toISOString() ?? null;
+	await db
+		.update(localCredentials)
+		.set({
+			failedAttempts: sql`greatest(${localCredentials.failedAttempts} - 1, 0)`,
+			// Nur zurücksetzen, wenn seither kein anderer Versuch dazukam
+			lastFailedAt: sql`case when ${localCredentials.lastFailedAt} = ${zeit}::timestamptz and ${localCredentials.failedAttempts} = ${v.anzahl} then ${vorher}::timestamptz else ${localCredentials.lastFailedAt} end`
+		})
+		.where(eq(localCredentials.personId, personId));
+}
+
 export async function loginWithPassword(
 	email: string,
 	password: string,
@@ -231,6 +274,12 @@ export async function loginWithPassword(
 		.where(sql`lower(${persons.email}) = lower(${email.trim()})`);
 
 	if (!row || row.authSource !== 'local' || !row.cred.passwordHash || row.status === 'disabled') {
+		// Gleicher Ablauf für jede eingegebene Adresse; Schreibweise wie bei der Suche oben
+		const [{ klein }] = await db.execute<{ klein: string }>(
+			sql`select lower(${email.trim()}) as klein`
+		);
+		const warten = versuchOhneKonto(sha256Hex(klein));
+		if (warten > 0) return { ok: false, reason: 'wait', seconds: Math.ceil(warten / 1000) };
 		await burnPasswordTime(password);
 		await audit({
 			category: 'security',
@@ -241,27 +290,23 @@ export async function loginWithPassword(
 		return { ok: false, reason: 'invalid' };
 	}
 
-	const wait = remainingWaitMs(row.cred.failedAttempts, row.cred.lastFailedAt);
-	if (wait > 0) return { ok: false, reason: 'wait', seconds: Math.ceil(wait / 1000) };
+	const versuch = await versuchZaehlen(row.id);
+	if (!versuch) return { ok: false, reason: 'invalid' };
+	if (versuch.warten > 0)
+		return { ok: false, reason: 'wait', seconds: Math.ceil(versuch.warten / 1000) };
 
 	if (!(await verifyPassword(row.cred.passwordHash, password))) {
-		await db
-			.update(localCredentials)
-			.set({
-				failedAttempts: sql`${localCredentials.failedAttempts} + 1`,
-				lastFailedAt: new Date()
-			})
-			.where(eq(localCredentials.personId, row.id));
 		await audit({
 			category: 'security',
 			action: 'login.local.failed',
 			actorId: row.id,
 			tenantId: row.tenantId,
-			details: { attempt: row.cred.failedAttempts + 1 },
+			details: { attempt: versuch.anzahl },
 			ip
 		});
 		return { ok: false, reason: 'invalid' };
 	}
+	await versuchZuruecknehmen(row.id, versuch);
 
 	const [{ count }] = await db
 		.select({ count: sql<number>`count(*)::int` })
