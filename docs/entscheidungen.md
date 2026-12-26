@@ -4,10 +4,11 @@ Neueste oben. Je Eintrag: Entscheidung, Grund, Version.
 
 ## Fehlversuche: bekannte Geräte statt einer Wartezeit für alle (0.53.1)
 
-- **Entscheidung:** Je lokalem Konto gibt es zwei Zähler: einen für Passwörter an unbekannten Geräten und einen für alles Übrige. Bekannt ist ein Gerät durch ein signiertes Cookie ohne Eintrag in der Datenbank.
+- **Entscheidung:** Fehlversuche zählen getrennt: Passwörter an unbekannten Geräten, Passwörter an bekannten Geräten (seit 0.53.2) und alles Übrige. Bekannt ist ein Gerät durch ein signiertes Cookie ohne Eintrag in der Datenbank.
 - **Grund:** Mit nur einem Zähler hält jeder, der die Adresse kennt, die Person in der Wartezeit. Eine kürzere Wartezeit oder eine Grenze nur je IP hätte das Raten erleichtert.
 - **Folge:** An einem neuen Gerät kann die Wartezeit weiter greifen; dann helfen Passkey oder „Passwort vergessen?“. Mit neuem `ENCRYPTION_KEY` oder neuem Passwort gelten alle Geräte wieder als unbekannt.
-- **Version:** 0.53.1
+- **Seit 0.53.2:** Der Zähler für unbekannte Geräte liegt je eingegebener Adresse in der Tabelle `anmeldeversuche` statt im Konto bzw. im Speicher. So ist der Ablauf für jede Adresse gleich und übersteht einen Neustart. Gespeichert wird nur eine Signatur der Adresse.
+- **Version:** 0.53.1, ergänzt in 0.53.2
 
 ## Prüfungen aufgeteilt, Image der Mediathek nur bei Bedarf (nach 0.52.1)
 

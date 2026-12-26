@@ -15,6 +15,8 @@ import { persons, roleAssignments, tenantDomains, tenants } from './db/schema.ts
 
 export class TenantError extends Error {}
 
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const DEFAULT_ACCENT = '#0F6E56';
 const DEFAULT_ACCENT_DARK = '#5DCAA5';
 
@@ -293,6 +295,7 @@ export async function addAdmin(p: Principal, id: string, email: string, ip: stri
 export async function removeAdmin(p: Principal, id: string, personId: string, ip: string) {
 	requireSystemAdmin(p);
 	await getTenant(p, id);
+	if (!GUID.test(personId)) throw new TenantError('Diese Person gibt es nicht.');
 	// Rollen aus Entra-Gruppen werden in Entra verwaltet
 	const removed = await db
 		.delete(roleAssignments)

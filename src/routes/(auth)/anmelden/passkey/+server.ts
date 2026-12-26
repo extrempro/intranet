@@ -1,7 +1,7 @@
 import { error, json, type RequestHandler } from '@sveltejs/kit';
 import { completeLocalLogin, completePasskeyLogin } from '#lib/server/auth/complete.ts';
 import { randomToken, sha256Hex } from '#lib/server/crypto.ts';
-import { loginLimit } from '#lib/server/rate-limit.ts';
+import { loginLimit, secondFactorLimit } from '#lib/server/rate-limit.ts';
 import { safeReturnTo } from '#lib/server/auth/entra.ts';
 import {
 	getPending,
@@ -106,12 +106,15 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
 		const pending = await getPending(cookies, 'mfa');
 		if (!pending) error(401, 'Anmeldung abgelaufen');
 		if (body.aktion === 'anmelden-optionen') {
+			if (!secondFactorLimit.hit(meta.ip))
+				return json({ ok: false, warten: secondFactorLimit.retryAfter(meta.ip) }, { status: 429 });
 			return json(await authenticationOptions(pending, origin));
 		}
 		const ok = await verifyAuthentication(
 			pending,
 			body.antwort as Parameters<typeof verifyAuthentication>[1],
-			origin
+			origin,
+			meta.ip
 		);
 		if (!ok) return json({ ok: false }, { status: 400 });
 		const ziel = await completeLocalLogin(cookies, pending, { ...meta, method: 'passkey' });

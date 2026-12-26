@@ -16,6 +16,7 @@
 	import Info from './Info.svelte';
 	import PersonSuche, { type Treffer } from './PersonSuche.svelte';
 	import ZielWaehlen, { type Ziel } from './ZielWaehlen.svelte';
+	import { berlinNow } from '#lib/canteen.ts';
 	import { HUB_BLOECKE, HUB_GRENZEN, HUB_REITER, LINK_SYMBOLE, type HubLayout } from '#lib/hubs.ts';
 	import { navAreas } from '#lib/nav.ts';
 
@@ -329,7 +330,7 @@
 					.toUpperCase()
 			: '';
 	const ISO = /^\d{4}-\d{2}-\d{2}$/;
-	const heute = new Date().toISOString().slice(0, 10);
+	const heute = berlinNow().date;
 </script>
 
 <form

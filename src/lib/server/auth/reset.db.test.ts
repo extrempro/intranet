@@ -198,4 +198,19 @@ describe.skipIf(!url)('Passwort vergessen', () => {
 			true
 		);
 	});
+
+	it('höchstens 3 gültige Links, auch bei gleichzeitigen Anfragen', async () => {
+		await db.execute(sql`delete from password_resets`);
+		mails.length = 0;
+		await Promise.all(
+			Array.from({ length: 12 }, () =>
+				reset.requestPasswordReset('lena@haus-a.test', 'https://intranet.test', '203.0.113.1')
+			)
+		);
+		const [{ n }] = await db.execute<{ n: number }>(
+			sql`select count(*)::int as n from password_resets`
+		);
+		expect(n).toBe(3);
+		expect(mails).toHaveLength(3);
+	});
 });

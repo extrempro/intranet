@@ -41,8 +41,8 @@ export const actions: Actions = {
 		// Recht auch hier prüfen (zusätzlich zu dokumenteSpeichern)
 		if (!e.canDocs) return fail(403, { fehler: 'Dafür fehlt dir das Recht.' });
 		const f = await request.formData();
-		const daten = hubDatenLesen(String(f.get('daten') ?? '{}'));
 		try {
+			const daten = hubDatenLesen(String(f.get('daten') ?? ''));
 			await dokumenteSpeichern(
 				p,
 				e.id,

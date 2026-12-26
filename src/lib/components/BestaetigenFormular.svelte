@@ -45,6 +45,11 @@
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ aktion: 'optionen' })
 			});
+			if (opt.status === 429) {
+				const { warten } = await opt.json();
+				passkeyFehler = `Zu viele Versuche. Warte bitte ${warten} Sekunden.`;
+				return;
+			}
 			if (!opt.ok) throw new Error();
 			const antwort = await startAuthentication({ optionsJSON: await opt.json() });
 			const res = await fetch('/bestaetigen/passkey', {
@@ -53,10 +58,6 @@
 				body: JSON.stringify({ aktion: 'pruefen', antwort })
 			});
 			const r = await res.json();
-			if (res.status === 429) {
-				passkeyFehler = `Zu viele Fehlversuche. Warte bitte ${r.warten} Sekunden.`;
-				return;
-			}
 			if (!r.ok) throw new Error();
 			onbestaetigt?.(r.bis);
 		} catch {

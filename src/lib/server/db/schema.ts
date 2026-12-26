@@ -762,15 +762,29 @@ export const localCredentials = pgTable('local_credentials', {
 	totpConfirmedAt: timestamp('totp_confirmed_at', { withTimezone: true }),
 	/** Letzter angenommener TOTP-Zeitschritt, damit ein Code nur einmal gilt. */
 	totpLastStep: integer('totp_last_step'),
-	/** Zweiter Faktor, Passwort im Konto und Passwort an einem bekannten Gerät */
+	/** Zweiter Faktor, Bestätigung und Passwort im Konto */
 	failedAttempts: integer('failed_attempts').notNull().default(0),
 	lastFailedAt: timestamp('last_failed_at', { withTimezone: true }),
-	/** Passwort an einem unbekannten Gerät; getrennt, damit Fremde niemanden aussperren */
-	fremdeFehlversuche: integer('fremde_fehlversuche').notNull().default(0),
-	fremderFehlversuchAm: timestamp('fremder_fehlversuch_am', { withTimezone: true }),
+	/** Passwort an einem bekannten Gerät; an unbekannten Geräten zählt `anmeldeversuche` */
+	geraetFehlversuche: integer('geraet_fehlversuche').notNull().default(0),
+	geraetFehlversuchAm: timestamp('geraet_fehlversuch_am', { withTimezone: true }),
 	passwordChangedAt: timestamp('password_changed_at', { withTimezone: true }),
 	updatedAt: updatedAt()
 });
+
+/**
+ * Passwörter an unbekannten Geräten, je eingegebener Adresse mit und ohne Konto
+ * (auth/fehlversuche.ts). Gespeichert wird nur eine Signatur der Adresse.
+ */
+export const anmeldeversuche = pgTable(
+	'anmeldeversuche',
+	{
+		schluessel: text('schluessel').primaryKey(),
+		anzahl: integer('anzahl').notNull().default(0),
+		zuletzt: timestamp('zuletzt', { withTimezone: true })
+	},
+	(t) => [index('anmeldeversuche_zuletzt').on(t.zuletzt)]
+);
 
 export const passkeys = pgTable(
 	'passkeys',

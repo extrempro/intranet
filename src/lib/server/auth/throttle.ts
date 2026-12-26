@@ -12,7 +12,7 @@ export function requiredWaitMs(failedAttempts: number): number {
 }
 
 /** Nach einem Tag ohne Fehlversuch beginnt die Zählung neu */
-const RUHE_MS = 24 * 60 * 60 * 1000;
+export const RUHE_MS = 24 * 60 * 60 * 1000;
 
 /** Fehlversuche, die noch zählen */
 export function gueltigeVersuche(anzahl: number, zuletzt: Date | null, jetzt = Date.now()): number {
@@ -27,24 +27,4 @@ export function remainingWaitMs(
 ): number {
 	if (!lastFailedAt) return 0;
 	return Math.max(0, lastFailedAt.getTime() + requiredWaitMs(failedAttempts) - now);
-}
-
-/**
- * Fehlversuche für Adressen ohne Eintrag in local_credentials, nur im Speicher.
- * Es gelten dieselben Stufen, damit die Anmeldung für jede Eingabe gleich abläuft.
- */
-const MAX_ADRESSEN = 20_000;
-const ohneKonto = new Map<string, { anzahl: number; zuletzt: Date }>();
-
-/** Zählt einen Versuch und gibt 0 zurück; bei laufender Wartezeit deren Rest in ms. */
-export function versuchOhneKonto(adresse: string, jetzt = Date.now()): number {
-	const bisher = ohneKonto.get(adresse);
-	const warten = bisher ? remainingWaitMs(bisher.anzahl, bisher.zuletzt, jetzt) : 0;
-	if (warten > 0) return warten;
-	const vorher = bisher ? gueltigeVersuche(bisher.anzahl, bisher.zuletzt, jetzt) : 0;
-	// Neu einfügen, damit der älteste Eintrag vorne steht
-	ohneKonto.delete(adresse);
-	ohneKonto.set(adresse, { anzahl: vorher + 1, zuletzt: new Date(jetzt) });
-	if (ohneKonto.size > MAX_ADRESSEN) ohneKonto.delete(ohneKonto.keys().next().value as string);
-	return 0;
 }

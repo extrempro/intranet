@@ -19,7 +19,9 @@ import type { BestaetigungsWege } from '../../bestaetigung.ts';
 import { audit } from '../audit.ts';
 import { db } from '../db/index.ts';
 import { localCredentials, passkeys, persons, sessions } from '../db/schema.ts';
-import { resetFailures, useRecoveryCode, verifyTotpForPerson } from './local.ts';
+import { fehlversucheLoeschen } from './fehlversuche.ts';
+import { useRecoveryCode, verifyTotpForPerson } from './local.ts';
+import { meldung } from './passkey.ts';
 
 export const BESTAETIGUNG_MS = 10 * 60_000;
 
@@ -167,7 +169,7 @@ export async function mitPasskeyBestaetigen(
 		return { ok: false, grund: 'nicht_moeglich' };
 	const e = offen.get(s.id);
 	offen.delete(s.id);
-	if (!e || e.bis < Date.now() || typeof antwort?.id !== 'string')
+	if (!e || e.bis < Date.now() || typeof antwort?.id !== 'string' || antwort.id.includes('\0'))
 		return { ok: false, grund: 'falsch' };
 	const [cred] = await db
 		.select()
@@ -196,11 +198,11 @@ export async function mitPasskeyBestaetigen(
 			.set({ counter: result.authenticationInfo.newCounter, lastUsedAt: new Date() })
 			.where(eq(passkeys.id, cred.id));
 	} catch (err) {
-		console.error('Passkey-Bestätigung abgelehnt:', err);
+		console.error('Passkey-Bestätigung abgelehnt:', meldung(err));
 		await fehlversuch(p.id, 'passkey', ip);
 		return { ok: false, grund: 'falsch' };
 	}
-	await resetFailures(p.id);
+	await fehlversucheLoeschen(p.id);
 	return { ok: true, bis: await merken(s.id, p.id, 'passkey', ip) };
 }
 

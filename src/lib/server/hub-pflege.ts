@@ -108,19 +108,34 @@ export interface HubDaten {
 	termine: { id: string | null; date: string; title: string; startTime: string; place: string }[];
 }
 
-const s = (x: unknown, max: number) => (typeof x === 'string' ? x.slice(0, max) : '');
+// Nullzeichen kann PostgreSQL nicht speichern
+const s = (x: unknown, max: number) =>
+	typeof x === 'string' ? x.replaceAll('\0', '').slice(0, max) : '';
 const b = (x: unknown) => x === true;
 
-/** Eingabe aus dem Formular (JSON) lesen und auf bekannte Felder begrenzen */
-export function hubDatenLesen(roh: string): HubDaten {
+export const HUB_LISTEN = ['links', 'dokumente', 'team', 'kontakte', 'termine'] as const;
+
+/**
+ * Eingabe aus dem Formular (JSON) lesen und auf bekannte Felder begrenzen. Speichern ersetzt
+ * ganze Listen; fehlt eine aus `pflicht`, wird abgelehnt, statt den Bestand zu löschen.
+ */
+export function hubDatenLesen(
+	roh: string,
+	pflicht: readonly (typeof HUB_LISTEN)[number][] = ['links', 'dokumente']
+): HubDaten {
+	const ungueltig = () => new HubError('Die Angaben konnten nicht gelesen werden.');
 	let j: Record<string, unknown>;
 	try {
 		j = JSON.parse(roh) as Record<string, unknown>;
 	} catch {
-		throw new HubError('Die Angaben konnten nicht gelesen werden.');
+		throw ungueltig();
 	}
+	if (!j || typeof j !== 'object' || !pflicht.every((k) => Array.isArray(j[k]))) throw ungueltig();
 	const liste = (x: unknown, max: number) =>
-		(Array.isArray(x) ? x : []).slice(0, max) as Record<string, unknown>[];
+		(Array.isArray(x) ? x : []).filter((e) => e && typeof e === 'object').slice(0, max) as Record<
+			string,
+			unknown
+		>[];
 	const h = (j.hinweis ?? {}) as Record<string, unknown>;
 	return {
 		kurz: s(j.kurz, 1000),

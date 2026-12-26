@@ -15,6 +15,8 @@ export const UNIT_TYPES: UnitType[] = ['geschaeftsfuehrung', 'stabsstelle', 'abt
 
 export class UnitError extends Error {}
 
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Mandanten, die die Person verwalten darf. */
 export async function administrableTenants(p: Principal) {
 	const rows = await db
@@ -88,7 +90,6 @@ export async function teamEinheit(p: Principal, unitId: string) {
 }
 
 async function loadForTeam(p: Principal, unitId: string) {
-	const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 	if (!GUID.test(unitId)) throw new UnitError('Einheit nicht gefunden.');
 	const [row] = await db
 		.select({ unit: units, kbbUnitId: tenants.kbbUnitId })
@@ -411,6 +412,7 @@ export async function addMember(p: Principal, unitId: string, email: string, ip:
 
 export async function removeMember(p: Principal, unitId: string, personId: string, ip: string) {
 	const u = await loadForTeam(p, unitId);
+	if (!GUID.test(personId)) throw new UnitError('Diese Person gibt es nicht.');
 	const isHub = u.unit.type === 'hub';
 	if (!u.admin && !isHub && (await isManagerOf(unitId, personId)))
 		throw new UnitError('Personen mit Pflege-Rolle entfernt nur die Verwaltung.');
@@ -465,6 +467,7 @@ export async function setMemberRights(
 	ip: string
 ) {
 	const u = await loadForTeam(p, unitId);
+	if (!GUID.test(personId)) throw new UnitError('Diese Person gibt es nicht.');
 	const isHub = u.unit.type === 'hub';
 	const rights = {
 		mayWriteNews: r.mayWriteNews,

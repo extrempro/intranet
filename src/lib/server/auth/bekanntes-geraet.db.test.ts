@@ -6,6 +6,7 @@ import type { Cookies } from '@sveltejs/kit';
 import { generateHOTP } from '@oslojs/otp';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Pending } from './local.ts';
 import { generateTotpKey } from './totp.ts';
 
 vi.mock('../mail.ts', () => ({
@@ -31,6 +32,8 @@ const PASSWORT = 'ein-langes-Testpasswort-1';
 const IP = '192.0.2.1';
 const GEHEIMNIS = generateTotpKey();
 
+const LEER = { person: 0, geraet: 0, adresse: 0 };
+
 /** Ein Browser mit eigenen Cookies */
 function browser() {
 	const werte = new Map<string, string>();
@@ -48,13 +51,25 @@ describe.skipIf(!url)('Bekannte Geräte', () => {
 	let db: typeof import('../db/index.ts').db;
 	let local: typeof import('./local.ts');
 	let geraet: typeof import('./geraet.ts');
+	let adressSchluessel: typeof import('./fehlversuche.ts').adressSchluessel;
 	let hash: string;
 
-	async function stand(id = LENA) {
-		const [s] = await db.execute<{ eigen: number; fremd: number }>(
-			sql`select failed_attempts as eigen, fremde_fehlversuche as fremd from local_credentials where person_id = ${id}`
+	/** person: zweiter Faktor und Konto · geraet: bekanntes Gerät · adresse: unbekanntes Gerät */
+	async function stand() {
+		const [s] = await db.execute<{ person: number; geraet: number; adresse: number }>(
+			sql`select failed_attempts as person, geraet_fehlversuche as geraet, coalesce((select anzahl
+				from anmeldeversuche where schluessel = ${adressSchluessel(ADRESSE)}), 0) as adresse
+				from local_credentials where person_id = ${LENA}`
 		);
 		return s;
+	}
+
+	/** Lange Wartezeit in allen drei Zählern */
+	async function wartezeit() {
+		await db.execute(sql`update local_credentials set failed_attempts = 9, last_failed_at = now(),
+			geraet_fehlversuche = 9, geraet_fehlversuch_am = now() where person_id = ${LENA}`);
+		await db.execute(sql`insert into anmeldeversuche (schluessel, anzahl, zuletzt)
+			values (${adressSchluessel(ADRESSE)}, 9, now())`);
 	}
 
 	async function falsch(anzahl: number, cookies?: Cookies) {
@@ -83,6 +98,7 @@ describe.skipIf(!url)('Bekannte Geräte', () => {
 		vi.stubGlobal('fetch', async () => new Response(''));
 		local = await import('./local.ts');
 		geraet = await import('./geraet.ts');
+		({ adressSchluessel } = await import('./fehlversuche.ts'));
 		const { hashPassword } = await import('./password.ts');
 		const { encryptSecret } = await import('../crypto.ts');
 		hash = await hashPassword(PASSWORT);
@@ -103,13 +119,14 @@ describe.skipIf(!url)('Bekannte Geräte', () => {
 	beforeEach(async () => {
 		vi.useRealTimers();
 		await db.execute(sql`update local_credentials set password_hash = ${hash}, failed_attempts = 0,
-			last_failed_at = null, fremde_fehlversuche = 0, fremder_fehlversuch_am = null, totp_last_step = null`);
+			last_failed_at = null, geraet_fehlversuche = 0, geraet_fehlversuch_am = null, totp_last_step = null`);
+		await db.execute(sql`delete from anmeldeversuche`);
 	});
 
 	it('fremde Fehlversuche halten ein bekanntes Gerät nicht auf', async () => {
 		const b = await bekannterBrowser();
 		expect(await falsch(7)).toEqual([...Array(5).fill('invalid'), 'wait', 'wait']);
-		expect(await stand()).toEqual({ eigen: 0, fremd: 5 });
+		expect(await stand()).toEqual({ person: 0, geraet: 0, adresse: 5 });
 		// Unbekanntes Gerät: auch das richtige Passwort wartet
 		expect(await local.loginWithPassword(ADRESSE, PASSWORT, IP)).toMatchObject({ reason: 'wait' });
 		expect(await local.loginWithPassword(ADRESSE, PASSWORT, IP, browser().cookies)).toMatchObject({
@@ -121,15 +138,49 @@ describe.skipIf(!url)('Bekannte Geräte', () => {
 		});
 		const code = generateHOTP(GEHEIMNIS, BigInt(Math.floor(Date.now() / 30_000)), 6);
 		expect(await local.verifyTotpForPerson(LENA, code)).toEqual({ ok: true });
-		expect(await stand()).toEqual({ eigen: 0, fremd: 0 });
+		expect(await stand()).toEqual({ ...LEER, adresse: 5 });
 	});
 
 	it('Raten bleibt auch an einem bekannten Gerät begrenzt', async () => {
 		const b = await bekannterBrowser();
 		expect(await falsch(7, b.cookies)).toEqual([...Array(5).fill('invalid'), 'wait', 'wait']);
-		expect(await stand()).toEqual({ eigen: 5, fremd: 0 });
+		expect(await stand()).toEqual({ person: 0, geraet: 5, adresse: 0 });
 		// Ein zweites bekanntes Gerät bekommt keine zusätzlichen Versuche
 		expect(await falsch(1, (await bekannterBrowser()).cookies)).toEqual(['wait']);
+	});
+
+	it('ein mitgenommenes Merkmal sperrt weder zweiten Faktor noch Konto', async () => {
+		const b = await bekannterBrowser();
+		await falsch(6, b.cookies);
+		expect(await local.checkCurrentPassword(LENA, PASSWORT, IP)).toMatchObject({ ok: true });
+		const code = generateHOTP(GEHEIMNIS, BigInt(Math.floor(Date.now() / 30_000)), 6);
+		expect(await local.verifyTotpForPerson(LENA, code)).toEqual({ ok: true });
+		expect(await stand()).toEqual(LEER);
+	});
+
+	it('falsche Codes halten die Anmeldung am bekannten Gerät nicht auf', async () => {
+		const b = await bekannterBrowser();
+		for (let i = 0; i < 6; i++) await local.useRecoveryCode(LENA, 'AAAA-BBBB-CCCC');
+		expect(await stand()).toEqual({ person: 5, geraet: 0, adresse: 0 });
+		expect(await local.loginWithPassword(ADRESSE, PASSWORT, IP, b.cookies)).toMatchObject({
+			ok: true
+		});
+		expect(await local.verifyTotpForPerson(LENA, '000000')).toMatchObject({ ok: false, warten: 2 });
+	});
+
+	it('der Zähler der Adresse endet nur mit einer Anmeldung an einem unbekannten Gerät', async () => {
+		const { completeLocalLogin } = await import('./complete.ts');
+		const meta = { userAgent: null, ip: IP, method: 'totp' as const };
+		async function anmeldung(b: ReturnType<typeof browser>) {
+			await local.startPending(b.cookies, LENA, 'mfa', '/');
+			const pending = await local.getPending(b.cookies, 'mfa');
+			expect(await completeLocalLogin(b.cookies, pending as Pending, meta)).toBe('/');
+		}
+		await wartezeit();
+		await anmeldung(await bekannterBrowser());
+		expect(await stand()).toMatchObject({ adresse: 9 });
+		await anmeldung(browser());
+		expect(await stand()).toMatchObject({ adresse: 0 });
 	});
 
 	it('das Merkmal gilt nur für diese Person, unverändert, mit aktuellem Passwort und 180 Tage', async () => {
@@ -149,6 +200,8 @@ describe.skipIf(!url)('Bekannte Geräte', () => {
 			`${wert}x`,
 			wert.repeat(200),
 			`${wert.slice(0, -1)}ü`,
+			`${wert}~`.replace(signatur, `${signatur}A`),
+			wert.slice(0, -1),
 			`x~x~x~x~x~${wert}`
 		]) {
 			b.werte.set(geraet.GERAET_COOKIE, w);
@@ -202,27 +255,23 @@ describe.skipIf(!url)('Bekannte Geräte', () => {
 	it('ein Passkey geht trotz Wartezeit', async () => {
 		await db.execute(sql`insert into passkeys (id, person_id, public_key, name)
 			values ('pk-lena', ${LENA}, '\\x00', 'Schlüssel') on conflict do nothing`);
-		const warten = () =>
-			db.execute(sql`update local_credentials set failed_attempts = 9, last_failed_at = now(),
-				fremde_fehlversuche = 9, fremder_fehlversuch_am = now() where person_id = ${LENA}`);
 		const { verifyDirect } = await import('./passkey.ts');
-		await warten();
+		await wartezeit();
 		const antwort = { id: 'pk-lena' } as Parameters<typeof verifyDirect>[0];
 		expect(await verifyDirect(antwort, 'challenge', 'https://example.com')).toMatchObject({
 			ok: true,
 			personId: LENA
 		});
-		expect(await stand()).toEqual({ eigen: 0, fremd: 0 });
+		expect(await stand()).toEqual({ ...LEER, adresse: 9 });
 	});
 
-	it('Passwort über das Postfach: Danach sind beide Zähler leer', async () => {
-		await db.execute(sql`update local_credentials set failed_attempts = 9, last_failed_at = now(),
-			fremde_fehlversuche = 9, fremder_fehlversuch_am = now() where person_id = ${LENA}`);
+	it('Passwort über das Postfach: Danach sind alle Zähler leer', async () => {
+		await wartezeit();
 		const { sha256Hex } = await import('../crypto.ts');
 		await db.execute(sql`insert into password_resets (token_hash, person_id, expires_at)
 			values (${sha256Hex('link')}, ${LENA}, now() + interval '10 minutes')`);
 		const { completeReset } = await import('./reset.ts');
 		expect(await completeReset('link', LENA, 'ein-neues-Testpasswort-9', IP)).toBe(true);
-		expect(await stand()).toEqual({ eigen: 0, fremd: 0 });
+		expect(await stand()).toEqual(LEER);
 	});
 });

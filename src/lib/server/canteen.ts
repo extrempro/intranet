@@ -232,7 +232,7 @@ export async function createLocation(
 	input: { tenantId: string; name: string; address: string },
 	ip: string
 ) {
-	if (!GUID.test(input.tenantId) || !canAdministerTenant(p, input.tenantId))
+	if (!(await administrableTenants(p)).some((t) => t.id === input.tenantId))
 		throw new CanteenError('Für diesen Mandanten darfst du keine Standorte anlegen.');
 	const name = clean(input.name, 80);
 	if (!name || name.length < 2) throw new CanteenError('Gib bitte einen Namen an.');

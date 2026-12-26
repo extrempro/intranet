@@ -10,6 +10,12 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.53.2 · 27.12.2026 · Kleine Korrekturen
+
+- Anmeldung mit lokalem Konto: Gibt jemand auf einem gemeinsam genutzten Gerät mehrmals ein falsches Passwort ein, hält dich das an anderen Stellen nicht mehr auf.
+- Neue Vereinbarungen und Termine in Hubs schlagen auch kurz nach Mitternacht das richtige Datum vor.
+- Fehlt in einem Formular der Verwaltung eine Angabe, kommt jetzt eine verständliche Meldung statt einer Fehlerseite.
+
 ## 0.53.1 · 26.12.2026 · Anmeldung: weniger Wartezeit
 
 - Lokale Konten: Dein Browser merkt sich nach der Anmeldung, dass du ihn benutzt. Falsche Passwörter, die jemand anderes an einem fremden Gerät eingibt, halten dich dort nicht mehr auf.

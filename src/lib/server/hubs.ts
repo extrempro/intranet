@@ -5,7 +5,7 @@
  * eigenen Mandanten und zentrale Hubs.
  */
 import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
-import { addDays, berlinNow } from '../canteen.ts';
+import { addDays, berlinNow, isIsoDate } from '../canteen.ts';
 import {
 	cleanLayout,
 	HUB_GRENZEN,
@@ -446,7 +446,7 @@ export async function updateHubPage(
 	await manageable(p, unitId);
 	const text = await textMitBildern(p, input.aboutHtml, { art: 'unit', id: unitId });
 	if (text.fehler) return { fehler: text.fehler };
-	const bis = /^\d{4}-\d{2}-\d{2}$/.test(input.noticeUntil) ? input.noticeUntil : null;
+	const bis = isIsoDate(input.noticeUntil) ? input.noticeUntil : null;
 	// Koordination nur aus dem Hub-Team
 	let koordination: string | null = null;
 	if (GUID.test(input.coordinator)) {

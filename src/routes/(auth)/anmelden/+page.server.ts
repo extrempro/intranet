@@ -31,7 +31,9 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 export const actions: Actions = {
 	lokal: async ({ request, cookies, getClientAddress, url }) => {
 		const form = await request.formData();
-		const email = String(form.get('email') ?? '').slice(0, 320);
+		const email = String(form.get('email') ?? '')
+			.replaceAll('\0', '')
+			.slice(0, 320);
 		const password = String(form.get('passwort') ?? '').slice(0, 512);
 		const ziel = safeReturnTo(String(form.get('ziel') ?? url.searchParams.get('ziel') ?? '/'));
 		if (!email || !password) {

@@ -17,7 +17,8 @@ import { db } from '../db/index.ts';
 import { localCredentials, passwordResets, pendingLogins, persons } from '../db/schema.ts';
 import { escapeHtml, mailConfigured, sendMail } from '../mail.ts';
 import { kontoSperren } from './konto-sperre.ts';
-import { KEINE_FEHLVERSUCHE, passwordPolicy } from './local.ts';
+import { adresseFreigeben, fehlversucheLoeschen } from './fehlversuche.ts';
+import { passwordPolicy } from './local.ts';
 import { hashPassword } from './password.ts';
 import { endAllSessions } from './session.ts';
 
@@ -78,17 +79,30 @@ export async function requestPasswordReset(email: string, origin: string, ip: st
 			});
 			return;
 		}
-		const [{ n }] = await db
-			.select({ n: count() })
-			.from(passwordResets)
-			.where(
-				and(
-					eq(passwordResets.personId, person.id),
-					isNull(passwordResets.usedAt),
-					gt(passwordResets.expiresAt, new Date())
-				)
-			);
-		if (n >= GUELTIG_JE_PERSON) {
+		const { resetMinutes } = await passwordPolicy();
+		const token = randomToken();
+		// Konto sperren, damit gleichzeitige Anfragen nacheinander zählen
+		const angelegt = await db.transaction(async (tx) => {
+			await kontoSperren(tx, person.id);
+			const [{ n }] = await tx
+				.select({ n: count() })
+				.from(passwordResets)
+				.where(
+					and(
+						eq(passwordResets.personId, person.id),
+						isNull(passwordResets.usedAt),
+						gt(passwordResets.expiresAt, new Date())
+					)
+				);
+			if (n >= GUELTIG_JE_PERSON) return false;
+			await tx.insert(passwordResets).values({
+				tokenHash: sha256Hex(token),
+				personId: person.id,
+				expiresAt: new Date(Date.now() + resetMinutes * 60_000)
+			});
+			return true;
+		});
+		if (!angelegt) {
 			await audit({
 				category: 'security',
 				action: 'password.reset_throttled',
@@ -98,13 +112,6 @@ export async function requestPasswordReset(email: string, origin: string, ip: st
 			});
 			return;
 		}
-		const { resetMinutes } = await passwordPolicy();
-		const token = randomToken();
-		await db.insert(passwordResets).values({
-			tokenHash: sha256Hex(token),
-			personId: person.id,
-			expiresAt: new Date(Date.now() + resetMinutes * 60_000)
-		});
 		const link = new URL(`/anmelden/passwort-neu/${token}`, origin).href;
 		await sendMail({
 			to: person.email,
@@ -174,11 +181,13 @@ export async function completeReset(token: string, personId: string, password: s
 				.where(and(eq(passwordResets.personId, personId), isNull(passwordResets.usedAt)));
 			const gesetzt = await tx
 				.update(localCredentials)
-				.set({ passwordHash, passwordChangedAt: new Date(), ...KEINE_FEHLVERSUCHE })
+				.set({ passwordHash, passwordChangedAt: new Date() })
 				.where(eq(localCredentials.personId, personId))
 				.returning({ personId: localCredentials.personId });
 			// Ohne Zugangsdaten (sollte es nicht geben): nichts verbrauchen
 			if (gesetzt.length !== 1) tx.rollback();
+			await fehlversucheLoeschen(personId, tx);
+			await adresseFreigeben(personId, tx);
 			// Mit dem alten Passwort begonnene Anmeldungen gelten nicht weiter
 			await tx.delete(pendingLogins).where(eq(pendingLogins.personId, personId));
 			return true;

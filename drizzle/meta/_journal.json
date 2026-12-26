@@ -407,6 +407,13 @@
       "when": 1798320000000,
       "tag": "0057_fremde_fehlversuche",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798329600000,
+      "tag": "0058_anmeldeversuche",
+      "breakpoints": true
     }
   ]
 }

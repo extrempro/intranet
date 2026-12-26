@@ -19,11 +19,10 @@ export async function verifyPassword(hashValue: string, password: string): Promi
 	}
 }
 
-/** Für unbekannte Konten dieselbe Rechenzeit verbrauchen (kein Erraten über Laufzeit). */
-let dummyHash: Promise<string> | null = null;
-export async function burnPasswordTime(password: string): Promise<void> {
-	dummyHash ??= hashPassword('nicht-vorhandenes-konto-platzhalter');
-	await verifyPassword(await dummyHash, password);
+/** Hash zum Vergleichen, wenn es kein Konto gibt: gleiche Rechenzeit, kein Erraten über die Laufzeit */
+let ersatz: Promise<string> | null = null;
+export function ersatzHash(): Promise<string> {
+	return (ersatz ??= hashPassword('nicht-vorhandenes-konto-platzhalter'));
 }
 
 /**

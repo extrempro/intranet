@@ -42,6 +42,8 @@ export function limiter(max: number, windowMs: number): Limiter {
 export const loginLimit = limiter(30, 10 * 60_000);
 /** Zweiter Faktor je IP */
 export const secondFactorLimit = limiter(30, 10 * 60_000);
+/** Erneute Anmeldung mit Passkey je Person */
+export const bestaetigenLimit = limiter(30, 10 * 60_000);
 /** Hochladen je Person */
 export const uploadLimit = limiter(60, 60 * 60_000);
 /** Nachrichten (Gespräche, Anfragen zu Anzeigen) je Person */
