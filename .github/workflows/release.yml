@@ -5,6 +5,8 @@ name: Release
 # Dazu baut er die Images ghcr.io/extrempro/intranet:<Version> und
 # ghcr.io/extrempro/intranet-backup:<Version> und ghcr.io/extrempro/intranet-video:<Version>
 # (bei der neuesten Version auch :latest).
+# Das große Image intranet-video wird nur gebaut, wenn sich video/ geändert hat.
+# Sonst bekommt das vorhandene Image die neue Version als weiteren Tag.
 # Von Hand (Actions → Release → Run workflow) lässt sich auch ein Release für
 # eine frühere Version an einem bestimmten Commit nachtragen.
 on:
@@ -19,6 +21,10 @@ on:
       commit:
         description: 'Commit für den Tag (leer = neuester Stand von main)'
         required: false
+      neu_bauen:
+        description: 'Images ohne Zwischenspeicher neu bauen (nach einem Fund im täglichen Scan)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -43,6 +49,15 @@ jobs:
           V=${EINGABE_VERSION:-$AKTUELL}
           ZIEL=${EINGABE_COMMIT:-$GITHUB_SHA}
           if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "Ungültige Version: $V"; exit 1; fi
+          # Von Hand für eine schon veröffentlichte Version: immer genau deren Stand
+          # bauen, nie einen neueren von main
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && gh release view "v$V" >/dev/null 2>&1; then
+            git fetch -q --depth=1 origin "refs/tags/v$V"
+            ZIEL=$(git rev-parse 'FETCH_HEAD^{commit}')
+            if [ -n "$EINGABE_COMMIT" ] && [[ "$ZIEL" != "$EINGABE_COMMIT"* ]]; then
+              echo "::error::v$V gehört zu $ZIEL, nicht zu $EINGABE_COMMIT"; exit 1
+            fi
+          fi
           if ! [[ "$ZIEL" =~ ^[0-9a-f]{7,40}$ ]]; then echo "Ungültiger Commit: $ZIEL"; exit 1; fi
           LATEST=true
           if [ "$V" != "$AKTUELL" ]; then LATEST=false; fi
@@ -88,6 +103,8 @@ jobs:
       attestations: write
       artifact-metadata: write
     strategy:
+      # Ein Fehler bei einem Image bricht die anderen nicht ab
+      fail-fast: false
       matrix:
         include:
           - name: intranet
@@ -106,27 +123,72 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+      # intranet-video hängt nur vom Ordner video/ ab. Dessen Git-Prüfsumme steht als
+      # Tag „inhalt-…“ am Image: Gibt es sie schon, wird das Image übernommen, aber
+      # nur mit gültigem Herkunftsnachweis dieses Workflows auf main. Sonst wird gebaut.
+      - name: Vorhandenes Image der Mediathek suchen
+        id: vorhanden
+        if: matrix.name == 'intranet-video'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEU_BAUEN: ${{ inputs.neu_bauen }}
+        run: |
+          BILD=ghcr.io/extrempro/intranet-video
+          INHALT="$BILD:inhalt-$(git rev-parse HEAD:video)"
+          echo "inhalt=$INHALT" >> "$GITHUB_OUTPUT"
+          if [ "$NEU_BAUEN" = "true" ]; then echo "Neubau verlangt."; exit 0; fi
+          DIGEST=$(docker buildx imagetools inspect "$INHALT" --format '{{.Manifest.Digest}}') || DIGEST=
+          if ! [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "Für diesen Stand von video/ gibt es noch kein Image."
+            exit 0
+          fi
+          if ! gh attestation verify "oci://$BILD@$DIGEST" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+            --source-ref refs/heads/main --deny-self-hosted-runners; then
+            echo "::warning::Herkunftsnachweis von $DIGEST nicht gültig, das Image wird neu gebaut."
+            exit 0
+          fi
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
       - name: Tags festlegen
         id: tags
         env:
           V: ${{ needs.release.outputs.version }}
           LATEST: ${{ needs.release.outputs.latest }}
           NAME: ${{ matrix.name }}
+          INHALT: ${{ steps.vorhanden.outputs.inhalt }}
         run: |
           BILD="ghcr.io/extrempro/$NAME"
           TAGS="$BILD:$V"
           if [ "$LATEST" = "true" ]; then TAGS="$TAGS,$BILD:latest"; fi
+          if [ -n "$INHALT" ]; then TAGS="$TAGS,$INHALT"; fi
           echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
+      - name: Vorhandenes Image übernehmen
+        if: steps.vorhanden.outputs.digest != ''
+        env:
+          DIGEST: ${{ steps.vorhanden.outputs.digest }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          IFS=, read -ra LISTE <<< "$TAGS"
+          for TAG in "${LISTE[@]}"; do
+            docker buildx imagetools create --tag "$TAG" "ghcr.io/extrempro/intranet-video@$DIGEST"
+            IST=$(docker buildx imagetools inspect "$TAG" --format '{{.Manifest.Digest}}')
+            [ "$IST" = "$DIGEST" ] || { echo "::error::$TAG zeigt auf $IST statt $DIGEST"; exit 1; }
+          done
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         id: bauen
+        if: steps.vorhanden.outputs.digest == ''
         with:
           context: ${{ matrix.context }}
           push: true
           tags: ${{ steps.tags.outputs.tags }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          no-cache: ${{ inputs.neu_bauen == true }}
+          # intranet-video ohne Zwischenspeicher: Das Sprachmodell sprengt ihn, und das
+          # Hochladen dauerte länger als der Bau
+          cache-from: ${{ matrix.name != 'intranet-video' && format('type=gha,scope={0}', matrix.name) || '' }}
+          cache-to: ${{ matrix.name != 'intranet-video' && format('type=gha,mode=max,scope={0}', matrix.name) || '' }}
       # Herkunftsnachweis zum Image (prüfbar mit `gh attestation verify oci://… --owner extrempro`)
       - name: Herkunftsnachweis
+        if: steps.vorhanden.outputs.digest == ''
         uses: actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d # v4.2.1
         with:
           subject-name: ghcr.io/extrempro/${{ matrix.name }}

@@ -1,6 +1,6 @@
 # Sicherheitsprüfung (OWASP ASVS 5.0, Level 2)
 
-Stand: 24.12.2026 (zuletzt Nachprüfung Infoterminals, Version 0.52.0, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
+Stand: 26.12.2026 (zuletzt Nachprüfung Prüfungen und Release, nach Version 0.52.1, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
 
 Vorgehen:
 
@@ -244,7 +244,7 @@ Umfang: alles seit Version 0.10.1, besonders Bereiche ohne eigene Nachprüfung (
 
 ## Nachprüfung Scanner (13.12.2026)
 
-- **DAST:** OWASP ZAP 2.17.1 (Prüfsumme aus der offiziellen Versionsliste) läuft in der CI nach den Browser-Tests gegen das E2E-Image mit Testdaten, angemeldet als System-Admin (`e2e/zap/plan.yaml`). Nur passiv: Spider ohne Formulare, passive Regeln, keine Angriffe. Die Auswertung (`e2e/zap/auswerten.mjs`) schlägt bei jedem Fund ab Risiko „Low“ fehl, außer bei diesen, bewusst ausgenommenen:
+- **DAST:** OWASP ZAP 2.17.1 (Prüfsumme aus der offiziellen Versionsliste) läuft in der CI in einem eigenen Job (bis 0.52.1 nach den Browser-Tests) gegen das E2E-Image mit Testdaten, angemeldet als System-Admin (`e2e/zap/plan.yaml`). Nur passiv: Spider ohne Formulare, passive Regeln, keine Angriffe. Die Auswertung (`e2e/zap/auswerten.mjs`) schlägt bei jedem Fund ab Risiko „Low“ fehl, außer bei diesen, bewusst ausgenommenen:
   - fehlende CSRF-Tokens: Der Schutz läuft über die Origin-Prüfung von SvelteKit.
   - `style-src 'unsafe-inline'` in der CSP: akzeptiert (P2).
   - `X-Content-Type-Options` fehlt an den festen statischen Dateien des Builds: am Reverse Proxy setzen (inbetriebnahme.md, Kap. 5).
@@ -444,6 +444,28 @@ Sicherheitsrelevante Funde: keine. Ein Hinweis zur Bedienung der Startseite (Ber
 
 Nicht geprüft: Beiträge mit Bildern im Text (nur gelesen), gleichzeitiges Speichern, Safari und Firefox.
 
+## Nachprüfung Prüfungen und Release (26.12.2026, nach Version 0.52.1)
+
+Geändert, auf ausdrücklichen Auftrag: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, neu `.github/ci-umfang.sh`. Die Anwendung ist unverändert.
+
+- **Image der Mediathek:** Bau, Test und Scan laufen in Pull Requests gegen `main` und auf `main` nur bei Änderungen an `video/` oder an der Prüfung selbst, dazu täglich und beim Start von Hand. Im Zweifel (Basis-Commit unbekannt, anderer Zielbranch) wird gebaut.
+- **Pflichtprüfungen:** `docker` und `e2e` fassen ihre Teile zusammen und laufen immer, weil ein übersprungener Job als bestanden gälte. `docker` akzeptiert ein übersprungenes Video-Image nur, wenn der Umfang das ausdrücklich festgelegt hat.
+- **Release:** Ein vorhandenes Image wird nur übernommen, wenn der Tag zur Git-Prüfsumme von `video/` passt und der Herkunftsnachweis von `release.yml` auf `main` stammt; danach wird der Digest jedes Tags verglichen. Sonst wird neu gebaut. `neu_bauen` baut ohne Zwischenspeicher.
+- **Täglicher Scan:** Trivy prüft zusätzlich die veröffentlichten Images.
+
+Unabhängiger Prüfer (separater Agent ohne Kenntnis der Absicht), vor der Veröffentlichung behoben:
+
+| #   | Fund                                                                                                                         | Schwere | Stand                                    |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------- |
+| P31 | Ein Neubau von Hand hätte einen neueren Stand von `main` unter eine schon veröffentlichte Version legen können.              | mittel  | behoben: gebaut wird der Commit des Tags |
+| P32 | Im Entwurf hätte ein Pull Request mit anderem Zielbranch die Video-Prüfung übersprungen und danach auf `main` zeigen können. | mittel  | behoben: Überspringen nur gegen `main`   |
+| P33 | Das neue Skript lag im Entwurf außerhalb der überwachten Pfade.                                                              | niedrig | behoben: liegt unter `.github/`          |
+| P34 | Ein Fehler bei einem Image brach die anderen Images des Release ab.                                                          | niedrig | behoben: `fail-fast: false`              |
+
+Ohne Fund: alle 400 Ergebnis-Kombinationen der beiden Sammeljobs mit den echten Skripten, Umbenennungen und ungewöhnliche Dateinamen, Einschleusen über Eingaben, Tags und Matrix, Verhalten bei Fehlern der Registry. Die Korrekturen sind selbst nachgeprüft, nicht noch einmal vom Prüfer.
+
+Grenzen: Der Herkunftsnachweis belegt Workflow und Branch, nicht den Inhalt von `video/`; wer Pakete schreiben darf, könnte einen Tag umhängen. Lighthouse und ZAP sehen nur noch die Testdaten aus `e2e/seed.sql`, nicht mehr die in den Browser-Tests angelegten Inhalte. Nicht vorab geprüft: das Übernehmen eines Images im echten Release.
+
 ## Stand je ASVS-Kapitel (5.0)
 
 | Kapitel                                    | Stand             | Umsetzung, Belege                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -480,7 +502,7 @@ Nicht geprüft: Beiträge mit Bildern im Text (nur gelesen), gleichzeitiges Spei
 | Rollen                           | System-Admin (alle Mandanten), Mandanten-Admin, Redaktion, Moderation Schwarzes Brett, Abteilungsverwaltung, Hub-Team, Fachpflege, Organigramm pflegen, Vereinbarungen pflegen, Betreiber (nur eigener Standort); Rechte im Code und für Inhalte zusätzlich per Row-Level Security                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Schützenswerte Daten             | Zugangsdaten und zweiter Faktor, Sitzungen, Geheimnisse (Entra, SMTP, VAPID), personenbezogene Profildaten und Fotos, Nachrichten, Anhänge und Pläne, Bildschirmfotos und technische Angaben zu Fehlermeldungen (nur System-Admins), Protokolle                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Protokolle                       | Verwaltung 1 Jahr (einstellbar 6 Monate bis 3 Jahre), Anmeldung und Sicherheit 30 Tage (7/30/90), IP gekürzt; verweigerte Zugriffe je Person und Pfad höchstens einmal in 10 Minuten                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Schwachstellen in Abhängigkeiten | wöchentliches Update aller npm-Pakete, Basis-Image monatlich (Dependabot); CI prüft täglich mit `npm audit` und Trivy, rot bei hohen und kritischen Lücken mit verfügbarer Korrektur; diese innerhalb von 2 Werktagen nach Bekanntwerden beheben, inklusive neuem Release und Ausrollen, übrige mit dem nächsten Update; Lücken nur in Entwicklungswerkzeugen (nicht im Image) mit dem nächsten Update                                                                                                                                                                                                                                                                                                                                                                                   |
+| Schwachstellen in Abhängigkeiten | wöchentliches Update aller npm-Pakete, Basis-Image monatlich (Dependabot); CI prüft täglich mit `npm audit` und Trivy (gebaute und veröffentlichte Images), rot bei hohen und kritischen Lücken mit verfügbarer Korrektur; diese innerhalb von 2 Werktagen nach Bekanntwerden beheben, inklusive neuem Release und Ausrollen, übrige mit dem nächsten Update; Lücken nur in Entwicklungswerkzeugen (nicht im Image) mit dem nächsten Update                                                                                                                                                                                                                                                                                                                                              |
 
 ## Offene Punkte
 
