@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.52.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.52.1 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -235,7 +235,7 @@ Listen, die mit der Zeit wachsen (Neuigkeiten, Pläne, Mitglieder, Mediathek …
 
 1. Begrüßung mit Mandant und Datum; Knopf **„Startseite anpassen“** (auf dem Handy am Ende der Seite, damit der Inhalt zuerst kommt).
 2. **Dringende Meldungen** als rotes Banner (Kap. 8.2).
-3. **Favoriten**: Symbol-Kacheln (auf dem Handy vier je Reihe), höchstens 8; die Beschreibung steht im Tooltip. Hinzufügen per Stern ☆ auf der jeweiligen Seite. Neue Personen bekommen die Standard-Favoriten ihres Mandanten (Verwaltung → Mandanten → Startseite für neue Personen).
+3. **Favoriten**: Symbol-Kacheln (auf dem Handy vier je Reihe, beim Anpassen breiter mit Knöpfen zu 44 px), höchstens 8; die Beschreibung steht im Tooltip. Hinzufügen per Stern ☆ auf der jeweiligen Seite. Neue Personen bekommen die Standard-Favoriten ihres Mandanten (Verwaltung → Mandanten → Startseite für neue Personen).
 4. **Aktuelle Pläne** (KBB) als eigene Leiste unter den Favoriten, auf dem Handy als Liste vor den Favoriten.
    - Sind Favoriten oder Pläne leer, steht ihr Hinweis am Ende der Seite hinter „Für dich“ (auch in der Reihenfolge für Tastatur und Screenreader); das gilt auch auf dem Handy, wo das Layout die Bereiche sonst umsortiert.
 5. **Für dich**: Neuigkeiten, Heute und morgen, Neu in deinen Hubs, Speiseplan.

@@ -20,9 +20,9 @@
 <style>
 	button {
 		flex: none;
-		width: 64px;
-		height: 46px;
-		border-radius: 8px;
+		width: 44px;
+		height: 44px;
+		border-radius: 10px;
 		border: 1px solid var(--bd);
 		background: var(--sf);
 		color: var(--tx);
