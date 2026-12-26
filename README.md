@@ -53,11 +53,12 @@ bash ../e2e/start.sh stop   # stoppen und Testdaten löschen
 
 ### Prüfungen in GitHub Actions
 
-| Workflow      | Prüft                                                                                                                                                                                                                    |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CI (`ci.yml`) | Typen, Lint, Formatierung, Tests mit Datenbank, Build, `npm audit`; Sicherung und Wiederherstellung; Container-Rauchtest; Trivy auf die Images; Pflichtdokumente und Version; Browser-Tests je Gerät, Lighthouse und ZAP |
-| Sicherheit    | Opengrep (JavaScript/TypeScript, XSS, ReDoS, Dockerfile, Actions), Betterleaks im ganzen Git-Verlauf, Trivy auf Abhängigkeiten, Konfiguration und Secrets                                                                |
-| CodeQL        | statische Analyse von TypeScript/JavaScript und den Workflows (security-extended), Ergebnisse unter „Security → Code scanning“                                                                                           |
+| Workflow                   | Prüft                                                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CI (`ci.yml`)              | Typen, Lint, Formatierung, Tests mit Datenbank, Build, `npm audit`; Sicherung und Wiederherstellung; Container-Rauchtest; Trivy auf die Images; Pflichtdokumente und Version; Browser-Tests je Gerät, Lighthouse und ZAP |
+| Sicherheit                 | Opengrep (JavaScript/TypeScript, XSS, ReDoS, Dockerfile, Actions), Betterleaks im ganzen Git-Verlauf, Trivy auf Abhängigkeiten, Konfiguration und Secrets                                                                |
+| CodeQL                     | statische Analyse von TypeScript/JavaScript und den Workflows (security-extended), Ergebnisse unter „Security → Code scanning“                                                                                           |
+| Sicherheitskritische Pfade | Pull Request ändert überwachte Dateien: Nachprüfung in `docs/sicherheit.md` ergänzt, immer gegenüber `main`                                                                                                              |
 
 CI läuft auch täglich, Sicherheit und CodeQL wöchentlich, damit neu bekannte Lücken auffallen.
 

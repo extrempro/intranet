@@ -1,6 +1,6 @@
 # Sicherheitsprüfung (OWASP ASVS 5.0, Level 2)
 
-Stand: 26.12.2026 (zuletzt Nachprüfung Prüfungen und Release, nach Version 0.52.1, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
+Stand: 26.12.2026 (zuletzt Nachprüfung Pflichtprüfung bei geändertem Zielbranch, nach Version 0.52.1, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
 
 Vorgehen:
 
@@ -465,6 +465,19 @@ Unabhängiger Prüfer (separater Agent ohne Kenntnis der Absicht), vor der Verö
 Ohne Fund: alle Ergebnis-Kombinationen der beiden Sammeljobs mit den echten Skripten, Umbenennungen und ungewöhnliche Dateinamen, Einschleusen über Eingaben, Tags und Matrix, Verhalten bei Fehlern der Registry. Die Korrekturen sind selbst nachgeprüft, nicht noch einmal vom Prüfer.
 
 Grenzen: Der Herkunftsnachweis belegt Workflow und Branch, nicht den Inhalt von `video/`; wer Pakete schreiben darf, könnte einen Tag umhängen. Lighthouse und ZAP sehen neben den Testdaten nur noch die Inhalte, die die Browser-Tests am PC anlegen, nicht mehr die aller drei Geräte. Nicht vorab geprüft: das Übernehmen eines Images im echten Release.
+
+## Nachprüfung Pflichtprüfung bei geändertem Zielbranch (26.12.2026, nach Version 0.52.1)
+
+Geändert, auf ausdrücklichen Auftrag: Der Job `sicherheitskritisch` liegt in einem eigenen Workflow (`.github/workflows/sicherheitskritisch.yml`) statt in `ci.yml` und vergleicht immer den Kopf des Pull Requests mit `main`, nicht mehr mit dem Zielbranch und nicht den Merge-Commit. Das Ergebnis hängt damit nicht mehr davon ab, wohin ein Pull Request gerade zeigt. Name, Muster und Rechte sind unverändert, die Pflichtprüfung im Branch-Schutz gilt weiter. `scripts/sicherheitskritisch.sh` trennt Dateinamen nur noch an NUL.
+
+Unabhängiger Prüfer (separater Agent, nur lesend), vor der Veröffentlichung behoben:
+
+| #   | Fund                                                                                                                                                | Schwere | Stand                                                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ------------------------------------------------------ |
+| P35 | Der erste Entwurf lief zusätzlich beim Bearbeiten eines Pull Requests, verglich aber mit einem veralteten Stand und konnte so fälschlich grün sein. | hoch    | behoben: Vergleich des Kopfes mit dem aktuellen `main` |
+| P36 | Ein Zeilenumbruch in einem Dateinamen konnte eine Ergänzung von `docs/sicherheit.md` vortäuschen.                                                   | niedrig | behoben: Trennung nur an NUL                           |
+
+Die Korrekturen sind mit Wegwerf-Commits selbst nachgeprüft, nicht noch einmal vom Prüfer. Die Grenzen aus der Nachprüfung vom 13.12.2026 gelten weiter.
 
 ## Stand je ASVS-Kapitel (5.0)
 
