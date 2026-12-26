@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.53.0 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.53.1 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -119,7 +119,10 @@ Für Personen ohne Microsoft-Konto. Angelegt durch die Verwaltung per Einladung.
   - keine Pflicht zu Zeichenarten, kein regelmäßiger Wechsel
   - Einfügen erlaubt (Passwortmanager), Stärkeanzeige
   - **Prüfung gegen bekannte Passwörter** über Have I Been Pwned (k-Anonymität: nur die ersten 5 Zeichen des SHA-1-Hashwerts werden übertragen). Ist der Dienst nicht erreichbar, wird das Passwort angenommen und der Vorfall protokolliert.
-- **Verzögerung** ab 5 Fehlversuchen mit wachsender Wartezeit je eingegebener Adresse, keine dauerhafte Sperre.
+- **Verzögerung** ab 5 Fehlversuchen mit wachsender Wartezeit (höchstens 15 Minuten) je eingegebener Adresse, keine dauerhafte Sperre. Nach 24 Stunden ohne Fehlversuch beginnt die Zählung neu. Damit Fremde niemanden aussperren:
+  - Falsche Passwörter an **unbekannten Geräten** zählen getrennt von allem, was schon etwas voraussetzt: bekanntes Gerät, zweiter Faktor, Passwort im Konto.
+  - Ein **bekanntes Gerät** hat nach einer vollständigen Anmeldung, nach „Passwort vergessen?“ oder nach einer Passwortänderung ein signiertes Cookie (180 Tage, höchstens 5 Konten je Browser). Es gilt nur für diese Person und ihr aktuelles Passwort und ersetzt weder Passwort noch zweiten Faktor.
+  - **Passkeys** haben keine Wartezeit; sie lassen sich nicht erraten.
 - **Abmelden nach Inaktivität**: einstellbar (30 Minuten / 8 Stunden / 7 Tage).
 - **Link zum Zurücksetzen**: gültig 15 / 30 / 60 Minuten (einstellbar).
 

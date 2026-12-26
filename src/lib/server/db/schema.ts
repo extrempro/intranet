@@ -762,8 +762,12 @@ export const localCredentials = pgTable('local_credentials', {
 	totpConfirmedAt: timestamp('totp_confirmed_at', { withTimezone: true }),
 	/** Letzter angenommener TOTP-Zeitschritt, damit ein Code nur einmal gilt. */
 	totpLastStep: integer('totp_last_step'),
+	/** Zweiter Faktor, Passwort im Konto und Passwort an einem bekannten Gerät */
 	failedAttempts: integer('failed_attempts').notNull().default(0),
 	lastFailedAt: timestamp('last_failed_at', { withTimezone: true }),
+	/** Passwort an einem unbekannten Gerät; getrennt, damit Fremde niemanden aussperren */
+	fremdeFehlversuche: integer('fremde_fehlversuche').notNull().default(0),
+	fremderFehlversuchAm: timestamp('fremder_fehlversuch_am', { withTimezone: true }),
 	passwordChangedAt: timestamp('password_changed_at', { withTimezone: true }),
 	updatedAt: updatedAt()
 });

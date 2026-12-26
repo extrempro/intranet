@@ -1,6 +1,7 @@
 /**
  * Wartezeit nach Fehlversuchen: gleicher Ablauf für jede eingegebene Adresse. Läuft nur mit TEST_DATABASE_URL; eigene Datenbank <name>_wartezeit.
  */
+import type { Cookies } from '@sveltejs/kit';
 import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -26,6 +27,7 @@ describe.skipIf(!url)('Wartezeit bei der Anmeldung', () => {
 		const { freshDatabase, migrateWithRetry } = await import('../db/test-db.ts');
 		process.env.DATABASE_URL = await freshDatabase(url as string, 'wartezeit');
 		process.env.APP_DATABASE_PASSWORD ??= 'test-app-passwort';
+		process.env.ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString('base64');
 		db = (await import('../db/index.ts')).db;
 		const { runMigrations } = await import('../db/migrate.ts');
 		await migrateWithRetry(() => runMigrations());
@@ -92,7 +94,7 @@ describe.skipIf(!url)('Wartezeit bei der Anmeldung', () => {
 		const stand = async () =>
 			(
 				await db.execute<{ n: number; zuletzt: string | null }>(
-					sql`select failed_attempts as n, last_failed_at::text as zuletzt from local_credentials
+					sql`select fremde_fehlversuche as n, fremder_fehlversuch_am::text as zuletzt from local_credentials
 						where person_id = '00000000-0000-0000-0000-0000000000a3'`
 				)
 			)[0];
@@ -107,13 +109,22 @@ describe.skipIf(!url)('Wartezeit bei der Anmeldung', () => {
 	it('richtiges Passwort hebt die Wartezeit eines gleichzeitigen Fehlversuchs nicht auf', async () => {
 		const { useRecoveryCode: codePruefen } = await import('./local.ts');
 		const id = '00000000-0000-0000-0000-0000000000a3';
+		// Bekanntes Gerät: Passwort und Code zählen dann im selben Zähler
+		const { geraetMerken } = await import('./geraet.ts');
+		const werte = new Map<string, string>();
+		const cookies = {
+			get: (n: string) => werte.get(n),
+			set: (n: string, w: string) => void werte.set(n, w)
+		} as unknown as Cookies;
+		await geraetMerken(cookies, id);
+		expect(werte.size).toBe(1);
 		const ohneWartezeit: number[] = [];
 		let gepruefteRunden = 0;
 		for (let i = 0; i < 100; i++) {
 			await db.execute(sql`update local_credentials
 				set failed_attempts = 8, last_failed_at = now() - interval '1 hour' where person_id = ${id}`);
 			const [, code] = await Promise.all([
-				anmelden('ina@haus-a.test', PASSWORT, '192.0.2.1'),
+				anmelden('ina@haus-a.test', PASSWORT, '192.0.2.1', cookies),
 				codePruefen(id, 'AAAA-BBBB-CCCC')
 			]);
 			const [s] = await db.execute<{ alt: boolean }>(

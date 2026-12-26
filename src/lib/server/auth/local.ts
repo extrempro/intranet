@@ -30,7 +30,8 @@ import { escapeHtml, sendMail } from '../mail.ts';
 import { anmeldungBesteht, kontoSperren } from './konto-sperre.ts';
 import { burnPasswordTime, hashPassword, isPwnedPassword, verifyPassword } from './password.ts';
 import { generateRecoveryCodes, normalizeRecoveryCode } from './recovery.ts';
-import { remainingWaitMs, versuchOhneKonto } from './throttle.ts';
+import { geraetBekannt } from './geraet.ts';
+import { gueltigeVersuche, remainingWaitMs, versuchOhneKonto } from './throttle.ts';
 import { verifyTotpStep } from './totp.ts';
 
 export const PENDING_COOKIE = '__Host-intranet-anmeldung';
@@ -199,7 +200,7 @@ export async function acceptInvitation(token: string, personId: string, password
 		if (used.length !== 1 || used[0].personId !== personId) return false;
 		await tx
 			.update(localCredentials)
-			.set({ passwordHash, passwordChangedAt: new Date(), failedAttempts: 0, lastFailedAt: null })
+			.set({ passwordHash, passwordChangedAt: new Date(), ...KEINE_FEHLVERSUCHE })
 			.where(eq(localCredentials.personId, personId));
 		return true;
 	});
@@ -215,17 +216,53 @@ export type PasswordLoginResult =
 	| { ok: false; reason: 'invalid' } // bewusst ohne Unterscheidung
 	| { ok: false; reason: 'wait'; seconds: number };
 
-type Versuch = { warten: number; anzahl: number; zeit: Date; vorher: Date | null };
+/**
+ * Zwei getrennte Zähler je Konto. „fremd“: Passwort an einem unbekannten Gerät, das kann
+ * jeder versuchen, der die Adresse kennt. „eigen“: alles, was schon etwas voraussetzt
+ * (bekanntes Gerät, richtiges Passwort oder eine Sitzung). So sperren Fremde niemanden aus.
+ */
+type Zaehler = 'eigen' | 'fremd';
+const SPALTEN = {
+	eigen: { anzahl: localCredentials.failedAttempts, zuletzt: localCredentials.lastFailedAt },
+	fremd: {
+		anzahl: localCredentials.fremdeFehlversuche,
+		zuletzt: localCredentials.fremderFehlversuchAm
+	}
+};
+export const KEINE_FEHLVERSUCHE = {
+	failedAttempts: 0,
+	lastFailedAt: null,
+	fremdeFehlversuche: 0,
+	fremderFehlversuchAm: null
+};
+
+type Versuch = {
+	zaehler: Zaehler;
+	warten: number;
+	anzahl: number;
+	zeit: Date;
+	vorher: Date | null;
+};
+
+/** Werte für den passenden Zähler, zum Schreiben */
+function zaehlerWerte<A, Z>(zaehler: Zaehler, anzahl: A, zuletzt: Z) {
+	return zaehler === 'eigen'
+		? { failedAttempts: anzahl, lastFailedAt: zuletzt }
+		: { fremdeFehlversuche: anzahl, fremderFehlversuchAm: zuletzt };
+}
 
 /**
  * Zählt einen Versuch schon vor der Prüfung (Passwort oder Code) und sperrt dabei
  * die Zeile, damit gleichzeitige Anfragen nacheinander zählen. Bei laufender
  * Wartezeit (warten > 0) wird nichts gezählt.
  */
-async function versuchZaehlen(personId: string): Promise<Versuch | null> {
+async function versuchZaehlen(
+	personId: string,
+	zaehler: Zaehler = 'eigen'
+): Promise<Versuch | null> {
 	return db.transaction(async (tx) => {
 		const [stand] = await tx
-			.select({ anzahl: localCredentials.failedAttempts, zuletzt: localCredentials.lastFailedAt })
+			.select(SPALTEN[zaehler])
 			.from(localCredentials)
 			.where(eq(localCredentials.personId, personId))
 			.for('update');
@@ -234,13 +271,13 @@ async function versuchZaehlen(personId: string): Promise<Versuch | null> {
 		const zeit = new Date();
 		const vorher = stand.zuletzt;
 		const warten = remainingWaitMs(stand.anzahl, vorher, zeit.getTime());
-		if (warten > 0) return { warten, anzahl: stand.anzahl, zeit, vorher };
-		const anzahl = stand.anzahl + 1;
+		if (warten > 0) return { zaehler, warten, anzahl: stand.anzahl, zeit, vorher };
+		const anzahl = gueltigeVersuche(stand.anzahl, vorher, zeit.getTime()) + 1;
 		await tx
 			.update(localCredentials)
-			.set({ failedAttempts: anzahl, lastFailedAt: zeit })
+			.set(zaehlerWerte(zaehler, anzahl, zeit))
 			.where(eq(localCredentials.personId, personId));
-		return { warten: 0, anzahl, zeit, vorher };
+		return { zaehler, warten: 0, anzahl, zeit, vorher };
 	});
 }
 
@@ -248,20 +285,26 @@ async function versuchZaehlen(personId: string): Promise<Versuch | null> {
 async function versuchZuruecknehmen(personId: string, v: Versuch) {
 	const zeit = v.zeit.toISOString();
 	const vorher = v.vorher?.toISOString() ?? null;
+	const spalte = SPALTEN[v.zaehler];
 	await db
 		.update(localCredentials)
-		.set({
-			failedAttempts: sql`greatest(${localCredentials.failedAttempts} - 1, 0)`,
-			// Nur zurücksetzen, wenn seither kein anderer Versuch dazukam
-			lastFailedAt: sql`case when ${localCredentials.lastFailedAt} = ${zeit}::timestamptz and ${localCredentials.failedAttempts} = ${v.anzahl} then ${vorher}::timestamptz else ${localCredentials.lastFailedAt} end`
-		})
+		.set(
+			zaehlerWerte(
+				v.zaehler,
+				sql`greatest(${spalte.anzahl} - 1, 0)`,
+				// Nur zurücksetzen, wenn seither kein anderer Versuch dazukam
+				sql`case when ${spalte.zuletzt} = ${zeit}::timestamptz and ${spalte.anzahl} = ${v.anzahl} then ${vorher}::timestamptz else ${spalte.zuletzt} end`
+			)
+		)
 		.where(eq(localCredentials.personId, personId));
 }
 
 export async function loginWithPassword(
 	email: string,
 	password: string,
-	ip: string
+	ip: string,
+	/** Mit den Cookies der Anfrage zählt ein bekanntes Gerät getrennt */
+	cookies?: Cookies
 ): Promise<PasswordLoginResult> {
 	const [row] = await db
 		.select({
@@ -292,7 +335,8 @@ export async function loginWithPassword(
 		return { ok: false, reason: 'invalid' };
 	}
 
-	const versuch = await versuchZaehlen(row.id);
+	const bekannt = cookies ? geraetBekannt(cookies, row.id, row.cred.passwordHash) : false;
+	const versuch = await versuchZaehlen(row.id, bekannt ? 'eigen' : 'fremd');
 	if (!versuch) return { ok: false, reason: 'invalid' };
 	if (versuch.warten > 0)
 		return { ok: false, reason: 'wait', seconds: Math.ceil(versuch.warten / 1000) };
@@ -303,7 +347,7 @@ export async function loginWithPassword(
 			action: 'login.local.failed',
 			actorId: row.id,
 			tenantId: row.tenantId,
-			details: { attempt: versuch.anzahl },
+			details: { attempt: versuch.anzahl, bekanntesGeraet: bekannt },
 			ip
 		});
 		return { ok: false, reason: 'invalid' };
@@ -326,12 +370,12 @@ export async function loginWithPassword(
 export async function resetFailures(personId: string) {
 	await db
 		.update(localCredentials)
-		.set({ failedAttempts: 0, lastFailedAt: null })
+		.set(KEINE_FEHLVERSUCHE)
 		.where(eq(localCredentials.personId, personId));
 }
 
-/** Wartezeit auch für den zweiten Faktor (Raten von Codes). */
-export async function secondFactorWait(personId: string): Promise<number> {
+/** Wartezeit für den zweiten Faktor (Raten von Codes). */
+async function secondFactorWait(personId: string): Promise<number> {
 	const [c] = await db
 		.select({ n: localCredentials.failedAttempts, at: localCredentials.lastFailedAt })
 		.from(localCredentials)
@@ -436,7 +480,7 @@ export async function verifyTotpForPerson(personId: string, code: string): Promi
 	// Bedingt schreiben, damit zwei gleichzeitige Anfragen den Code nicht doppelt nutzen
 	const updated = await db
 		.update(localCredentials)
-		.set({ totpLastStep: step, failedAttempts: 0, lastFailedAt: null })
+		.set({ totpLastStep: step, ...KEINE_FEHLVERSUCHE })
 		.where(
 			and(
 				eq(localCredentials.personId, personId),

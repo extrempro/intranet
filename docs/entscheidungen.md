@@ -2,6 +2,13 @@
 
 Neueste oben. Je Eintrag: Entscheidung, Grund, Version.
 
+## Fehlversuche: bekannte Geräte statt einer Wartezeit für alle (0.53.1)
+
+- **Entscheidung:** Je lokalem Konto gibt es zwei Zähler: einen für Passwörter an unbekannten Geräten und einen für alles Übrige. Bekannt ist ein Gerät durch ein signiertes Cookie ohne Eintrag in der Datenbank.
+- **Grund:** Mit nur einem Zähler hält jeder, der die Adresse kennt, die Person in der Wartezeit. Eine kürzere Wartezeit oder eine Grenze nur je IP hätte das Raten erleichtert.
+- **Folge:** An einem neuen Gerät kann die Wartezeit weiter greifen; dann helfen Passkey oder „Passwort vergessen?“. Mit neuem `ENCRYPTION_KEY` oder neuem Passwort gelten alle Geräte wieder als unbekannt.
+- **Version:** 0.53.1
+
 ## Prüfungen aufgeteilt, Image der Mediathek nur bei Bedarf (nach 0.52.1)
 
 - **Entscheidung:** Die CI baut das Image der Mediathek in Pull Requests nur, wenn sich `video/` oder die Prüfung selbst ändert, dazu täglich. Der Release übernimmt ein vorhandenes Image mit gleichem Inhalt von `video/` (Tag `inhalt-<Git-Prüfsumme>`), wenn sein Herkunftsnachweis gültig ist. Browser-Tests laufen je Gerät in einem eigenen Job mit eigener Datenbank, Lighthouse und ZAP nach denen am PC. `docker` und `e2e` bleiben als Pflichtprüfungen und fassen die Teile zusammen.

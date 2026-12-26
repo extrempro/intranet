@@ -121,7 +121,7 @@ export async function datenexport(
 	const [lokal] = await q(sql`
 		select password_hash is not null as passwort_gesetzt, password_changed_at,
 			totp_confirmed_at is not null as totp_eingerichtet, totp_confirmed_at,
-			failed_attempts, last_failed_at, updated_at
+			failed_attempts, last_failed_at, fremde_fehlversuche, fremder_fehlversuch_am, updated_at
 		from local_credentials where person_id = ${P}`);
 	const [codes] = await q(sql`
 		select count(*) filter (where used_at is null)::int as unbenutzt, count(*)::int as gesamt

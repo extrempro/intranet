@@ -73,10 +73,23 @@ describe.skipIf(!url)('Passwort vergessen', () => {
 		expect(hash).not.toBe(linkToken(mails[0].text));
 	});
 
-	it('höchstens 3 Links je Stunde', async () => {
+	it('höchstens 3 gültige Links; abgelaufene halten einen neuen nicht auf', async () => {
 		for (let i = 0; i < 4; i++)
 			await reset.requestPasswordReset('lena@haus-a.test', 'https://intranet.test', '203.0.113.1');
 		expect(mails.filter((m) => m.to === 'Lena@Haus-A.test')).toHaveLength(3);
+		// Fremde Anfragen verbrauchen die Grenze nur, solange es auch einen gültigen Link gibt
+		const vorher = await db.execute(
+			sql`select token_hash, expires_at from password_resets where person_id = ${P.lokal}`
+		);
+		await db.execute(
+			sql`update password_resets set expires_at = now() where person_id = ${P.lokal}`
+		);
+		await reset.requestPasswordReset('lena@haus-a.test', 'https://intranet.test', '203.0.113.1');
+		expect(mails.filter((m) => m.to === 'Lena@Haus-A.test')).toHaveLength(4);
+		for (const v of vorher)
+			await db.execute(
+				sql`update password_resets set expires_at = ${v.expires_at as string}::timestamptz where token_hash = ${v.token_hash as string}`
+			);
 	});
 
 	it('setzt das Passwort, beendet Sitzungen und verbraucht alle Links', async () => {

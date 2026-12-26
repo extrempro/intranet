@@ -19,7 +19,7 @@ import type { BestaetigungsWege } from '../../bestaetigung.ts';
 import { audit } from '../audit.ts';
 import { db } from '../db/index.ts';
 import { localCredentials, passkeys, persons, sessions } from '../db/schema.ts';
-import { resetFailures, secondFactorWait, useRecoveryCode, verifyTotpForPerson } from './local.ts';
+import { resetFailures, useRecoveryCode, verifyTotpForPerson } from './local.ts';
 
 export const BESTAETIGUNG_MS = 10 * 60_000;
 
@@ -169,8 +169,6 @@ export async function mitPasskeyBestaetigen(
 	offen.delete(s.id);
 	if (!e || e.bis < Date.now() || typeof antwort?.id !== 'string')
 		return { ok: false, grund: 'falsch' };
-	const wait = await secondFactorWait(p.id);
-	if (wait > 0) return { ok: false, grund: 'warten', sekunden: wait };
 	const [cred] = await db
 		.select()
 		.from(passkeys)
