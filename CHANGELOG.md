@@ -10,6 +10,10 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.52.1 · 26.12.2026 · Favoriten wieder gut zu sortieren
+
+- Behoben: Unter „Startseite anpassen“ überdeckten sich bei den Favoriten die Knöpfe zum Verschieben und Entfernen. Jetzt stehen sie nebeneinander und lassen sich auch auf dem Handy einzeln antippen.
+
 ## 0.52.0 · 24.12.2026 · Infoterminals
 
 - Neu: Infoterminals. Geräte zum Beispiel im Eingangsbereich zeigen ohne Anmeldung Speiseplan, Öffnungszeiten und ausgewählte Inhalte, auch für Gäste.

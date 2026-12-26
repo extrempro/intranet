@@ -31,7 +31,7 @@
 			Noch keine Favoriten. Tippe auf einer Seite auf den Stern ☆, um sie hier anzuzeigen.
 		</p>
 	{:else}
-		<ul class="favoriten">
+		<ul class="favoriten" class:bearbeiten>
 			{#each favoriten as f, i (f.key)}
 				<li class="karte fav">
 					{#if bearbeiten}
@@ -91,6 +91,10 @@
 		grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
 		gap: 10px;
 	}
+	/* Beim Anpassen breiter: Platz für drei Knöpfe zu 44 px nebeneinander */
+	.favoriten.bearbeiten {
+		grid-template-columns: repeat(auto-fill, minmax(min(152px, 100%), 1fr));
+	}
 	.fav {
 		padding: 0;
 		min-height: 88px;
@@ -140,7 +144,8 @@
 	.werkzeuge {
 		display: flex;
 		gap: 4px;
-		padding: 0 12px 12px;
+		justify-content: center;
+		padding: 0 4px 4px;
 	}
 
 	@media (max-width: 599px) {
