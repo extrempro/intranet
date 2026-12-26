@@ -1,6 +1,6 @@
 # Sicherheitsprüfung (OWASP ASVS 5.0, Level 2)
 
-Stand: 26.12.2026 (zuletzt Nachprüfung aller Änderungen seit Version 0.47.2, Version 0.52.2, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
+Stand: 26.12.2026 (zuletzt Nachprüfung der Wartezeit nach Fehlversuchen, Version 0.52.3, siehe unten) · Grundlage: OWASP ASVS 5.0.0, Level 2 (vorher 4.0.3), und Kap. 16 der Spezifikation · Geprüft: Code und laufende Instanz (Produktions-Build, zwei Mandanten, Rollen System-Admin, Mandanten-Admin, Redaktion, Moderation, Hub-Team, normale Person).
 
 Vorgehen:
 
@@ -503,6 +503,20 @@ Berührte Pfade aus `.github/sicherheitskritisch.txt`: `src/lib/server/auth/` (`
 - **Abhängigkeiten:** `npm audit --omit=dev` ohne Fund.
 
 **Nicht geprüft:** der Betrieb hinter dem echten Reverse Proxy, Anmeldung über Entra und Passkey, Teams, Versand von E-Mail und Push, Umwandlung in der Mediathek, Betreiber-Konten mit gültigen Daten, ein echtes Infoterminal im Kiosk-Modus.
+
+## Nachprüfung der Wartezeit nach Fehlversuchen (26.12.2026, Version 0.52.3)
+
+**In dieser Version behoben:** ein Fund, mit Tests (`zweiter-faktor-wartezeit.db.test.ts`) nachgeprüft. Die Beschreibung folgt hier, sobald die Version überall ausgerollt ist.
+
+| #   | Bereich                                          | Schwere | Stand   |
+| --- | ------------------------------------------------ | ------- | ------- |
+| E18 | Zweiter Faktor und Bestätigung mit lokalem Konto | mittel  | behoben |
+
+Berührte Pfade aus `.github/sicherheitskritisch.txt`: `src/lib/server/auth/` (`local.ts`, `bestaetigung.ts`).
+
+**Unabhängiger Prüfer** (separater Agent, gegen eigene Datenbank und laufende Instanz): Anmeldung, zweiter Faktor, Bestätigung und aktuelles Passwort einzeln und gemischt mit gleichzeitigen Anfragen, Ablauf der Wartezeit, doppelt genutzte Codes, fehlendes Konto, viele Verbindungen, Protokolleinträge. Seine Hinweise zur Korrektur sind eingearbeitet; diese letzten Anpassungen sind selbst nachgeprüft, nicht noch einmal vom Prüfer.
+
+**Nicht geprüft:** Passkey mit echter Antwort, Entra und Teams, mehrere Instanzen der Anwendung gleichzeitig.
 
 ## Stand je ASVS-Kapitel (5.0)
 

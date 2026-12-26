@@ -216,8 +216,8 @@ export type PasswordLoginResult =
 type Versuch = { warten: number; anzahl: number; zeit: Date; vorher: Date | null };
 
 /**
- * Zählt einen Versuch schon vor der Prüfung des Passworts und sperrt dabei die
- * Zeile, damit gleichzeitige Anfragen nacheinander zählen. Bei laufender
+ * Zählt einen Versuch schon vor der Prüfung (Passwort oder Code) und sperrt dabei
+ * die Zeile, damit gleichzeitige Anfragen nacheinander zählen. Bei laufender
  * Wartezeit (warten > 0) wird nichts gezählt.
  */
 async function versuchZaehlen(personId: string): Promise<Versuch | null> {
@@ -316,13 +316,6 @@ export async function loginWithPassword(
 	return { ok: true, personId: row.id, needsSetup: !hasSecondFactor || row.status === 'invited' };
 }
 
-async function registerFailure(personId: string) {
-	await db
-		.update(localCredentials)
-		.set({ failedAttempts: sql`${localCredentials.failedAttempts} + 1`, lastFailedAt: new Date() })
-		.where(eq(localCredentials.personId, personId));
-}
-
 export async function resetFailures(personId: string) {
 	await db
 		.update(localCredentials)
@@ -398,17 +391,30 @@ export async function endPending(cookies: Cookies, id: string) {
 // Zweiter Faktor
 // ---------------------------------------------------------------------------
 
-export async function verifyTotpForPerson(personId: string, code: string): Promise<boolean> {
+/** warten: Sekunden bis zum nächsten Versuch; 0 = geprüft, aber falsch */
+export type CodeErgebnis = { ok: true } | { ok: false; warten: number };
+
+const CODE_FALSCH: CodeErgebnis = { ok: false, warten: 0 };
+
+/** Zählt den Versuch vorab. Gibt null zurück, wenn der Code geprüft werden darf. */
+async function codeVersuch(personId: string): Promise<CodeErgebnis | null> {
+	const versuch = await versuchZaehlen(personId);
+	if (!versuch) return CODE_FALSCH;
+	return versuch.warten > 0 ? { ok: false, warten: Math.ceil(versuch.warten / 1000) } : null;
+}
+
+export async function verifyTotpForPerson(personId: string, code: string): Promise<CodeErgebnis> {
 	const [c] = await db
 		.select()
 		.from(localCredentials)
 		.where(eq(localCredentials.personId, personId));
-	if (!c?.totpSecretEnc || !c.totpConfirmedAt) return false;
+	// Ohne App gibt es nichts zu prüfen; eine laufende Wartezeit wird trotzdem genannt
+	if (!c?.totpSecretEnc || !c.totpConfirmedAt)
+		return { ok: false, warten: await secondFactorWait(personId) };
+	const abgelehnt = await codeVersuch(personId);
+	if (abgelehnt) return abgelehnt;
 	const step = verifyTotpStep(decryptSecret(c.totpSecretEnc), code, c.totpLastStep);
-	if (step === null) {
-		await registerFailure(personId);
-		return false;
-	}
+	if (step === null) return CODE_FALSCH;
 	// Bedingt schreiben, damit zwei gleichzeitige Anfragen den Code nicht doppelt nutzen
 	const updated = await db
 		.update(localCredentials)
@@ -420,15 +426,14 @@ export async function verifyTotpForPerson(personId: string, code: string): Promi
 			)
 		)
 		.returning({ personId: localCredentials.personId });
-	return updated.length === 1;
+	return updated.length === 1 ? { ok: true } : CODE_FALSCH;
 }
 
-export async function useRecoveryCode(personId: string, input: string): Promise<boolean> {
+export async function useRecoveryCode(personId: string, input: string): Promise<CodeErgebnis> {
+	const abgelehnt = await codeVersuch(personId);
+	if (abgelehnt) return abgelehnt;
 	const code = normalizeRecoveryCode(input);
-	if (code.length !== 12) {
-		await registerFailure(personId);
-		return false;
-	}
+	if (code.length !== 12) return CODE_FALSCH;
 	const used = await db
 		.update(recoveryCodes)
 		.set({ usedAt: new Date() })
@@ -440,12 +445,9 @@ export async function useRecoveryCode(personId: string, input: string): Promise<
 			)
 		)
 		.returning({ id: recoveryCodes.id });
-	if (used.length !== 1) {
-		await registerFailure(personId);
-		return false;
-	}
+	if (used.length !== 1) return CODE_FALSCH;
 	await resetFailures(personId);
-	return true;
+	return { ok: true };
 }
 
 export async function remainingRecoveryCodes(personId: string): Promise<number> {
@@ -529,21 +531,19 @@ export async function checkCurrentPassword(
 	{ ok: true } | { ok: false; reason: 'wrong' } | { ok: false; reason: 'wait'; seconds: number }
 > {
 	const [cred] = await db
-		.select({
-			hash: localCredentials.passwordHash,
-			failed: localCredentials.failedAttempts,
-			lastFailedAt: localCredentials.lastFailedAt
-		})
+		.select({ hash: localCredentials.passwordHash })
 		.from(localCredentials)
 		.where(eq(localCredentials.personId, personId));
 	if (!cred?.hash) return { ok: false, reason: 'wrong' };
-	const wait = remainingWaitMs(cred.failed, cred.lastFailedAt);
-	if (wait > 0) return { ok: false, reason: 'wait', seconds: Math.ceil(wait / 1000) };
+	const versuch = await versuchZaehlen(personId);
+	if (!versuch) return { ok: false, reason: 'wrong' };
+	if (versuch.warten > 0)
+		return { ok: false, reason: 'wait', seconds: Math.ceil(versuch.warten / 1000) };
 	if (!(await verifyPassword(cred.hash, password))) {
-		await registerFailure(personId);
 		await audit({ category: 'security', action: 'password.confirm_failed', actorId: personId, ip });
 		return { ok: false, reason: 'wrong' };
 	}
+	await versuchZuruecknehmen(personId, versuch);
 	return { ok: true };
 }
 
@@ -568,7 +568,8 @@ export async function changePassword(input: {
 	const passwordHash = await hashPassword(input.next);
 	await db
 		.update(localCredentials)
-		.set({ passwordHash, passwordChangedAt: new Date(), failedAttempts: 0, lastFailedAt: null })
+		// Fehlversuche bleiben stehen: Sie gelten auch für den zweiten Faktor
+		.set({ passwordHash, passwordChangedAt: new Date() })
 		.where(eq(localCredentials.personId, input.personId));
 	const { endOtherSessions } = await import('./session.ts');
 	const beendet = await endOtherSessions(input.personId, input.keepSessionId);

@@ -112,13 +112,12 @@ export async function mitCodeBestaetigen(
 	const s = locals.session;
 	if (!p || !s || s.authMethod !== 'local' || locals.teams)
 		return { ok: false, grund: 'nicht_moeglich' };
-	const wait = await secondFactorWait(p.id);
-	if (wait > 0) return { ok: false, grund: 'warten', sekunden: wait };
 	const code = eingabe.replace(/\s+/g, '');
 	const art: Bestaetigungsart = /^\d{6}$/.test(code) ? 'totp' : 'code';
-	const ok =
+	const r =
 		art === 'totp' ? await verifyTotpForPerson(p.id, code) : await useRecoveryCode(p.id, code);
-	if (!ok) {
+	if (!r.ok) {
+		if (r.warten > 0) return { ok: false, grund: 'warten', sekunden: r.warten };
 		await fehlversuch(p.id, art, ip);
 		return { ok: false, grund: 'falsch' };
 	}
