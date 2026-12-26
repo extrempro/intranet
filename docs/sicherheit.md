@@ -483,11 +483,11 @@ Die Korrekturen sind mit Wegwerf-Commits selbst nachgeprüft, nicht noch einmal 
 
 Umfang: alles seit der letzten Gesamtprüfung (0.47.2), vor allem Infoterminals, Aufbereitung der Bilder, geführte Einrichtung und Filter, mit Gegenprüfung zentraler alter Funde. Geprüft wurde Version 0.52.1 als eigene Instanz (Produktions-Build, PostgreSQL mit RLS) mit zwei Mandanten und Konten je Rolle, dazu eine leere Instanz für Einrichtung und lokale Anmeldung.
 
-**In dieser Version behoben:** ein Fund aus der eigenen Prüfung, mit Test (`anmeldung-wartezeit.db.test.ts`) und live nachgeprüft. Die Beschreibung folgt hier, sobald die Version überall ausgerollt ist (Regel: Funde erst veröffentlichen, wenn behoben und ausgerollt).
+**In dieser Version behoben:** ein Fund aus der eigenen Prüfung, mit Test (`anmeldung-wartezeit.db.test.ts`) und live nachgeprüft. Beschreibung nachgetragen am 26.12.2026, nach dem Ausrollen.
 
-| #   | Bereich                     | Schwere | Stand   |
-| --- | --------------------------- | ------- | ------- |
-| E16 | Anmeldung mit lokalem Konto | niedrig | behoben |
+| #   | Fund                                                                                                                                                                                                                                                                                  | Schwere | Stand                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| E16 | Anmeldung mit lokalem Konto: Nach fünf falschen Passwörtern kam die Wartezeit nur bei Adressen mit lokalem Konto. Ohne Anmeldung ließ sich so herausfinden, wer ein lokales Konto hat (V6.3.8), gebremst durch die Grenze je IP. Passwörter und zweiter Faktor waren nicht betroffen. | niedrig | behoben: Adressen ohne lokales Konto bekommen dieselbe Wartezeit und dieselbe Meldung, auch bei gleichzeitigen Anfragen |
 
 Berührte Pfade aus `.github/sicherheitskritisch.txt`: `src/lib/server/auth/` (`local.ts`, `throttle.ts`).
 
@@ -506,11 +506,11 @@ Berührte Pfade aus `.github/sicherheitskritisch.txt`: `src/lib/server/auth/` (`
 
 ## Nachprüfung der Wartezeit nach Fehlversuchen (26.12.2026, Version 0.52.3)
 
-**In dieser Version behoben:** ein Fund, mit Tests (`zweiter-faktor-wartezeit.db.test.ts`) nachgeprüft. Die Beschreibung folgt hier, sobald die Version überall ausgerollt ist.
+**In dieser Version behoben:** ein Fund, mit Tests (`zweiter-faktor-wartezeit.db.test.ts`) nachgeprüft. Beschreibung nachgetragen am 26.12.2026, nach dem Ausrollen.
 
-| #   | Bereich                                          | Schwere | Stand   |
-| --- | ------------------------------------------------ | ------- | ------- |
-| E18 | Zweiter Faktor und Bestätigung mit lokalem Konto | mittel  | behoben |
+| #   | Fund                                                                                                                                                                                                                                                              | Schwere | Stand                                                                                               |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| E18 | Zweiter Faktor, Bestätigung und aktuelles Passwort: Gleichzeitige Anfragen umgingen die wachsende Wartezeit je Konto (V6.3.1). Außerdem setzte „Passwort ändern“ die Fehlversuche zurück. Voraussetzung war ein bekanntes Passwort oder eine übernommene Sitzung. | mittel  | behoben: Jeder Versuch zählt schon vor der Prüfung; „Passwort ändern“ lässt die Fehlversuche stehen |
 
 Berührte Pfade aus `.github/sicherheitskritisch.txt`: `src/lib/server/auth/` (`local.ts`, `bestaetigung.ts`).
 
@@ -519,6 +519,12 @@ Berührte Pfade aus `.github/sicherheitskritisch.txt`: `src/lib/server/auth/` (`
 **Nicht geprüft:** Passkey mit echter Antwort, Entra und Teams, mehrere Instanzen der Anwendung gleichzeitig.
 
 ## Nachprüfung neue Wiederherstellungscodes (26.12.2026, Version 0.52.4)
+
+**Fund aus der eigenen Prüfung,** Beschreibung nachgetragen am 26.12.2026, nach dem Ausrollen:
+
+| #   | Fund                                                                                                                                                                                                                                     | Schwere | Stand                |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------- |
+| E19 | „Neue Wiederherstellungscodes“ verlangte nur das Passwort. Mit übernommener Sitzung und bekanntem Passwort ließen sich so Codes erzeugen, die den zweiten Faktor ersetzen, und damit auch geschützte Aktionen der Verwaltung bestätigen. | mittel  | behoben: siehe unten |
 
 Neue Wiederherstellungscodes im Konto verlangen neben dem Passwort die erneute Anmeldung mit dem zweiten Faktor (V6, V7.5), weil die Codes ihn ersetzen. Danach geht ein Hinweis per E-Mail an die Person; die Codes stehen nicht darin. Reihenfolge: erst die Bestätigung, dann das Passwort (zählt als Fehlversuch wie bisher). Betreiber-Konten erreichen dafür nur die drei JSON-Anfragen des Dialogs unter `/bestaetigen` (Status, Passkey, Code; `betreiber-wege.ts`), nie eine Seite oder Daten des Intranets.
 
@@ -540,7 +546,7 @@ Berührte Pfade aus `.github/sicherheitskritisch.txt`: `src/lib/server/auth/*`, 
 
 **Gleichzeitige Anfragen:** Alles, was Passwort, zweiten Faktor oder den Abschluss einer Anmeldung ändert, sperrt zuerst die Zugangsdaten der Person und prüft dann, ob seine Grundlage noch gilt (`konto-sperre.ts`).
 
-**Unabhängiger Prüfer** (separater Agent, zwei Runden gegen eine laufende Instanz): In der ersten Runde konnten gleichzeitige Anfragen das Zurücksetzen überholen. Das ist vor der Veröffentlichung behoben; in der zweiten Runde gelang es in jeweils 40 bis 61 gezielten Läufen je Weg nicht mehr. Ohne Fund: Rechte (normale Person, Mandanten-Admin, Betreiber, „Ansicht als …“), CSRF, manipulierte IDs, Last mit 200 bis 300 gleichzeitigen Anfragen, normale Abläufe der Anmeldung.
+**Unabhängiger Prüfer** (separater Agent, zwei Runden gegen eine laufende Instanz): In der ersten Runde konnten gleichzeitige Anfragen das Zurücksetzen überholen. Das ist vor der Veröffentlichung behoben; in der zweiten Runde gelang es in jeweils 40 bis 61 gezielten Läufen je Weg nicht mehr. Zwei ältere Hinweise (niedrig, jeweils nur mit bekanntem Passwort) sind mitbehoben: Eine zweite, parallel begonnene Einrichtung blieb nach dem Abschluss der ersten offen, und „Passwort ändern“ beendete halbfertige Anmeldungen nicht. Diese beiden Korrekturen sind selbst nachgeprüft. Ohne Fund: Rechte (normale Person, Mandanten-Admin, Betreiber, „Ansicht als …“), CSRF, manipulierte IDs, Last mit 200 bis 300 gleichzeitigen Anfragen, normale Abläufe der Anmeldung.
 
 Tests: `zweiter-faktor-zuruecksetzen.db.test.ts`, Browser-Test `zweiter-faktor-zuruecksetzen.spec.ts`.
 
