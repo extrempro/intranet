@@ -53,13 +53,18 @@ bash ../e2e/start.sh stop   # stoppen und Testdaten löschen
 
 ### Prüfungen in GitHub Actions
 
-| Workflow      | Prüft                                                                                                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CI (`ci.yml`) | Typen, Lint, Formatierung, Tests mit Datenbank, Build, `npm audit`; Sicherung und Wiederherstellung; Container-Rauchtest; Trivy auf beide Images; Pflichtdokumente und Version; Browser-Tests und Lighthouse |
-| Sicherheit    | Opengrep (JavaScript/TypeScript, XSS, ReDoS, Dockerfile, Actions), Betterleaks im ganzen Git-Verlauf, Trivy auf Abhängigkeiten, Konfiguration und Secrets                                                    |
-| CodeQL        | statische Analyse von TypeScript/JavaScript und den Workflows (security-extended), Ergebnisse unter „Security → Code scanning“                                                                               |
+| Workflow      | Prüft                                                                                                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CI (`ci.yml`) | Typen, Lint, Formatierung, Tests mit Datenbank, Build, `npm audit`; Sicherung und Wiederherstellung; Container-Rauchtest; Trivy auf die Images; Pflichtdokumente und Version; Browser-Tests je Gerät, Lighthouse und ZAP |
+| Sicherheit    | Opengrep (JavaScript/TypeScript, XSS, ReDoS, Dockerfile, Actions), Betterleaks im ganzen Git-Verlauf, Trivy auf Abhängigkeiten, Konfiguration und Secrets                                                                |
+| CodeQL        | statische Analyse von TypeScript/JavaScript und den Workflows (security-extended), Ergebnisse unter „Security → Code scanning“                                                                                           |
 
 CI läuft auch täglich, Sicherheit und CodeQL wöchentlich, damit neu bekannte Lücken auffallen.
+
+Das Image der Mediathek (`video/`) baut und prüft die CI in Pull Requests und auf `main` nur, wenn sich
+`video/` oder die Prüfung selbst ändert, sonst im täglichen Lauf. Täglich prüft Trivy auch die
+veröffentlichten Images. Bei einem Fund: _Actions → Release → Run workflow_ mit `neu_bauen`; das baut
+die aktuelle Version ohne Zwischenspeicher neu, danach auf dem Server die Images neu laden.
 
 ## Betrieb
 
@@ -125,7 +130,8 @@ Jeder Pull Request mit sichtbaren Änderungen erhöht die Version in `package.js
 oben in `CHANGELOG.md` einen Eintrag in einfacher Sprache (Format steht in der Datei). Ein Test
 prüft, dass beide zusammenpassen. Im Intranet erscheint das unter „Neu im Intranet“ (Fußzeile).
 Nach dem Merge legt `.github/workflows/release.yml` ein GitHub-Release mit Tag `v<Version>` und
-demselben Text an und veröffentlicht die Images in der GitHub Container Registry.
+demselben Text an und veröffentlicht die Images in der GitHub Container Registry. Hat sich `video/`
+nicht geändert, bekommt das vorhandene Image der Mediathek die neue Version als weiteren Tag.
 
 ## Sicherheit
 
