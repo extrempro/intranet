@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.52.1 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.52.2 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -118,7 +118,7 @@ Für Personen ohne Microsoft-Konto. Angelegt durch die Verwaltung per Einladung.
   - keine Pflicht zu Zeichenarten, kein regelmäßiger Wechsel
   - Einfügen erlaubt (Passwortmanager), Stärkeanzeige
   - **Prüfung gegen bekannte Passwörter** über Have I Been Pwned (k-Anonymität: nur die ersten 5 Zeichen des SHA-1-Hashwerts werden übertragen). Ist der Dienst nicht erreichbar, wird das Passwort angenommen und der Vorfall protokolliert.
-- **Verzögerung** ab 5 Fehlversuchen mit wachsender Wartezeit, keine dauerhafte Sperre.
+- **Verzögerung** ab 5 Fehlversuchen mit wachsender Wartezeit je eingegebener Adresse, keine dauerhafte Sperre.
 - **Abmelden nach Inaktivität**: einstellbar (30 Minuten / 8 Stunden / 7 Tage).
 - **Link zum Zurücksetzen**: gültig 15 / 30 / 60 Minuten (einstellbar).
 

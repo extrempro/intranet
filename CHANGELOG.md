@@ -10,6 +10,11 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.52.2 · 26.12.2026 · Anmeldung verbessert
+
+- Anmeldung mit E-Mail-Adresse und Passwort: Die Wartezeit nach mehreren falschen Eingaben ist jetzt einheitlich. Für dich ändert sich beim Anmelden nichts.
+- Empfehlung für den Betrieb: Bitte zeitnah aktualisieren (Sicherheitsupdate).
+
 ## 0.52.1 · 26.12.2026 · Favoriten wieder gut zu sortieren
 
 - Behoben: Unter „Startseite anpassen“ überdeckten sich bei den Favoriten die Knöpfe zum Verschieben und Entfernen. Jetzt stehen sie nebeneinander und lassen sich auch auf dem Handy einzeln antippen.
