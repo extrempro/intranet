@@ -69,11 +69,13 @@ export interface ValidSession {
 export async function createSession(
 	personId: string,
 	authMethod: 'entra' | 'local',
-	meta: { userAgent?: string | null; ip?: string | null }
+	meta: { userAgent?: string | null; ip?: string | null },
+	/** Transaktion, in der die Voraussetzung der Anmeldung geprüft wurde */
+	tx: Pick<typeof db, 'insert'> = db
 ): Promise<{ token: string; expiresAt: Date }> {
 	const token = randomBytes(32).toString('base64url');
 	const expiresAt = new Date(Date.now() + MAX_AGE_MS);
-	await db.insert(sessions).values({
+	await tx.insert(sessions).values({
 		id: hashToken(token),
 		personId,
 		authMethod,

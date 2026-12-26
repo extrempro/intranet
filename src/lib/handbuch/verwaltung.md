@@ -32,9 +32,19 @@ Für andere System-Admins, gesperrte Konten und Betreiber-Konten gibt es keine A
 
 Fragt jemand nach seinen Daten (zum Beispiel nach dem Ausscheiden), öffnest du als System-Admin unter **Benutzer und Rollen** die Person und wählst unter **Auskunft** „Daten herunterladen“. Du bekommst dieselbe ZIP-Datei wie die Person unter **Konto → Meine Daten**. Vorher bestätigst du deine Anmeldung; der Export steht im Protokoll und die Person bekommt einen Hinweis.
 
+## Zweiter Faktor verloren
+
+Hat jemand mit lokalem Konto App, Passkey und alle Wiederherstellungscodes verloren, setzt du als System-Admin den zweiten Faktor zurück: unter **Benutzer und Rollen** bei der Person, bei Betreiber-Konten unter **Standorte**.
+
+1. Frag nach, ob die Bitte wirklich von der Person kommt, am besten persönlich oder am Telefon.
+2. **Zweiten Faktor zurücksetzen** wählen und deine Anmeldung bestätigen.
+3. Die Person bekommt eine E-Mail, legt über **Passwort vergessen?** ein neues Passwort fest und richtet den zweiten Faktor neu ein.
+
+Bisheriges Passwort, App, Passkeys und Codes gelten sofort nicht mehr. Für dein eigenes Konto geht das nicht; dafür brauchst du einen anderen System-Admin. Der **E-Mail-Versand** muss eingerichtet sein.
+
 ## Erneute Anmeldung
 
-Bei besonders wichtigen Änderungen fragt das Intranet noch einmal nach, ob wirklich du es bist: beim Vergeben und Entziehen von Rollen (auch Mandanten-Admins und Rollen aus Entra-Gruppen), beim Sperren und Freigeben von Konten, vor der „Ansicht als …“, bei den Einstellungen unter **Anmeldung**, beim **SMTP-Server** und beim Koppeln von **Infoterminals**. So kann niemand eine offen gelassene Sitzung dafür nutzen.
+Bei besonders wichtigen Änderungen fragt das Intranet noch einmal nach, ob wirklich du es bist: beim Vergeben und Entziehen von Rollen (auch Mandanten-Admins und Rollen aus Entra-Gruppen), beim Sperren und Freigeben von Konten, beim Zurücksetzen des zweiten Faktors, vor der „Ansicht als …“, bei den Einstellungen unter **Anmeldung**, beim **SMTP-Server** und beim Koppeln von **Infoterminals**. So kann niemand eine offen gelassene Sitzung dafür nutzen.
 
 - Mit **Microsoft-Konto** meldest du dich in einem kleinen Fenster noch einmal bei Microsoft an.
 - Mit **lokalem Konto** bestätigst du mit dem Code aus deiner Authenticator-App, einem Wiederherstellungscode oder deinem Passkey.

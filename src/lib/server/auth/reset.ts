@@ -13,8 +13,9 @@ import { and, count, eq, gt, isNull, lt, sql, TransactionRollbackError } from 'd
 import { audit } from '../audit.ts';
 import { randomToken, sha256Hex } from '../crypto.ts';
 import { db } from '../db/index.ts';
-import { localCredentials, passwordResets, persons } from '../db/schema.ts';
+import { localCredentials, passwordResets, pendingLogins, persons } from '../db/schema.ts';
 import { escapeHtml, mailConfigured, sendMail } from '../mail.ts';
+import { kontoSperren } from './konto-sperre.ts';
 import { passwordPolicy } from './local.ts';
 import { hashPassword } from './password.ts';
 import { endAllSessions } from './session.ts';
@@ -106,9 +107,9 @@ export async function requestPasswordReset(email: string, origin: string, ip: st
 		await sendMail({
 			to: person.email,
 			subject: 'Passwort für das Intranet zurücksetzen',
-			text: `Hallo ${person.displayName},\n\ndu hast ein neues Passwort für das Intranet angefordert. Leg es hier fest:\n${link}\n\nDer Link gilt ${resetMinutes} Minuten und nur einmal. Deinen zweiten Faktor brauchst du danach weiterhin.\n\nWarst du das nicht? Dann ignoriere diese E-Mail; dein Passwort bleibt unverändert.`,
+			text: `Hallo ${person.displayName},\n\ndu hast ein neues Passwort für das Intranet angefordert. Leg es hier fest:\n${link}\n\nDer Link gilt ${resetMinutes} Minuten und nur einmal. Dein zweiter Faktor ändert sich dadurch nicht.\n\nWarst du das nicht? Dann ignoriere diese E-Mail; dein Passwort bleibt unverändert.`,
 			// nosemgrep: javascript.lang.security.html-in-template-string -- Name und Link mit escapeHtml
-			html: `<p>Hallo ${escapeHtml(person.displayName)},</p><p>du hast ein neues Passwort für das Intranet angefordert. Leg es hier fest:</p><p><a href="${escapeHtml(link)}">Neues Passwort festlegen</a></p><p>Der Link gilt ${resetMinutes} Minuten und nur einmal. Deinen zweiten Faktor brauchst du danach weiterhin.</p><p>Warst du das nicht? Dann ignoriere diese E-Mail; dein Passwort bleibt unverändert.</p>`
+			html: `<p>Hallo ${escapeHtml(person.displayName)},</p><p>du hast ein neues Passwort für das Intranet angefordert. Leg es hier fest:</p><p><a href="${escapeHtml(link)}">Neues Passwort festlegen</a></p><p>Der Link gilt ${resetMinutes} Minuten und nur einmal. Dein zweiter Faktor ändert sich dadurch nicht.</p><p>Warst du das nicht? Dann ignoriere diese E-Mail; dein Passwort bleibt unverändert.</p>`
 		});
 		await audit({
 			category: 'security',
@@ -152,6 +153,7 @@ export async function completeReset(token: string, personId: string, password: s
 	const passwordHash = await hashPassword(password);
 	const ok = await db
 		.transaction(async (tx) => {
+			await kontoSperren(tx, personId);
 			const used = await tx
 				.update(passwordResets)
 				.set({ usedAt: new Date() })
@@ -175,6 +177,8 @@ export async function completeReset(token: string, personId: string, password: s
 				.returning({ personId: localCredentials.personId });
 			// Ohne Zugangsdaten (sollte es nicht geben): nichts verbrauchen
 			if (gesetzt.length !== 1) tx.rollback();
+			// Mit dem alten Passwort begonnene Anmeldungen gelten nicht weiter
+			await tx.delete(pendingLogins).where(eq(pendingLogins.personId, personId));
 			return true;
 		})
 		.catch((err) => {

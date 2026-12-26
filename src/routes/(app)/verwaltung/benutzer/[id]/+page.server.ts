@@ -11,6 +11,12 @@ import {
 	setPersonHidden,
 	UserError
 } from '#lib/server/users.ts';
+import {
+	zurueckgesetztText,
+	zweitenFaktorZuruecksetzen,
+	ZweiterFaktorFehler,
+	zweiterFaktorStand
+} from '#lib/server/auth/zweiter-faktor-zuruecksetzen.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -19,7 +25,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		const person = await getPerson(p, params.id);
 		// Ansicht als … (Kap. 14): nur System-Admins; Grund, falls es nicht geht
 		const ansicht = isSystemAdmin(p) ? { grund: await ansichtGrund(p, params.id) } : null;
-		return { person, ansicht };
+		return { person, ansicht, zweiterFaktor: await zweiterFaktorStand(p, params.id) };
 	} catch (err) {
 		if (err instanceof UserError) error(404, err.message);
 		throw err;
@@ -80,6 +86,22 @@ export const actions: Actions = {
 			throw err;
 		}
 		redirect(303, '/');
+	},
+	zweitenFaktorZuruecksetzen: async ({ locals, params, url, getClientAddress }) => {
+		const b = bestaetigungFehlt(locals);
+		if (b) return b;
+		try {
+			const r = await zweitenFaktorZuruecksetzen(
+				requirePrincipal(locals),
+				params.id,
+				url.origin,
+				getClientAddress()
+			);
+			return { zurueckgesetzt: zurueckgesetztText(r), mailFehlt: !r.mailVerschickt };
+		} catch (err) {
+			if (err instanceof ZweiterFaktorFehler) return fail(err.status, { fehler: err.message });
+			throw err;
+		}
 	},
 	freigeben: async ({ locals, params, getClientAddress }) =>
 		bestaetigungFehlt(locals) ??

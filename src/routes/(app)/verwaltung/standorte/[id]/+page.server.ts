@@ -9,6 +9,12 @@ import {
 	updateLocation
 } from '#lib/server/canteen.ts';
 import { mailConfigured } from '#lib/server/mail.ts';
+import { isSystemAdmin } from '#lib/server/auth/access.ts';
+import {
+	zurueckgesetztText,
+	zweitenFaktorZuruecksetzen,
+	ZweiterFaktorFehler
+} from '#lib/server/auth/zweiter-faktor-zuruecksetzen.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -16,7 +22,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	try {
 		return {
 			standort: await getLocationForAdmin(p, params.id),
-			mailBereit: await mailConfigured()
+			mailBereit: await mailConfigured(),
+			systemAdmin: isSystemAdmin(p)
 		};
 	} catch (err) {
 		if (err instanceof CanteenError) error(404, err.message);
@@ -27,6 +34,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 function wrap<T>(fn: () => Promise<T>) {
 	return fn().catch((err) => {
 		if (err instanceof CanteenError) return fail(400, { fehler: err.message });
+		if (err instanceof ZweiterFaktorFehler) return fail(err.status, { fehler: err.message });
 		throw err;
 	});
 }
@@ -73,6 +81,16 @@ export const actions: Actions = {
 				getClientAddress()
 			);
 			return { gesperrt: true };
+		});
+	},
+	zweitenFaktorZuruecksetzen: async ({ request, locals, url, getClientAddress }) => {
+		const p = requirePrincipal(locals);
+		const b = bestaetigungFehlt(locals);
+		if (b) return b;
+		const person = String((await request.formData()).get('person') ?? '');
+		return wrap(async () => {
+			const r = await zweitenFaktorZuruecksetzen(p, person, url.origin, getClientAddress());
+			return { zurueckgesetzt: zurueckgesetztText(r), mailFehlt: !r.mailVerschickt };
 		});
 	},
 	freigeben: async ({ request, locals, params, getClientAddress }) => {

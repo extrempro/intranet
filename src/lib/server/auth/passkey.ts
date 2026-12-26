@@ -14,6 +14,7 @@ import {
 import { and, eq } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { passkeys, persons } from '../db/schema.ts';
+import { anmeldungBesteht } from './konto-sperre.ts';
 import { resetFailures, secondFactorWait, updatePending, type Pending } from './local.ts';
 
 function rp(origin: string) {
@@ -61,15 +62,18 @@ export async function verifyRegistration(
 		});
 		if (!result.verified) return false;
 		const { credential } = result.registrationInfo;
-		await db.insert(passkeys).values({
-			id: credential.id,
-			personId: pending.personId,
-			publicKey: credential.publicKey,
-			counter: credential.counter,
-			transports: credential.transports ?? null,
-			name: name.trim().slice(0, 60) || 'Passkey'
+		return await db.transaction(async (tx) => {
+			if (!(await anmeldungBesteht(tx, pending))) return false;
+			await tx.insert(passkeys).values({
+				id: credential.id,
+				personId: pending.personId,
+				publicKey: credential.publicKey,
+				counter: credential.counter,
+				transports: credential.transports ?? null,
+				name: name.trim().slice(0, 60) || 'Passkey'
+			});
+			return true;
 		});
-		return true;
 	} catch (err) {
 		console.error('Passkey-Registrierung abgelehnt:', err);
 		return false;
@@ -162,7 +166,7 @@ export async function verifyDirect(
 	response: AuthenticationResponseJSON,
 	challenge: string,
 	origin: string
-): Promise<{ ok: true; personId: string } | { ok: false; warten?: number }> {
+): Promise<{ ok: true; personId: string; passkeyId: string } | { ok: false; warten?: number }> {
 	if (!response || typeof response.id !== 'string') return { ok: false };
 	const [cred] = await db
 		.select({
@@ -200,7 +204,7 @@ export async function verifyDirect(
 			.set({ counter: result.authenticationInfo.newCounter, lastUsedAt: new Date() })
 			.where(eq(passkeys.id, cred.id));
 		await resetFailures(cred.personId);
-		return { ok: true, personId: cred.personId };
+		return { ok: true, personId: cred.personId, passkeyId: cred.id };
 	} catch (err) {
 		console.error('Passwortlose Passkey-Anmeldung abgelehnt:', err);
 		return { ok: false };

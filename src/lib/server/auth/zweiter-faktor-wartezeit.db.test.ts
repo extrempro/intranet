@@ -123,7 +123,7 @@ describe.skipIf(!url)('Wartezeit beim zweiten Faktor', () => {
 		await local.verifyTotpForPerson(ID, falscherCode());
 		const vorher = await stand();
 		expect(vorher.n).toBe(1);
-		expect(await local.checkCurrentPassword(ID, PASSWORT, '192.0.2.1')).toEqual({ ok: true });
+		expect(await local.checkCurrentPassword(ID, PASSWORT, '192.0.2.1')).toMatchObject({ ok: true });
 		expect(await stand()).toEqual(vorher);
 		expect(await local.verifyTotpForPerson(ID, richtigerCode())).toEqual({ ok: true });
 		expect(await stand()).toEqual({ n: 0, zuletzt: null });

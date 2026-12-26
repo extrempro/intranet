@@ -77,7 +77,8 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
 			origin
 		);
 		if (!r.ok) return json({ ok: false, warten: r.warten }, { status: r.warten ? 429 : 400 });
-		await completePasskeyLogin(cookies, r.personId, meta);
+		if (!(await completePasskeyLogin(cookies, r.personId, r.passkeyId, meta)))
+			return json({ ok: false }, { status: 400 });
 		const ziel = safeReturnTo(String(body.ziel ?? '/'));
 		return json({ ok: true, ziel });
 	}
@@ -117,6 +118,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
 		);
 		if (!ok) return json({ ok: false }, { status: 400 });
 		const ziel = await completeLocalLogin(cookies, pending, { ...meta, method: 'passkey' });
+		if (!ziel) error(401, 'Anmeldung abgelaufen');
 		return json({ ok: true, ziel });
 	}
 

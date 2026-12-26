@@ -64,6 +64,6 @@ export const actions: Actions = {
 			ip: getClientAddress(),
 			method: 'setup'
 		});
-		redirect(303, ziel);
+		redirect(303, ziel ?? '/anmelden');
 	}
 };
