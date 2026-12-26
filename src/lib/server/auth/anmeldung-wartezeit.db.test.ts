@@ -108,18 +108,23 @@ describe.skipIf(!url)('Wartezeit bei der Anmeldung', () => {
 		const { useRecoveryCode: codePruefen } = await import('./local.ts');
 		const id = '00000000-0000-0000-0000-0000000000a3';
 		const ohneWartezeit: number[] = [];
+		let gepruefteRunden = 0;
 		for (let i = 0; i < 100; i++) {
 			await db.execute(sql`update local_credentials
 				set failed_attempts = 8, last_failed_at = now() - interval '1 hour' where person_id = ${id}`);
-			await Promise.all([
+			const [, code] = await Promise.all([
 				anmelden('ina@haus-a.test', PASSWORT, '192.0.2.1'),
 				codePruefen(id, 'AAAA-BBBB-CCCC')
 			]);
 			const [s] = await db.execute<{ alt: boolean }>(
 				sql`select last_failed_at < now() - interval '1 minute' as alt from local_credentials where person_id = ${id}`
 			);
-			if (s.alt) ohneWartezeit.push(i);
+			// Ein wegen der Wartezeit abgewiesener Code wurde nicht geprüft und zählt nicht
+			const geprueft = !code.ok && code.warten === 0;
+			if (geprueft) gepruefteRunden++;
+			if (geprueft && s.alt) ohneWartezeit.push(i);
 		}
+		expect(gepruefteRunden).toBeGreaterThan(0);
 		expect(ohneWartezeit).toEqual([]);
 	});
 });
