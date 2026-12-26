@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { passwordMessage } from '#lib/password.ts';
 import { checkNewPassword, passwordPolicy } from '#lib/server/auth/local.ts';
+import { geraetMerken } from '#lib/server/auth/geraet.ts';
 import { completeReset, findReset } from '#lib/server/auth/reset.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -17,7 +18,7 @@ export const load: PageServerLoad = async ({ params, locals, setHeaders }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ params, request, getClientAddress }) => {
+	default: async ({ params, request, cookies, getClientAddress }) => {
 		const reset = await findReset(params.token);
 		const abgelaufen = 'Dieser Link gilt nicht mehr. Fordere bitte einen neuen an.';
 		if (!reset) return fail(410, { fehler: abgelaufen });
@@ -32,6 +33,8 @@ export const actions: Actions = {
 
 		if (!(await completeReset(params.token, reset.personId, password, ip)))
 			return fail(410, { fehler: abgelaufen });
+		// Das Postfach gehört der Person: Fremde Fehlversuche halten sie hier nicht mehr auf
+		await geraetMerken(cookies, reset.personId);
 		redirect(303, '/anmelden?passwort-geaendert');
 	}
 };

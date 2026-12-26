@@ -4,6 +4,7 @@ import { and, eq, or } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { passkeys, pendingLogins } from '../db/schema.ts';
 import { anmeldungBesteht, kontoSperren } from './konto-sperre.ts';
+import { geraetMerken } from './geraet.ts';
 import { activatePerson, pendingCookieLoeschen, personBasics, type Pending } from './local.ts';
 import { createSession, setSessionCookie } from './session.ts';
 
@@ -33,6 +34,7 @@ export async function completeLocalLogin(
 	if (!session) return null;
 	await activatePerson(pending.personId);
 	setSessionCookie(cookies, session.token, session.expiresAt);
+	await geraetMerken(cookies, pending.personId);
 	const person = await personBasics(pending.personId);
 	await audit({
 		category: 'security',
@@ -62,6 +64,7 @@ export async function completePasskeyLogin(
 	});
 	if (!session) return false;
 	setSessionCookie(cookies, session.token, session.expiresAt);
+	await geraetMerken(cookies, personId);
 	const person = await personBasics(personId);
 	await audit({
 		category: 'security',

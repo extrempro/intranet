@@ -7,7 +7,6 @@ import {
 	getPending,
 	personBasics,
 	replaceRecoveryCodes,
-	secondFactorWait,
 	updatePending
 } from '#lib/server/auth/local.ts';
 import {
@@ -76,7 +75,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
 			challenge,
 			origin
 		);
-		if (!r.ok) return json({ ok: false, warten: r.warten }, { status: r.warten ? 429 : 400 });
+		if (!r.ok) return json({ ok: false }, { status: 400 });
 		if (!(await completePasskeyLogin(cookies, r.personId, r.passkeyId, meta)))
 			return json({ ok: false }, { status: 400 });
 		const ziel = safeReturnTo(String(body.ziel ?? '/'));
@@ -106,8 +105,6 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
 	if (body.aktion === 'anmelden-optionen' || body.aktion === 'anmelden') {
 		const pending = await getPending(cookies, 'mfa');
 		if (!pending) error(401, 'Anmeldung abgelaufen');
-		const wait = await secondFactorWait(pending.personId);
-		if (wait > 0) return json({ ok: false, warten: wait }, { status: 429 });
 		if (body.aktion === 'anmelden-optionen') {
 			return json(await authenticationOptions(pending, origin));
 		}

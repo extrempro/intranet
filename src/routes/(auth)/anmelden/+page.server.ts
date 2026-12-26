@@ -44,11 +44,11 @@ export const actions: Actions = {
 				email,
 				lokalFehler: `Zu viele Anmeldeversuche von hier. Versuch es bitte in ${wait(loginLimit.retryAfter(ip))} noch einmal.`
 			});
-		const result = await loginWithPassword(email, password, ip);
+		const result = await loginWithPassword(email, password, ip, cookies);
 		if (!result.ok) {
 			const lokalFehler =
 				result.reason === 'wait'
-					? `Zu viele Fehlversuche. Warte bitte ${result.seconds} Sekunden und versuch es dann noch einmal.`
+					? `Zu viele Fehlversuche. Warte bitte ${result.seconds} Sekunden und versuch es dann noch einmal. Oder nimm einen Passkey bzw. „Passwort vergessen?“.`
 					: 'E-Mail-Adresse oder Passwort stimmen nicht.';
 			return fail(result.reason === 'wait' ? 429 : 400, { email, lokalFehler });
 		}

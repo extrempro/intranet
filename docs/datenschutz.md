@@ -1,6 +1,6 @@
 # Datenschutz
 
-Stand: Version 0.52.0
+Stand: Version 0.53.1
 
 Welche Daten über Personen das Intranet verarbeitet, wozu, wer sie sieht und wann sie gelöscht werden. Grundlage für das Verzeichnis der Verarbeitungstätigkeiten, die Unterlage für den Betriebsrat und die Datenschutzhinweise. Rechtliche Bewertungen trifft die Datenschutzbeauftragte bzw. der Betreiber; was noch zu klären ist, steht als **[OFFEN]**.
 
@@ -62,6 +62,7 @@ Weitere Regeln:
 - Infoterminals zeigen freigegebene Inhalte ohne Anmeldung, auch Gästen. Sie speichern nichts über Personen, die sie benutzen; zum Gerät werden Name, Standort und letzter Kontakt gespeichert, bis es entfernt wird. Der Kontakt eines Standorts erscheint dort nicht. Stehen Namen in einem Plan oder Beitrag, sind sie nach dem Freigeben für alle lesbar; darauf weisen Formular und Handbuch hin.
 - Beiträge gehören der Einheit und bleiben beim Deaktivieren eines Kontos erhalten.
 - Reaktionen: nur „hat reagiert“ wird gespeichert, angezeigt nur die Anzahl – auch der Verwaltung.
+- Lokale Konten: Ein Cookie merkt sich 180 Tage, dass sich ein Konto an diesem Gerät angemeldet hat (nur Zeitpunkt und Signatur, kein Name). Zweck ist allein der Schutz vor dem Aussperren durch fremde Fehlversuche. Es bleibt nach dem Abmelden und verliert mit einer Passwortänderung seine Wirkung. Zur Person speichert die Datenbank Zahl und Zeitpunkt der letzten Fehlversuche, getrennt nach bekannten und unbekannten Geräten; beides steht in „Meine Daten“.
 - Offline gespeicherte Pläne liegen auf dem Gerät und werden beim Abmelden gelöscht.
 - Sicherungen enthalten gelöschte Daten bis zum Ablauf ihrer Aufbewahrung (`docs/inbetriebnahme.md`, Sicherung).
 

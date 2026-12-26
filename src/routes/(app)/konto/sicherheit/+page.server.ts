@@ -2,6 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { audit } from '#lib/server/audit.ts';
 import { bestaetigungFehlt } from '#lib/server/auth/bestaetigung.ts';
+import { geraetMerken } from '#lib/server/auth/geraet.ts';
 import {
 	changePassword,
 	checkCurrentPassword,
@@ -102,7 +103,7 @@ export const actions: Actions = {
 		};
 	},
 
-	passwort: async ({ request, locals, getClientAddress }) => {
+	passwort: async ({ request, locals, cookies, getClientAddress }) => {
 		if (!locals.person || !locals.session || locals.session.authMethod !== 'local') error(403);
 		const f = await request.formData();
 		const r = await changePassword({
@@ -124,6 +125,7 @@ export const actions: Actions = {
 							: passwordMessage(r.reason, (await passwordPolicy()).minLength);
 			return fail(r.reason === 'wait' ? 429 : 400, { bereich: 'passwort', fehler });
 		}
+		await geraetMerken(cookies, locals.person.id);
 		return {
 			bereich: 'passwort',
 			passwortGeaendert:

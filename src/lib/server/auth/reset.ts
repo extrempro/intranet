@@ -5,7 +5,8 @@
  *   wird im Hintergrund bearbeitet.
  * - Im Link steht ein zufälliges Token; gespeichert wird nur sein SHA-256.
  *   Gültig 15/30/60 Minuten (Verwaltung → Anmeldung), nur einmal.
- * - Höchstens 3 Links je Konto und Stunde, je IP 10 Anfragen je Stunde.
+ * - Höchstens 3 gültige Links je Konto, je IP 10 Anfragen je Stunde. Abgelaufene zählen
+ *   nicht: Sonst könnten fremde Anfragen die Person ohne nutzbaren Link lassen.
  * - Nach dem Zurücksetzen enden alle Sitzungen; der zweite Faktor bleibt
  *   nötig. Die Person bekommt eine Bestätigung per E-Mail.
  */
@@ -16,11 +17,11 @@ import { db } from '../db/index.ts';
 import { localCredentials, passwordResets, pendingLogins, persons } from '../db/schema.ts';
 import { escapeHtml, mailConfigured, sendMail } from '../mail.ts';
 import { kontoSperren } from './konto-sperre.ts';
-import { passwordPolicy } from './local.ts';
+import { KEINE_FEHLVERSUCHE, passwordPolicy } from './local.ts';
 import { hashPassword } from './password.ts';
 import { endAllSessions } from './session.ts';
 
-const PER_PERSON_HOUR = 3;
+const GUELTIG_JE_PERSON = 3;
 const PER_IP_HOUR = 10;
 const ipHits = new Map<string, number[]>();
 
@@ -83,10 +84,11 @@ export async function requestPasswordReset(email: string, origin: string, ip: st
 			.where(
 				and(
 					eq(passwordResets.personId, person.id),
-					gt(passwordResets.createdAt, sql`now() - interval '1 hour'`)
+					isNull(passwordResets.usedAt),
+					gt(passwordResets.expiresAt, new Date())
 				)
 			);
-		if (n >= PER_PERSON_HOUR) {
+		if (n >= GUELTIG_JE_PERSON) {
 			await audit({
 				category: 'security',
 				action: 'password.reset_throttled',
@@ -172,7 +174,7 @@ export async function completeReset(token: string, personId: string, password: s
 				.where(and(eq(passwordResets.personId, personId), isNull(passwordResets.usedAt)));
 			const gesetzt = await tx
 				.update(localCredentials)
-				.set({ passwordHash, passwordChangedAt: new Date(), failedAttempts: 0, lastFailedAt: null })
+				.set({ passwordHash, passwordChangedAt: new Date(), ...KEINE_FEHLVERSUCHE })
 				.where(eq(localCredentials.personId, personId))
 				.returning({ personId: localCredentials.personId });
 			// Ohne Zugangsdaten (sollte es nicht geben): nichts verbrauchen

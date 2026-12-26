@@ -11,6 +11,14 @@ export function requiredWaitMs(failedAttempts: number): number {
 	return Math.min(2 ** exp * 1000, MAX_WAIT_MS);
 }
 
+/** Nach einem Tag ohne Fehlversuch beginnt die Zählung neu */
+const RUHE_MS = 24 * 60 * 60 * 1000;
+
+/** Fehlversuche, die noch zählen */
+export function gueltigeVersuche(anzahl: number, zuletzt: Date | null, jetzt = Date.now()): number {
+	return zuletzt && jetzt - zuletzt.getTime() >= RUHE_MS ? 0 : anzahl;
+}
+
 /** Restliche Wartezeit in ms; 0 = darf versuchen. */
 export function remainingWaitMs(
 	failedAttempts: number,
@@ -33,9 +41,10 @@ export function versuchOhneKonto(adresse: string, jetzt = Date.now()): number {
 	const bisher = ohneKonto.get(adresse);
 	const warten = bisher ? remainingWaitMs(bisher.anzahl, bisher.zuletzt, jetzt) : 0;
 	if (warten > 0) return warten;
+	const vorher = bisher ? gueltigeVersuche(bisher.anzahl, bisher.zuletzt, jetzt) : 0;
 	// Neu einfügen, damit der älteste Eintrag vorne steht
 	ohneKonto.delete(adresse);
-	ohneKonto.set(adresse, { anzahl: (bisher?.anzahl ?? 0) + 1, zuletzt: new Date(jetzt) });
+	ohneKonto.set(adresse, { anzahl: vorher + 1, zuletzt: new Date(jetzt) });
 	if (ohneKonto.size > MAX_ADRESSEN) ohneKonto.delete(ohneKonto.keys().next().value as string);
 	return 0;
 }

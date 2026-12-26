@@ -15,7 +15,7 @@ import { and, eq } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { passkeys, persons } from '../db/schema.ts';
 import { anmeldungBesteht } from './konto-sperre.ts';
-import { resetFailures, secondFactorWait, updatePending, type Pending } from './local.ts';
+import { resetFailures, updatePending, type Pending } from './local.ts';
 
 function rp(origin: string) {
 	return { origin, rpID: new URL(origin).hostname };
@@ -159,14 +159,14 @@ export async function directOptions(origin: string) {
 
 /**
  * Prüft eine passwortlose Anmeldung. Gibt die Person zurück oder einen Grund.
- * Nur aktive lokale Konten; die Sperre nach Fehlversuchen gilt wie beim
- * zweiten Faktor.
+ * Nur aktive lokale Konten. Ohne Wartezeit nach Fehlversuchen: Ein Passkey lässt sich
+ * nicht erraten, und Fremde könnten die Person sonst aussperren.
  */
 export async function verifyDirect(
 	response: AuthenticationResponseJSON,
 	challenge: string,
 	origin: string
-): Promise<{ ok: true; personId: string; passkeyId: string } | { ok: false; warten?: number }> {
+): Promise<{ ok: true; personId: string; passkeyId: string } | { ok: false }> {
 	if (!response || typeof response.id !== 'string') return { ok: false };
 	const [cred] = await db
 		.select({
@@ -182,8 +182,6 @@ export async function verifyDirect(
 		.innerJoin(persons, eq(persons.id, passkeys.personId))
 		.where(eq(passkeys.id, response.id));
 	if (!cred || cred.authSource !== 'local' || cred.status !== 'active') return { ok: false };
-	const warten = await secondFactorWait(cred.personId);
-	if (warten > 0) return { ok: false, warten };
 	try {
 		const result = await verifyAuthenticationResponse({
 			response,

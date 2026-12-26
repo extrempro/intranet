@@ -3,7 +3,14 @@
  * Schlüssel: ENCRYPTION_KEY, 32 Byte als base64 (erzeugen: openssl rand -base64 32).
  * Format: v1.<iv>.<tag>.<ciphertext>, jeweils base64url.
  */
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import {
+	createCipheriv,
+	createDecipheriv,
+	createHash,
+	createHmac,
+	hkdfSync,
+	randomBytes
+} from 'node:crypto';
 
 function loadKey(raw = process.env.ENCRYPTION_KEY): Buffer {
 	if (!raw) throw new Error('ENCRYPTION_KEY ist nicht gesetzt');
@@ -38,6 +45,12 @@ export function decryptSecret(value: string, rawKey?: string): Uint8Array {
 
 export function sha256Hex(value: string): string {
 	return createHash('sha256').update(value).digest('hex');
+}
+
+/** Signatur (HMAC-SHA-256) mit einem eigenen, aus ENCRYPTION_KEY abgeleiteten Schlüssel je Zweck. */
+export function signieren(zweck: string, text: string, rawKey?: string): string {
+	const schluessel = hkdfSync('sha256', loadKey(rawKey), '', `intranet:${zweck}`, 32);
+	return createHmac('sha256', Buffer.from(schluessel)).update(text).digest('base64url');
 }
 
 /** Zufälliges Token für Links und Cookies. */
