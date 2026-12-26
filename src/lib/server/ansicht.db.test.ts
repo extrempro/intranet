@@ -5,6 +5,7 @@
  */
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { berlinNow } from '../canteen.ts';
 import type { Principal } from './auth/access.ts';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -193,7 +194,8 @@ describe.skipIf(!url)('Ansicht als …', () => {
 	});
 
 	it('interne Termine: nur Titel und Zeit', async () => {
-		const heute = new Date().toISOString().slice(0, 10);
+		// Wie die Anwendung in deutscher Zeit, sonst scheitert der Test kurz nach Mitternacht
+		const heute = berlinNow().date;
 		await db.execute(sql`
 			insert into events (id, tenant_id, unit_id, title, date, all_day, place, description, team_scope, created_by)
 			values ('00000000-0000-0000-0000-0000000000e1', ${T}, ${ABT}, 'Teamfrühstück', ${heute}, true,
