@@ -244,7 +244,7 @@ Umfang: alles seit Version 0.10.1, besonders Bereiche ohne eigene Nachprüfung (
 
 ## Nachprüfung Scanner (13.12.2026)
 
-- **DAST:** OWASP ZAP 2.17.1 (Prüfsumme aus der offiziellen Versionsliste) läuft in der CI in einem eigenen Job (bis 0.52.1 nach den Browser-Tests) gegen das E2E-Image mit Testdaten, angemeldet als System-Admin (`e2e/zap/plan.yaml`). Nur passiv: Spider ohne Formulare, passive Regeln, keine Angriffe. Die Auswertung (`e2e/zap/auswerten.mjs`) schlägt bei jedem Fund ab Risiko „Low“ fehl, außer bei diesen, bewusst ausgenommenen:
+- **DAST:** OWASP ZAP 2.17.1 (Prüfsumme aus der offiziellen Versionsliste) läuft in der CI nach den Browser-Tests (seit 26.12.2026 nach denen am PC) gegen das E2E-Image mit Testdaten, angemeldet als System-Admin (`e2e/zap/plan.yaml`). Nur passiv: Spider ohne Formulare, passive Regeln, keine Angriffe. Die Auswertung (`e2e/zap/auswerten.mjs`) schlägt bei jedem Fund ab Risiko „Low“ fehl, außer bei diesen, bewusst ausgenommenen:
   - fehlende CSRF-Tokens: Der Schutz läuft über die Origin-Prüfung von SvelteKit.
   - `style-src 'unsafe-inline'` in der CSP: akzeptiert (P2).
   - `X-Content-Type-Options` fehlt an den festen statischen Dateien des Builds: am Reverse Proxy setzen (inbetriebnahme.md, Kap. 5).
@@ -462,9 +462,9 @@ Unabhängiger Prüfer (separater Agent ohne Kenntnis der Absicht), vor der Verö
 | P33 | Das neue Skript lag im Entwurf außerhalb der überwachten Pfade.                                                              | niedrig | behoben: liegt unter `.github/`          |
 | P34 | Ein Fehler bei einem Image brach die anderen Images des Release ab.                                                          | niedrig | behoben: `fail-fast: false`              |
 
-Ohne Fund: alle 400 Ergebnis-Kombinationen der beiden Sammeljobs mit den echten Skripten, Umbenennungen und ungewöhnliche Dateinamen, Einschleusen über Eingaben, Tags und Matrix, Verhalten bei Fehlern der Registry. Die Korrekturen sind selbst nachgeprüft, nicht noch einmal vom Prüfer.
+Ohne Fund: alle Ergebnis-Kombinationen der beiden Sammeljobs mit den echten Skripten, Umbenennungen und ungewöhnliche Dateinamen, Einschleusen über Eingaben, Tags und Matrix, Verhalten bei Fehlern der Registry. Die Korrekturen sind selbst nachgeprüft, nicht noch einmal vom Prüfer.
 
-Grenzen: Der Herkunftsnachweis belegt Workflow und Branch, nicht den Inhalt von `video/`; wer Pakete schreiben darf, könnte einen Tag umhängen. Lighthouse und ZAP sehen nur noch die Testdaten aus `e2e/seed.sql`, nicht mehr die in den Browser-Tests angelegten Inhalte. Nicht vorab geprüft: das Übernehmen eines Images im echten Release.
+Grenzen: Der Herkunftsnachweis belegt Workflow und Branch, nicht den Inhalt von `video/`; wer Pakete schreiben darf, könnte einen Tag umhängen. Lighthouse und ZAP sehen neben den Testdaten nur noch die Inhalte, die die Browser-Tests am PC anlegen, nicht mehr die aller drei Geräte. Nicht vorab geprüft: das Übernehmen eines Images im echten Release.
 
 ## Stand je ASVS-Kapitel (5.0)
 

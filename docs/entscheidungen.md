@@ -4,7 +4,7 @@ Neueste oben. Je Eintrag: Entscheidung, Grund, Version.
 
 ## Prüfungen aufgeteilt, Image der Mediathek nur bei Bedarf (nach 0.52.1)
 
-- **Entscheidung:** Die CI baut das Image der Mediathek in Pull Requests nur, wenn sich `video/` oder die Prüfung selbst ändert, dazu täglich. Der Release übernimmt ein vorhandenes Image mit gleichem Inhalt von `video/` (Tag `inhalt-<Git-Prüfsumme>`), wenn sein Herkunftsnachweis gültig ist. Browser-Tests laufen je Gerät in einem eigenen Job mit eigener Datenbank, Lighthouse und ZAP daneben. `docker` und `e2e` bleiben als Pflichtprüfungen und fassen die Teile zusammen.
+- **Entscheidung:** Die CI baut das Image der Mediathek in Pull Requests nur, wenn sich `video/` oder die Prüfung selbst ändert, dazu täglich. Der Release übernimmt ein vorhandenes Image mit gleichem Inhalt von `video/` (Tag `inhalt-<Git-Prüfsumme>`), wenn sein Herkunftsnachweis gültig ist. Browser-Tests laufen je Gerät in einem eigenen Job mit eigener Datenbank, Lighthouse und ZAP nach denen am PC. `docker` und `e2e` bleiben als Pflichtprüfungen und fassen die Teile zusammen.
 - **Grund:** Ein Pull Request wartete rund 18 Minuten, davon über 10 auf ein unverändertes Image. Ohne Zwischenspeicher dauerte auch der Release bis zu einer halben Stunde.
 - **Folge:** Dasselbe Image der Mediathek kann mehrere Versionen tragen. Neue Korrekturen im Basis-Image kommen erst mit einem Neubau hinein; deshalb prüft Trivy täglich die veröffentlichten Images, und der Release hat den Schalter `neu_bauen`. Neue Geräte in `e2e/playwright.config.ts` müssen auch in die Matrix in `ci.yml`.
 - **Version:** nach 0.52.1

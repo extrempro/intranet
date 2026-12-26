@@ -260,7 +260,8 @@ jobs:
   # Browser-Tests (Playwright) gegen das gebaute Image mit Testdaten:
   # wichtige Seiten auf PC, Tablet und Handy mit axe (WCAG 2.2 AA) und ohne
   # waagerechtes Scrollen, Rechte und Mandantentrennung, Beitrag mit Entwurf,
-  # Hub-Pflege. Je Gerät ein eigener Job mit eigener Datenbank.
+  # Hub-Pflege. Je Gerät ein eigener Job mit eigener Datenbank. Am PC danach
+  # Lighthouse (Barrierefreiheit, Best Practices, Leistung) und ZAP.
   browser:
     runs-on: ubuntu-latest
     strategy:
@@ -288,48 +289,17 @@ jobs:
         env:
           GERAET: ${{ matrix.geraet }}
         run: npx playwright test --project="$GERAET"
-      - name: Logs der Anwendung
-        if: ${{ failure() }}
-        run: bash e2e/start.sh logs
-      - name: Berichte hochladen
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-berichte-${{ matrix.geraet }}
-          path: |
-            e2e/playwright-report
-            e2e/test-results
-          retention-days: 14
-          if-no-files-found: ignore
-      - name: Aufräumen
-        if: ${{ always() }}
-        run: bash e2e/start.sh stop
-
-  # Lighthouse (Barrierefreiheit, Best Practices, Leistung) und ZAP gegen eine
-  # eigene Testinstanz
-  messung:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '^26.15.1'
-      - name: Abhängigkeiten der Browser-Tests
-        working-directory: e2e
-        run: npm ci
-      - name: Chromium installieren
-        working-directory: e2e
-        run: npx playwright install --with-deps chromium
-      - name: Anwendung mit Testdaten starten
-        run: bash e2e/start.sh
+      # Lighthouse und ZAP einmal, nach den Tests am PC: So prüfen sie auch die Inhalte,
+      # die die Tests angelegt haben
       - name: Lighthouse
+        if: ${{ !cancelled() && matrix.geraet == 'pc' }}
         working-directory: e2e
         run: npx lhci autorun
       # DAST (Schutzbedarf hoch): ZAP gegen die laufende Testinstanz, angemeldet,
       # nur passiv (e2e/zap/plan.yaml). Release 2.17.1 vom 20.11.2026, Prüfsumme
       # aus ZapVersions.xml (zaproxy/zap-admin).
       - name: DAST mit ZAP
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.geraet == 'pc' }}
         env:
           ZAP_VERSION: 2.17.1
           ZAP_SHA256: 422ef5424c291a6ed7154894e83df3f4e6fbad511465c0ceaf0fc47b0eb24a58
@@ -350,8 +320,10 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-berichte-messung
+          name: e2e-berichte-${{ matrix.geraet }}
           path: |
+            e2e/playwright-report
+            e2e/test-results
             e2e/lighthouse
             /tmp/zap-bericht
           retention-days: 14
@@ -360,17 +332,16 @@ jobs:
         if: ${{ always() }}
         run: bash e2e/start.sh stop
 
-  # Pflichtprüfung „e2e“ (Branch-Schutz): fasst browser und messung zusammen.
+  # Pflichtprüfung „e2e“ (Branch-Schutz): fasst die Geräte zusammen.
   # Läuft immer, denn ein übersprungener Job gälte als bestanden.
   e2e:
     if: ${{ always() }}
-    needs: [browser, messung]
+    needs: browser
     runs-on: ubuntu-latest
     steps:
       - name: Ergebnisse prüfen
         env:
           BROWSER: ${{ needs.browser.result }}
-          MESSUNG: ${{ needs.messung.result }}
         run: |
-          echo "browser $BROWSER, messung $MESSUNG"
-          [ "$BROWSER" = "success" ] && [ "$MESSUNG" = "success" ]
+          echo "browser $BROWSER"
+          [ "$BROWSER" = "success" ]
