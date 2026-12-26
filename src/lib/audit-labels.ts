@@ -48,6 +48,7 @@ const LABELS: Record<string, string> = {
 	'reauth.failed': 'Erneute Anmeldung fehlgeschlagen',
 	'reauth.success': 'Anmeldung erneut bestätigt',
 	'recovery_codes.regenerated': 'Wiederherstellungscodes erneuert',
+	'recovery_codes.mail_failed': 'Hinweis auf neue Wiederherstellungscodes nicht zugestellt',
 	'role.grant': 'Rolle vergeben',
 	'role.revoke': 'Rolle entzogen',
 	'session.ended': 'Sitzung beendet',

@@ -16,3 +16,5 @@ Das gilt nur für **lokale Konten** (Anmeldung mit E-Mail-Adresse und Passwort).
 Danach bist du auf allen Geräten abgemeldet, und du bekommst eine Bestätigung per E-Mail. Hast du das nicht selbst ausgelöst, melde dich bitte sofort bei der IT.
 
 Hast du auch deinen zweiten Faktor verloren, nutze einen deiner Wiederherstellungscodes oder wende dich an die IT.
+
+Neue Wiederherstellungscodes erzeugst du unter **Konto → Sicherheit**. Dafür brauchst du dein Passwort und deinen zweiten Faktor (App, Passkey oder einen noch gültigen Code). Du bekommst danach einen Hinweis per E-Mail.

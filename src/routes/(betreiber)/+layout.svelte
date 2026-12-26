@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import BestaetigenDialog from '#lib/components/BestaetigenDialog.svelte';
 	import FrageDialog from '#lib/components/FrageDialog.svelte';
 
 	let { data, children } = $props();
@@ -8,6 +9,7 @@
 </script>
 
 <FrageDialog />
+<BestaetigenDialog mitSeite={false} />
 
 <div class="flaeche akzent" style={data.akzent}>
 	<a class="skip" href="#inhalt">Zum Inhalt springen</a>

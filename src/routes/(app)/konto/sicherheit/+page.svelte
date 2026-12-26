@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import MitFrage from '#lib/components/MitFrage.svelte';
 	import NeuesPasswort from '#lib/components/NeuesPasswort.svelte';
 	let { data, form } = $props();
+	let erzeugt = $state(false);
 	const datum = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' });
 	const zeit = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -141,7 +143,20 @@
 			</ol>
 		{:else}
 			<p>Noch {data.restCodes} von 10 Codes übrig.</p>
-			<form method="POST" action="?/neueCodes" class="felder">
+			<!-- enhance: Nach der Bestätigung schickt der Dialog dasselbe Formular noch einmal ab -->
+			<form
+				method="POST"
+				action="?/neueCodes"
+				class="felder"
+				use:enhance={() => {
+					erzeugt = true;
+					return async ({ update }) => {
+						// Vor dem Dialog wieder freigeben, damit er das Formular absenden kann
+						erzeugt = false;
+						await update();
+					};
+				}}
+			>
 				{#if form && 'fehler' in form && !('bereich' in form)}
 					<p class="meldung fehler" role="alert">{form.fehler}</p>
 				{/if}
@@ -149,7 +164,11 @@
 					<span>Zur Bestätigung dein Passwort</span>
 					<input name="passwort" type="password" autocomplete="current-password" required />
 				</label>
-				<button class="knopf" type="submit">Neue Codes erzeugen</button>
+				<p class="hinweis">
+					Danach bestätigst du mit deinem zweiten Faktor. Die alten Codes gelten dann nicht mehr,
+					und du bekommst einen Hinweis per E-Mail.
+				</p>
+				<button class="knopf" type="submit" disabled={erzeugt}>Neue Codes erzeugen</button>
 			</form>
 		{/if}
 	{/if}

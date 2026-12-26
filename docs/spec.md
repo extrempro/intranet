@@ -1,6 +1,6 @@
 # Intranet – Spezifikation
 
-Stand: Version 0.52.3 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
+Stand: Version 0.52.4 · Grundlage: klickbarer Entwurf „Intranet-PWA“ (Main, Login, Betreiber) und die Entscheidungen aus der Entwurfsphase.
 
 Diese Spezifikation beschreibt, **was** das Intranet können soll und **welche Regeln** gelten. Wie es technisch umgesetzt wird, steht nur dort, wo es eine Entscheidung gibt (Stack, Betrieb, Sicherheit). Werte, die in der Verwaltung einstellbar sind, stehen mit ihrem **Standardwert** dabei.
 
@@ -112,7 +112,7 @@ Ein gemeinsames Intranet für mehrere Mandanten (Häuser) mit Neuigkeiten, Organ
 Für Personen ohne Microsoft-Konto. Angelegt durch die Verwaltung per Einladung.
 
 - **Zweiter Faktor Pflicht**: Authenticator-App (TOTP) oder Passkey.
-- **Wiederherstellungscodes**: 10 Einmalcodes, im Konto neu erzeugbar.
+- **Wiederherstellungscodes**: 10 Einmalcodes, im Konto neu erzeugbar mit Passwort und erneuter Anmeldung (zweiter Faktor, Kap. 15); die Person bekommt danach eine E-Mail.
 - **Passwortrichtlinie** (Standardwerte):
   - mindestens 12 Zeichen, bis 128 erlaubt, Leerzeichen erlaubt (Passphrasen)
   - keine Pflicht zu Zeichenarten, kein regelmäßiger Wechsel
@@ -588,7 +588,7 @@ Datenarten, Zwecke, Empfänger, Löschfristen und offene Punkte stehen in [daten
 - **Schutzbedarf: hoch**, weil das Intranet aus dem Internet erreichbar ist und Anwendungsberechtigungen in Microsoft Entra hält. Zusätzlich Pflicht: Nachweis der Berechtigungen bei anderen Systemen ([berechtigungen.md](berechtigungen.md)), automatischer Scan gegen die laufende Anwendung in der CI (DAST, passiv mit ZAP) und ein externer Penetrationstest vor dem Echtbetrieb und nach großen Änderungen (neue Anbindung mit Schreibrechten, neue öffentliche Route, neues Anmeldeverfahren).
 - **Authentisierung** nach Kap. 4; Passwörter mit Argon2id gehasht.
 - **Sitzungen**: sichere, HttpOnly-, SameSite-Cookies; Abmelden nach Inaktivität; Sitzungen beendbar.
-- **Erneute Anmeldung** vor kritischen Verwaltungsaktionen (Rollen vergeben und entziehen, Konten sperren und freigeben, Anmeldung und Entra, SMTP, Infoterminals koppeln, Ansicht als … nach 14.1): Microsoft-Konten melden sich neu bei Microsoft an, lokale Konten bestätigen mit dem zweiten Faktor; gilt 10 Minuten. In der Teams-App nicht möglich, dort Link in den Browser.
+- **Erneute Anmeldung** vor kritischen Verwaltungsaktionen (Rollen vergeben und entziehen, Konten sperren und freigeben, Anmeldung und Entra, SMTP, Infoterminals koppeln, Ansicht als … nach 14.1) und vor neuen Wiederherstellungscodes im Konto: Microsoft-Konten melden sich neu bei Microsoft an, lokale Konten bestätigen mit dem zweiten Faktor; gilt 10 Minuten. In der Teams-App nicht möglich, dort Link in den Browser.
 - **Zugriffskontrolle** serverseitig für jede Anfrage: Rolle, Geltungsbereich und Mandant. Mandantentrennung zusätzlich auf Datenbankebene mit Row-Level Security in PostgreSQL.
 - **Infoterminals** (8.18): Gerät mit eigenem zufälligem Token (`__Host-`-Cookie, in der Datenbank nur als Hash), getrennt von Personensitzungen. Gelesen wird mit der eingeschränkten Datenbankrolle nur über eigene Sichten, die alle Bedingungen enthalten.
 - **Eingaben**: Validierung serverseitig; HTML aus dem Editor wird bereinigt; Schutz gegen CSRF; Content Security Policy und übliche Sicherheits-Header.
