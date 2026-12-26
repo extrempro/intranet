@@ -18,9 +18,10 @@
 <div class="stapel">
 	<h1>Anmeldung bestätigen</h1>
 	<p class="hinweis">
-		Rollen vergeben, Personen sperren, Einstellungen zur Anmeldung und zum E-Mail-Versand ändern und
-		neue Wiederherstellungscodes erzeugen geht nur nach einer erneuten Anmeldung. So kann niemand
-		mit einer fremden, offen gelassenen Sitzung diese Rechte nutzen.
+		Rollen vergeben, Personen sperren, den zweiten Faktor zurücksetzen, Einstellungen zur Anmeldung
+		und zum E-Mail-Versand ändern und neue Wiederherstellungscodes erzeugen geht nur nach einer
+		erneuten Anmeldung. So kann niemand mit einer fremden, offen gelassenen Sitzung diese Rechte
+		nutzen.
 	</p>
 	{#if data.bis}
 		<p class="meldung" role="status">Bestätigt bis {bisUhrzeit(data.bis)} Uhr.</p>

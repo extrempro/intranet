@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import MitFrage from '#lib/components/MitFrage.svelte';
 
 	let { data, form } = $props();
 	const s = $derived(data.standort);
@@ -18,6 +19,9 @@
 	<a class="zurueck" href={resolve('/(app)/verwaltung/standorte')}>← Standorte</a>
 	<h1>{s.name}</h1>
 	{#if form && 'fehler' in form}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
+	{#if form && 'zurueckgesetzt' in form}
+		<p class="meldung" class:warnung={form.mailFehlt} role="status">{form.zurueckgesetzt}</p>
+	{/if}
 
 	<form
 		method="POST"
@@ -62,12 +66,30 @@
 									&nbsp;· zuletzt angemeldet {zeit.format(o.lastLoginAt)}{/if}
 							</span>
 						</span>
-						<form method="POST" action={o.status === 'disabled' ? '?/freigeben' : '?/sperren'}>
-							<input type="hidden" name="person" value={o.id} />
-							<button class="knopf zweit" type="submit">
-								{o.status === 'disabled' ? 'Freigeben' : 'Sperren'}
-							</button>
-						</form>
+						<div class="aktionen">
+							{#if data.systemAdmin && o.status === 'active'}
+								<MitFrage
+									action="?/zweitenFaktorZuruecksetzen"
+									enhance
+									knopf="Zweiten Faktor zurücksetzen"
+									knopfLabel="Zweiten Faktor von {o.name} zurücksetzen"
+									frage={{
+										titel: 'Zweiten Faktor zurücksetzen?',
+										text: `Frag vorher nach, ob die Bitte wirklich von ${o.name} kommt. App, Passkeys, Wiederherstellungscodes und das Passwort gelten sofort nicht mehr, alle Sitzungen enden.`,
+										ja: 'Zurücksetzen',
+										gefahr: true
+									}}
+								>
+									{#snippet felder()}<input type="hidden" name="person" value={o.id} />{/snippet}
+								</MitFrage>
+							{/if}
+							<form method="POST" action={o.status === 'disabled' ? '?/freigeben' : '?/sperren'}>
+								<input type="hidden" name="person" value={o.id} />
+								<button class="knopf zweit" type="submit">
+									{o.status === 'disabled' ? 'Freigeben' : 'Sperren'}
+								</button>
+							</form>
+						</div>
 					</li>
 				{/each}
 			</ul>
@@ -162,6 +184,12 @@
 		gap: 8px 12px;
 		padding: 10px 0;
 		border-top: 1px solid var(--bd);
+	}
+	.aktionen {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
 	}
 	.wer {
 		display: flex;

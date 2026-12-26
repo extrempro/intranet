@@ -27,6 +27,7 @@ import {
 	tenantDomains
 } from '../db/schema.ts';
 import { escapeHtml, sendMail } from '../mail.ts';
+import { anmeldungBesteht, kontoSperren } from './konto-sperre.ts';
 import { burnPasswordTime, hashPassword, isPwnedPassword, verifyPassword } from './password.ts';
 import { generateRecoveryCodes, normalizeRecoveryCode } from './recovery.ts';
 import { remainingWaitMs, versuchOhneKonto } from './throttle.ts';
@@ -209,7 +210,8 @@ export async function acceptInvitation(token: string, personId: string, password
 // ---------------------------------------------------------------------------
 
 export type PasswordLoginResult =
-	| { ok: true; personId: string; needsSetup: boolean }
+	/** hash: Grundlage der Prüfung, für startPending; nie nach außen geben */
+	| { ok: true; personId: string; needsSetup: boolean; hash: string }
 	| { ok: false; reason: 'invalid' } // bewusst ohne Unterscheidung
 	| { ok: false; reason: 'wait'; seconds: number };
 
@@ -313,7 +315,12 @@ export async function loginWithPassword(
 		.from(passkeys)
 		.where(eq(passkeys.personId, row.id));
 	const hasSecondFactor = row.cred.totpConfirmedAt !== null || count > 0;
-	return { ok: true, personId: row.id, needsSetup: !hasSecondFactor || row.status === 'invited' };
+	return {
+		ok: true,
+		personId: row.id,
+		needsSetup: !hasSecondFactor || row.status === 'invited',
+		hash: row.cred.passwordHash
+	};
 }
 
 export async function resetFailures(personId: string) {
@@ -338,21 +345,32 @@ export async function secondFactorWait(personId: string): Promise<number> {
 
 export type Pending = typeof pendingLogins.$inferSelect;
 
+/**
+ * hash: Passwort-Hash, mit dem gerade geprüft wurde. Gilt er nicht mehr (Passwort
+ * geändert, Konto zurückgesetzt), beginnt keine Anmeldung und es kommt false zurück.
+ */
 export async function startPending(
 	cookies: Cookies,
 	personId: string,
 	purpose: 'mfa' | 'setup',
-	ziel: string
-) {
+	ziel: string,
+	hash?: string
+): Promise<boolean> {
 	const token = randomToken();
 	await db.delete(pendingLogins).where(lt(pendingLogins.expiresAt, new Date()));
-	await db.insert(pendingLogins).values({
-		id: sha256Hex(token),
-		personId,
-		purpose,
-		ziel,
-		expiresAt: new Date(Date.now() + PENDING_TTL_MS)
+	const begonnen = await db.transaction(async (tx) => {
+		const stand = await kontoSperren(tx, personId);
+		if (!stand || (hash !== undefined && stand.passwordHash !== hash)) return false;
+		await tx.insert(pendingLogins).values({
+			id: sha256Hex(token),
+			personId,
+			purpose,
+			ziel,
+			expiresAt: new Date(Date.now() + PENDING_TTL_MS)
+		});
+		return true;
 	});
+	if (!begonnen) return false;
 	cookies.set(PENDING_COOKIE, token, {
 		path: '/',
 		httpOnly: true,
@@ -360,6 +378,7 @@ export async function startPending(
 		sameSite: 'strict',
 		maxAge: PENDING_TTL_MS / 1000
 	});
+	return true;
 }
 
 export async function getPending(
@@ -382,8 +401,7 @@ export async function updatePending(
 	await db.update(pendingLogins).set(values).where(eq(pendingLogins.id, id));
 }
 
-export async function endPending(cookies: Cookies, id: string) {
-	await db.delete(pendingLogins).where(eq(pendingLogins.id, id));
+export function pendingCookieLoeschen(cookies: Cookies) {
 	cookies.delete(PENDING_COOKIE, { path: '/', httpOnly: true, secure: true, sameSite: 'strict' });
 }
 
@@ -463,11 +481,7 @@ export async function replaceRecoveryCodes(personId: string): Promise<string[]> 
 	const codes = generateRecoveryCodes();
 	await db.transaction(async (tx) => {
 		// Zeile sperren, damit gleichzeitige Anfragen nacheinander ersetzen (immer genau 10 Codes)
-		await tx
-			.select({ id: localCredentials.personId })
-			.from(localCredentials)
-			.where(eq(localCredentials.personId, personId))
-			.for('update');
+		await kontoSperren(tx, personId);
 		await tx.delete(recoveryCodes).where(eq(recoveryCodes.personId, personId));
 		await tx
 			.insert(recoveryCodes)
@@ -521,12 +535,22 @@ export async function confirmTotpSetup(pending: Pending, code: string): Promise<
 	if (!pending.pendingTotpEnc) return false;
 	const step = verifyTotpStep(decryptSecret(pending.pendingTotpEnc), code, null);
 	if (step === null) return false;
-	await db
-		.update(localCredentials)
-		.set({ totpSecretEnc: pending.pendingTotpEnc, totpConfirmedAt: new Date(), totpLastStep: step })
-		.where(eq(localCredentials.personId, pending.personId));
-	await updatePending(pending.id, { pendingTotpEnc: null });
-	return true;
+	return db.transaction(async (tx) => {
+		if (!(await anmeldungBesteht(tx, pending))) return false;
+		await tx
+			.update(localCredentials)
+			.set({
+				totpSecretEnc: pending.pendingTotpEnc,
+				totpConfirmedAt: new Date(),
+				totpLastStep: step
+			})
+			.where(eq(localCredentials.personId, pending.personId));
+		await tx
+			.update(pendingLogins)
+			.set({ pendingTotpEnc: null })
+			.where(eq(pendingLogins.id, pending.id));
+		return true;
+	});
 }
 
 export function encryptTotpKey(key: Uint8Array): string {
@@ -574,7 +598,9 @@ export async function checkCurrentPassword(
 	password: string,
 	ip: string
 ): Promise<
-	{ ok: true } | { ok: false; reason: 'wrong' } | { ok: false; reason: 'wait'; seconds: number }
+	| { ok: true; hash: string }
+	| { ok: false; reason: 'wrong' }
+	| { ok: false; reason: 'wait'; seconds: number }
 > {
 	const [cred] = await db
 		.select({ hash: localCredentials.passwordHash })
@@ -590,7 +616,7 @@ export async function checkCurrentPassword(
 		return { ok: false, reason: 'wrong' };
 	}
 	await versuchZuruecknehmen(personId, versuch);
-	return { ok: true };
+	return { ok: true, hash: cred.hash };
 }
 
 /** Setzt ein neues Passwort und beendet alle anderen Sitzungen. */
@@ -612,11 +638,20 @@ export async function changePassword(input: {
 	if (problem) return { ok: false, reason: problem };
 
 	const passwordHash = await hashPassword(input.next);
-	await db
-		.update(localCredentials)
+	const geaendert = await db.transaction(async (tx) => {
+		const stand = await kontoSperren(tx, input.personId);
+		// Nur, wenn das geprüfte Passwort noch gilt (inzwischen geändert oder zurückgesetzt?)
+		if (stand?.passwordHash !== check.hash) return false;
 		// Fehlversuche bleiben stehen: Sie gelten auch für den zweiten Faktor
-		.set({ passwordHash, passwordChangedAt: new Date() })
-		.where(eq(localCredentials.personId, input.personId));
+		await tx
+			.update(localCredentials)
+			.set({ passwordHash, passwordChangedAt: new Date() })
+			.where(eq(localCredentials.personId, input.personId));
+		// Mit dem alten Passwort begonnene Anmeldungen gelten nicht weiter
+		await tx.delete(pendingLogins).where(eq(pendingLogins.personId, input.personId));
+		return true;
+	});
+	if (!geaendert) return { ok: false, reason: 'wrong' };
 	const { endOtherSessions } = await import('./session.ts');
 	const beendet = await endOtherSessions(input.personId, input.keepSessionId);
 	const [p] = await db

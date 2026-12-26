@@ -53,7 +53,15 @@ export const actions: Actions = {
 			return fail(result.reason === 'wait' ? 429 : 400, { email, lokalFehler });
 		}
 
-		await startPending(cookies, result.personId, result.needsSetup ? 'setup' : 'mfa', ziel);
+		const begonnen = await startPending(
+			cookies,
+			result.personId,
+			result.needsSetup ? 'setup' : 'mfa',
+			ziel,
+			result.hash
+		);
+		if (!begonnen)
+			return fail(400, { email, lokalFehler: 'E-Mail-Adresse oder Passwort stimmen nicht.' });
 		redirect(303, result.needsSetup ? '/anmelden/einrichten' : '/anmelden/zweiter-faktor');
 	}
 };

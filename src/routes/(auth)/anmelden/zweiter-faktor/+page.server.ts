@@ -65,6 +65,6 @@ export const actions: Actions = {
 			ip,
 			method: art
 		});
-		redirect(303, ziel);
+		redirect(303, ziel ?? '/anmelden');
 	}
 };

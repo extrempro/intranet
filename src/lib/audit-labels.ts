@@ -41,6 +41,8 @@ const LABELS: Record<string, string> = {
 	'person.delete_retention': 'Deaktiviertes Konto nach Frist gelöscht',
 	'person.disable': 'Konto gesperrt',
 	'person.enable': 'Konto freigegeben',
+	'person.second_factor_reset': 'Zweiter Faktor zurückgesetzt',
+	'person.second_factor_mail_failed': 'Hinweis zum zweiten Faktor nicht zugestellt',
 	'plan.delete': 'Plan gelöscht',
 	'plan.retention_delete': 'Plan nach Frist gelöscht',
 	'plan.terminal': 'Plan: Anzeige am Infoterminal geändert',

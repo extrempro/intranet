@@ -31,6 +31,9 @@
 
 	{#if form?.fehler}<p class="meldung fehler" role="alert">{form.fehler}</p>{/if}
 	{#if form?.gespeichert}<p class="meldung" role="status">Gespeichert.</p>{/if}
+	{#if form && 'zurueckgesetzt' in form}
+		<p class="meldung" class:warnung={form.mailFehlt} role="status">{form.zurueckgesetzt}</p>
+	{/if}
 
 	<section class="karte stapel" aria-labelledby="h-rollen">
 		<h2 id="h-rollen">Rollen</h2>
@@ -126,6 +129,37 @@
 			<a class="knopf zweit" href="/verwaltung/benutzer/{x.id}/daten" download>
 				Daten herunterladen
 			</a>
+		</section>
+	{/if}
+
+	{#if data.zweiterFaktor}
+		<section class="karte stapel" aria-labelledby="h-faktor">
+			<h2 id="h-faktor">Zweiter Faktor</h2>
+			<p class="hinweis">
+				Wenn {x.name} App, Passkey und alle Wiederherstellungscodes verloren hat. Frag vorher nach, ob
+				die Bitte wirklich von der Person kommt, am besten persönlich oder am Telefon. {x.name} bekommt
+				eine E-Mail, legt ein neues Passwort fest und richtet den zweiten Faktor neu ein.
+			</p>
+			{#if data.zweiterFaktor.grund}
+				<p class="hinweis">{data.zweiterFaktor.grund}</p>
+			{:else}
+				<MitFrage
+					action="?/zweitenFaktorZuruecksetzen"
+					enhance
+					frage={{
+						titel: 'Zweiten Faktor zurücksetzen?',
+						text: 'App, Passkeys, Wiederherstellungscodes und das Passwort gelten sofort nicht mehr, alle Sitzungen enden.',
+						ja: 'Zurücksetzen',
+						gefahr: true
+					}}
+				>
+					{#snippet ausloeser(klick: () => void)}
+						<button class="knopf zweit" type="button" onclick={klick}>
+							Zweiten Faktor zurücksetzen
+						</button>
+					{/snippet}
+				</MitFrage>
+			{/if}
 		</section>
 	{/if}
 

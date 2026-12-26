@@ -10,6 +10,11 @@ einfacher Sprache, ohne Technik. Nach dem Merge legt GitHub Actions dazu ein
 Release mit Tag v<Version> an (.github/workflows/release.yml).
 -->
 
+## 0.53.0 · 26.12.2026 · Hilfe, wenn der zweite Faktor weg ist
+
+- Lokale Konten: Hast du App, Passkey und alle Wiederherstellungscodes verloren, kann die IT deinen zweiten Faktor zurücksetzen. Du bekommst dann eine E-Mail, legst ein neues Passwort fest und richtest den zweiten Faktor neu ein.
+- Verwaltung: System-Admins finden „Zweiten Faktor zurücksetzen“ bei der Person unter „Benutzer und Rollen“ und bei Betreiber-Konten unter „Standorte“.
+
 ## 0.52.4 · 26.12.2026 · Wiederherstellungscodes besser geschützt
 
 - Lokale Konten: Neue Wiederherstellungscodes unter „Konto → Sicherheit“ erzeugst du jetzt mit deinem Passwort und deinem zweiten Faktor (App, Passkey oder ein noch gültiger Code). Danach bekommst du einen Hinweis per E-Mail.
