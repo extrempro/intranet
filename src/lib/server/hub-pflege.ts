@@ -110,7 +110,7 @@ export interface HubDaten {
 
 // Nullzeichen kann PostgreSQL nicht speichern
 const s = (x: unknown, max: number) =>
-	typeof x === 'string' ? x.replaceAll('\0', '').slice(0, max) : '';
+	typeof x === 'string' ? x.split('\0').join('').slice(0, max) : '';
 const b = (x: unknown) => x === true;
 
 export const HUB_LISTEN = ['links', 'dokumente', 'team', 'kontakte', 'termine'] as const;
