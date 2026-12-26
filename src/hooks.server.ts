@@ -1,6 +1,7 @@
 import { brandingFor, headLinks, mainBranding } from '#lib/server/tenant-branding.ts';
 import { json, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { betreiberBestaetigt } from '#lib/server/auth/betreiber-wege.ts';
 import { isSystemAdmin, loadPrincipal } from '#lib/server/auth/access.ts';
 import {
 	AnsichtFehler,
@@ -176,7 +177,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (
 		event.locals.principal?.operatorLocationId &&
 		!isPublic(event.url.pathname) &&
-		!operatorMay(event.url.pathname, event.request.method)
+		!operatorMay(event.url.pathname, event.request.method) &&
+		!betreiberBestaetigt(event)
 	) {
 		redirect(303, '/betreiber');
 	}

@@ -1,12 +1,13 @@
 import { error, fail } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { audit } from '#lib/server/audit.ts';
+import { bestaetigungFehlt } from '#lib/server/auth/bestaetigung.ts';
 import {
 	changePassword,
 	checkCurrentPassword,
 	passwordPolicy,
 	remainingRecoveryCodes,
-	replaceRecoveryCodes
+	wiederherstellungscodesErneuern
 } from '#lib/server/auth/local.ts';
 import { passwordMessage } from '#lib/password.ts';
 import { endOtherSessions, endOwnSession, listSessions } from '#lib/server/auth/session.ts';
@@ -84,6 +85,9 @@ export const actions: Actions = {
 
 	neueCodes: async ({ request, locals, getClientAddress }) => {
 		if (!locals.person || locals.session?.authMethod !== 'local') error(403);
+		// Passwort allein genügt nicht: Die Codes ersetzen den zweiten Faktor
+		const b = bestaetigungFehlt(locals);
+		if (b) return b;
 		const password = String((await request.formData()).get('passwort') ?? '').slice(0, 512);
 		const check = await checkCurrentPassword(locals.person.id, password, getClientAddress());
 		if (!check.ok)
@@ -93,15 +97,9 @@ export const actions: Actions = {
 						? `Zu viele Fehlversuche. Warte bitte ${check.seconds} Sekunden.`
 						: 'Das Passwort stimmt nicht.'
 			});
-		const codes = await replaceRecoveryCodes(locals.person.id);
-		await audit({
-			category: 'security',
-			action: 'recovery_codes.regenerated',
-			actorId: locals.person.id,
-			tenantId: locals.person.tenantId,
-			ip: getClientAddress()
-		});
-		return { codes };
+		return {
+			codes: await wiederherstellungscodesErneuern(locals.person.id, getClientAddress())
+		};
 	},
 
 	passwort: async ({ request, locals, getClientAddress }) => {

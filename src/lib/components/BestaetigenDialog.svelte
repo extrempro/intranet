@@ -10,6 +10,11 @@
 	import BestaetigenFormular from './BestaetigenFormular.svelte';
 	import { BESTAETIGUNG_KANAL, bisUhrzeit, type BestaetigungsWege } from '#lib/bestaetigung.ts';
 
+	let {
+		/** Gibt es die Seite /bestaetigen? Betreiber-Konten haben nur den Dialog. */
+		mitSeite = true
+	}: { mitSeite?: boolean } = $props();
+
 	let dialog = $state<HTMLDialogElement>();
 	let wege = $state<BestaetigungsWege | null>(null);
 	let offen = $state(false);
@@ -106,9 +111,13 @@
 {#if verlangt}
 	<noscript>
 		<p class="meldung warnung">
-			Bitte bestätige zuerst deine Anmeldung:
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
-			<a href={seite}>Anmeldung bestätigen</a>
+			{#if mitSeite}
+				Bitte bestätige zuerst deine Anmeldung:
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
+				<a href={seite}>Anmeldung bestätigen</a>
+			{:else}
+				Zum Bestätigen deiner Anmeldung schalte bitte JavaScript im Browser ein.
+			{/if}
 		</p>
 	</noscript>
 {/if}
@@ -138,8 +147,12 @@
 		{:else}
 			<p class="meldung fehler" role="alert">
 				Das hat nicht geklappt.
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
-				<a href={seite}>Anmeldung auf eigener Seite bestätigen</a>
+				{#if mitSeite}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- oben mit resolve() gebaut -->
+					<a href={seite}>Anmeldung auf eigener Seite bestätigen</a>
+				{:else}
+					Versuch es bitte noch einmal.
+				{/if}
 			</p>
 		{/if}
 	{/if}
@@ -147,6 +160,7 @@
 
 <style>
 	.bestaetigen-dialog {
+		box-sizing: border-box;
 		width: min(28rem, calc(100vw - 32px));
 		border: 1px solid var(--bd);
 		border-radius: 16px;

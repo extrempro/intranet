@@ -462,11 +462,57 @@ export async function remainingRecoveryCodes(personId: string): Promise<number> 
 export async function replaceRecoveryCodes(personId: string): Promise<string[]> {
 	const codes = generateRecoveryCodes();
 	await db.transaction(async (tx) => {
+		// Zeile sperren, damit gleichzeitige Anfragen nacheinander ersetzen (immer genau 10 Codes)
+		await tx
+			.select({ id: localCredentials.personId })
+			.from(localCredentials)
+			.where(eq(localCredentials.personId, personId))
+			.for('update');
 		await tx.delete(recoveryCodes).where(eq(recoveryCodes.personId, personId));
 		await tx
 			.insert(recoveryCodes)
 			.values(codes.map((c) => ({ personId, codeHash: sha256Hex(normalizeRecoveryCode(c)) })));
 	});
+	return codes;
+}
+
+/** Neue Codes im Konto: erzeugen, protokollieren und die Person per E-Mail informieren. */
+export async function wiederherstellungscodesErneuern(
+	personId: string,
+	ip: string
+): Promise<string[]> {
+	const codes = await replaceRecoveryCodes(personId);
+	const [p] = await db
+		.select({ email: persons.email, name: persons.displayName, tenantId: persons.tenantId })
+		.from(persons)
+		.where(eq(persons.id, personId));
+	await audit({
+		category: 'security',
+		action: 'recovery_codes.regenerated',
+		actorId: personId,
+		tenantId: p?.tenantId,
+		ip
+	});
+	// Nicht auf den Mailserver warten: Die alten Codes gelten schon nicht mehr, die neuen sieht man nur jetzt
+	if (p)
+		void sendMail({
+			to: p.email,
+			subject: 'Neue Wiederherstellungscodes für das Intranet',
+			text: `Hallo ${p.name},\n\nfür dein Konto im Intranet wurden soeben neue Wiederherstellungscodes erzeugt. Die alten Codes gelten nicht mehr.\n\nWarst du das nicht? Dann wende dich bitte sofort an die IT.`,
+			// nosemgrep: javascript.lang.security.html-in-template-string -- Name mit escapeHtml
+			html: `<p>Hallo ${escapeHtml(p.name)},</p><p>für dein Konto im Intranet wurden soeben neue Wiederherstellungscodes erzeugt. Die alten Codes gelten nicht mehr.</p><p>Warst du das nicht? Dann wende dich bitte sofort an die IT.</p>`
+		})
+			.catch(async (err) => {
+				console.error('Hinweis nicht verschickt:', err);
+				await audit({
+					category: 'security',
+					action: 'recovery_codes.mail_failed',
+					actorId: personId,
+					tenantId: p.tenantId,
+					ip
+				});
+			})
+			.catch((err) => console.error('Protokoll nicht geschrieben:', err));
 	return codes;
 }
 

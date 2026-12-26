@@ -3,7 +3,7 @@
 Mandantenfähiges Intranet als Progressive Web App: Neuigkeiten, Abteilungen und Hubs, Kalender,
 Pläne, Speiseplan, Schwarzes Brett, Nachrichten und eine Verwaltung.
 
-Stand: Version 0.52.3
+Stand: Version 0.52.4
 
 Was das Intranet können soll, steht in der **[Spezifikation](docs/spec.md)**.
 
