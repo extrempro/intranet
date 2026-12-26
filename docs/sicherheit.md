@@ -556,11 +556,11 @@ Tests: `zweiter-faktor-zuruecksetzen.db.test.ts`, Browser-Test `zweiter-faktor-z
 
 ## Nachprüfung Fehlversuche und bekannte Geräte (26.12.2026, Version 0.53.1)
 
-**In dieser Version behoben:** ein Fund aus der eigenen Prüfung, mit Tests (`bekanntes-geraet.db.test.ts`, `reset.db.test.ts`) nachgeprüft. Die Beschreibung folgt hier, sobald die Version überall ausgerollt ist.
+**In dieser Version behoben:** ein Fund aus der eigenen Prüfung, mit Tests (`bekanntes-geraet.db.test.ts`, `reset.db.test.ts`) nachgeprüft. Beschreibung nachgetragen am 27.12.2026, nach dem Ausrollen.
 
-| #   | Bereich                                         | Schwere | Stand   |
-| --- | ----------------------------------------------- | ------- | ------- |
-| E20 | Wartezeit nach Fehlversuchen bei lokalen Konten | niedrig | behoben |
+| #   | Fund                                                                                                                                                                                                                                                                                                                                                                                                           | Schwere | Stand                |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------- |
+| E20 | Lokale Konten: Alle Fehlversuche liefen über einen gemeinsamen Zähler. Wer nur die E-Mail-Adresse kannte, konnte die Person mit falschen Passwörtern dauerhaft in der Wartezeit halten, auch beim zweiten Faktor und mit Passkey (V6.1.1). Fremde Anfragen konnten außerdem zeitweise verhindern, dass „Passwort vergessen“ einen neuen Link verschickt (Hinweis des Prüfers). Zugang zum Konto gab das nicht. | niedrig | behoben: siehe unten |
 
 Geändert: Fehlversuche mit Passwort an unbekannten Geräten zählen getrennt (V6.1.1), Passkeys haben keine Wartezeit, nach 24 Stunden Ruhe beginnt die Zählung neu, „Passwort vergessen“ zählt nur gültige Links. Ein bekanntes Gerät trägt ein Cookie (`__Host-`, `Secure`, `HttpOnly`, `SameSite=Strict`) mit Zeitpunkt und HMAC-SHA-256 über Person, Passwort-Hash und Zeitpunkt; der Schlüssel ist per HKDF aus `ENCRYPTION_KEY` abgeleitet. Migration `0057_fremde_fehlversuche.sql`.
 
