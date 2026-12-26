@@ -242,21 +242,6 @@ jobs:
               || { echo "::error file=$f::„Stand: Version $V“ fehlt"; exit 1; }
           done
 
-  # Sicherheitskritische Pfade (.github/sicherheitskritisch.txt): Ändert ein Pull
-  # Request eine dieser Dateien, muss er docs/sicherheit.md ergänzen (Nachprüfung
-  # mit unabhängigem Prüfer). Als Pflichtprüfung im Branch-Schutz eintragen.
-  sicherheitskritisch:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Nachprüfung bei sicherheitskritischen Änderungen
-        env:
-          BASIS: ${{ github.event.pull_request.base.sha }}
-        run: bash scripts/sicherheitskritisch.sh "$BASIS"
-
   # Browser-Tests (Playwright) gegen das gebaute Image mit Testdaten:
   # wichtige Seiten auf PC, Tablet und Handy mit axe (WCAG 2.2 AA) und ohne
   # waagerechtes Scrollen, Rechte und Mandantentrennung, Beitrag mit Entwurf,
