@@ -6,7 +6,6 @@ import type { Cookies } from '@sveltejs/kit';
 import { generateHOTP } from '@oslojs/otp';
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Pending } from './local.ts';
 import { generateTotpKey } from './totp.ts';
 
 vi.mock('../mail.ts', () => ({
@@ -170,11 +169,13 @@ describe.skipIf(!url)('Bekannte Geräte', () => {
 
 	it('der Zähler der Adresse endet nur mit einer Anmeldung an einem unbekannten Gerät', async () => {
 		const { completeLocalLogin } = await import('./complete.ts');
+		const { pendingLogins } = await import('../db/schema.ts');
+		await db.delete(pendingLogins);
 		const meta = { userAgent: null, ip: IP, method: 'totp' as const };
 		async function anmeldung(b: ReturnType<typeof browser>) {
 			await local.startPending(b.cookies, LENA, 'mfa', '/');
-			const pending = await local.getPending(b.cookies, 'mfa');
-			expect(await completeLocalLogin(b.cookies, pending as Pending, meta)).toBe('/');
+			const [pending] = await db.select().from(pendingLogins);
+			expect(await completeLocalLogin(b.cookies, pending, meta)).toBe('/');
 		}
 		await wartezeit();
 		await anmeldung(await bekannterBrowser());
