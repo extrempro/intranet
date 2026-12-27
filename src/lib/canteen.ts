@@ -30,7 +30,10 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isIsoDate(v: string): boolean {
-	return ISO.test(v) && !Number.isNaN(Date.parse(v));
+	if (!ISO.test(v)) return false;
+	const d = new Date(`${v}T00:00:00Z`);
+	// Rückrechnung schließt Tage wie den 30. Februar aus
+	return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
 }
 
 /** Prüft die Öffnungszeiten; liefert eine Meldung oder null. */

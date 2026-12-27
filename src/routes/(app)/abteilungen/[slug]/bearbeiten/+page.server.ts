@@ -14,6 +14,7 @@ import {
 	updateResponsibility
 } from '#lib/server/departments.ts';
 import { einheitSeiteSpeichern, seitenDatenLesen } from '#lib/server/einheit-seite.ts';
+import { HubError } from '#lib/server/hubs.ts';
 import { personAusWahl } from '#lib/server/personen-suche.ts';
 import { addMember, removeMember, setMemberRights, UnitError } from '#lib/server/units.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -63,14 +64,19 @@ export const actions: Actions = {
 		const p = requirePrincipal(locals);
 		const f = await request.formData();
 		const id = await unitId(locals, params.slug);
-		const r = await einheitSeiteSpeichern(
-			p,
-			id,
-			seitenDatenLesen(String(f.get('daten') ?? '{}')),
-			f.getAll('anhaenge').map(String).slice(0, 20),
-			getClientAddress()
-		);
-		if (r.fehler) return fail(400, { bereich: 'gestaltung', fehler: r.fehler });
+		try {
+			const r = await einheitSeiteSpeichern(
+				p,
+				id,
+				seitenDatenLesen(String(f.get('daten') ?? '')),
+				f.getAll('anhaenge').map(String).slice(0, 20),
+				getClientAddress()
+			);
+			if (r.fehler) return fail(400, { bereich: 'gestaltung', fehler: r.fehler });
+		} catch (err) {
+			if (err instanceof HubError) return fail(400, { bereich: 'gestaltung', fehler: err.message });
+			throw err;
+		}
 		return { bereich: 'gestaltung', ok: 'Gespeichert.' };
 	},
 	seite: async ({ request, locals, params, getClientAddress }) => {

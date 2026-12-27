@@ -150,6 +150,7 @@ describe.skipIf(!url)('Row-Level Security', () => {
 	it('sperrt Anmeldedaten, Sitzungen und Rollen für die App-Rolle', async () => {
 		for (const table of [
 			'local_credentials',
+			'anmeldeversuche',
 			'sessions',
 			'role_assignments',
 			'audit_log',

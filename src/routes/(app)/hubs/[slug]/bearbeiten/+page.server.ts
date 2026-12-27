@@ -3,6 +3,7 @@ import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import { hubBildEntfernen, hubBildSetzen, type HubBild } from '#lib/server/hub-inhalte.ts';
 import {
 	dokumenteSpeichern,
+	HUB_LISTEN,
 	hubDatenLesen,
 	hubPflegeDaten,
 	hubSpeichern
@@ -35,7 +36,7 @@ export const actions: Actions = {
 			const r = await hubSpeichern(
 				p,
 				id,
-				hubDatenLesen(String(f.get('daten') ?? '')),
+				hubDatenLesen(String(f.get('daten') ?? ''), HUB_LISTEN),
 				String(f.get('ueber') ?? '').slice(0, 200_000),
 				f.getAll('anhaenge').map(String).slice(0, 20),
 				getClientAddress()
@@ -60,7 +61,7 @@ export const actions: Actions = {
 			await dokumenteSpeichern(
 				p,
 				id,
-				hubDatenLesen(String(f.get('daten') ?? '{}')).dokumente,
+				hubDatenLesen(String(f.get('daten') ?? '')).dokumente,
 				f.getAll('anhaenge').map(String).slice(0, 20)
 			);
 		} catch (err) {

@@ -4,6 +4,7 @@
  */
 import { and, isNotNull, lt, or, sql } from 'drizzle-orm';
 import { deleteExpiredSessions } from './auth/session.ts';
+import { alteVersucheLoeschen } from './auth/fehlversuche.ts';
 import { deleteOldResets } from './auth/reset.ts';
 import { deleteOrphans } from './files/store.ts';
 import { alteEntwuerfeLoeschen } from './entwuerfe.ts';
@@ -26,6 +27,7 @@ import { alterFortschrittLoeschen } from './fortschritt.ts';
 export async function cleanup(): Promise<void> {
 	await deleteExpiredSessions();
 	await deleteOldResets();
+	await alteVersucheLoeschen();
 	await alteEntwuerfeLoeschen();
 	await deleteOrphans();
 	await deleteForgottenPlans();

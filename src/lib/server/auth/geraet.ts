@@ -54,16 +54,21 @@ export function geraetBekannt(cookies: Cookies, personId: string, passwortHash: 
 	}
 }
 
-/** Nach einer Anmeldung, einem Link aus dem Postfach oder einer Passwortänderung */
-export async function geraetMerken(cookies: Cookies, personId: string): Promise<void> {
+/**
+ * Nach einer Anmeldung, einem Link aus dem Postfach oder einer Passwortänderung.
+ * true, wenn das Gerät schon bekannt war.
+ */
+export async function geraetMerken(cookies: Cookies, personId: string): Promise<boolean> {
 	const [c] = await db
 		.select({ hash: localCredentials.passwordHash })
 		.from(localCredentials)
 		.where(eq(localCredentials.personId, personId));
 	const hash = c?.hash;
-	if (!hash) return;
+	if (!hash) return false;
 	let wert: string;
+	let bekannt: boolean;
 	try {
+		bekannt = eintraege(cookies).some((e) => passt(e, personId, hash));
 		const andere = eintraege(cookies).filter(
 			(e) => frisch(e) !== null && !passt(e, personId, hash)
 		);
@@ -71,7 +76,7 @@ export async function geraetMerken(cookies: Cookies, personId: string): Promise<
 	} catch (err) {
 		// Die Anmeldung selbst ist hier schon abgeschlossen
 		console.error('Gerät nicht gemerkt:', err);
-		return;
+		return false;
 	}
 	cookies.set(GERAET_COOKIE, wert, {
 		path: '/',
@@ -80,4 +85,5 @@ export async function geraetMerken(cookies: Cookies, personId: string): Promise<
 		sameSite: 'strict',
 		maxAge: GUELTIG_S
 	});
+	return bekannt;
 }

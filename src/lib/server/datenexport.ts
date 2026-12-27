@@ -8,6 +8,7 @@
  * gehören (nur Titel und Datum), Bildschirmfotos zu Rückmeldungen (nur der Hinweis).
  */
 import { sql, type SQL } from 'drizzle-orm';
+import { schluesselZurPerson } from './auth/fehlversuche.ts';
 import { db } from './db/index.ts';
 import { ohneMetadaten } from './files/metadaten.ts';
 import { readStored } from './files/store.ts';
@@ -121,8 +122,11 @@ export async function datenexport(
 	const [lokal] = await q(sql`
 		select password_hash is not null as passwort_gesetzt, password_changed_at,
 			totp_confirmed_at is not null as totp_eingerichtet, totp_confirmed_at,
-			failed_attempts, last_failed_at, fremde_fehlversuche, fremder_fehlversuch_am, updated_at
+			failed_attempts, last_failed_at, geraet_fehlversuche, geraet_fehlversuch_am, updated_at
 		from local_credentials where person_id = ${P}`);
+	const [unbekannteGeraete] = await q(sql`
+		select anzahl, zuletzt from anmeldeversuche
+		where schluessel = ${await schluesselZurPerson(P)}`);
 	const [codes] = await q(sql`
 		select count(*) filter (where used_at is null)::int as unbenutzt, count(*)::int as gesamt
 		from recovery_codes where person_id = ${P}`);
@@ -134,6 +138,7 @@ export async function datenexport(
 			select name, transports, created_at, last_used_at from passkeys
 			where person_id = ${P} order by created_at`),
 		lokales_konto: lokal ?? null,
+		fehlversuche_an_unbekannten_geraeten: unbekannteGeraete ?? null,
 		wiederherstellungscodes: codes,
 		kalender_abos: await q(sql`
 			select created_at, last_fetched_at, revoked_at, config from calendar_feeds

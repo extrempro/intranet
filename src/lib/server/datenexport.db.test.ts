@@ -134,6 +134,7 @@ describe.skipIf(!url)('Datenexport', () => {
 		expect(JSON.parse(d['benachrichtigungen.json'])[0].title).toBe('Hinweis für Ina');
 		const anmeldung = JSON.parse(d['anmeldung.json']);
 		expect(anmeldung.lokales_konto.passwort_gesetzt).toBe(true);
+		expect(anmeldung.fehlversuche_an_unbekannten_geraeten).toBeNull();
 		expect(anmeldung.push_geraete[0].label).toBe('Handy');
 	});
 

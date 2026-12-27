@@ -1,4 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { berlinNow } from '#lib/canteen.ts';
 import { requirePrincipal } from '#lib/server/auth/guard.ts';
 import { readAgreementForm } from '#lib/server/legal-form.ts';
 import { describeAttachments, maintainableTenants, saveAgreement } from '#lib/server/legal.ts';
@@ -19,7 +20,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			kind: 'betrieb',
 			title: '',
 			description: '',
-			versionDate: new Date().toISOString().slice(0, 10),
+			versionDate: berlinNow().date,
 			validFrom: '',
 			attachments: [] as { id: string; name: string; size: number }[]
 		}

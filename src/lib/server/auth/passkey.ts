@@ -12,13 +12,21 @@ import {
 	type RegistrationResponseJSON
 } from '@simplewebauthn/server';
 import { and, eq } from 'drizzle-orm';
+import { audit } from '../audit.ts';
 import { db } from '../db/index.ts';
-import { passkeys, persons } from '../db/schema.ts';
+import { passkeys, pendingLogins, persons } from '../db/schema.ts';
 import { anmeldungBesteht } from './konto-sperre.ts';
-import { resetFailures, updatePending, type Pending } from './local.ts';
+import { fehlversucheLoeschen } from './fehlversuche.ts';
+import { updatePending, type Pending } from './local.ts';
 
 function rp(origin: string) {
 	return { origin, rpID: new URL(origin).hostname };
+}
+
+/** Fürs Log nur der Grund, einzeilig und kurz: Er kann Teile der Antwort aus dem Browser enthalten */
+export function meldung(err: unknown): string {
+	const text = err instanceof Error ? err.message : String(err);
+	return text.slice(0, 200).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ');
 }
 
 export async function registrationOptions(
@@ -75,7 +83,7 @@ export async function verifyRegistration(
 			return true;
 		});
 	} catch (err) {
-		console.error('Passkey-Registrierung abgelehnt:', err);
+		console.error('Passkey-Registrierung abgelehnt:', meldung(err));
 		return false;
 	}
 }
@@ -97,10 +105,36 @@ export async function authenticationOptions(pending: Pending, origin: string) {
 export async function verifyAuthentication(
 	pending: Pending,
 	response: AuthenticationResponseJSON,
-	origin: string
+	origin: string,
+	ip: string
 ): Promise<boolean> {
 	if (!pending.challenge) return false;
-	await updatePending(pending.id, { challenge: null });
+	// Bedingt schreiben: Von gleichzeitigen Antworten wird nur eine geprüft und protokolliert
+	const eingeloest = await db
+		.update(pendingLogins)
+		.set({ challenge: null })
+		.where(and(eq(pendingLogins.id, pending.id), eq(pendingLogins.challenge, pending.challenge)))
+		.returning({ id: pendingLogins.id });
+	if (eingeloest.length !== 1) return false;
+	const ok = await antwortPruefen(pending, pending.challenge, response, origin);
+	if (!ok)
+		await audit({
+			category: 'security',
+			action: 'login.local.second_factor_failed',
+			actorId: pending.personId,
+			details: { art: 'passkey' },
+			ip
+		});
+	return ok;
+}
+
+async function antwortPruefen(
+	pending: Pending,
+	challenge: string,
+	response: AuthenticationResponseJSON,
+	origin: string
+): Promise<boolean> {
+	if (typeof response?.id !== 'string' || response.id.includes('\0')) return false;
 	const [cred] = await db
 		.select()
 		.from(passkeys)
@@ -109,7 +143,7 @@ export async function verifyAuthentication(
 	try {
 		const result = await verifyAuthenticationResponse({
 			response,
-			expectedChallenge: pending.challenge,
+			expectedChallenge: challenge,
 			expectedOrigin: origin,
 			expectedRPID: rp(origin).rpID,
 			credential: {
@@ -124,10 +158,10 @@ export async function verifyAuthentication(
 			.update(passkeys)
 			.set({ counter: result.authenticationInfo.newCounter, lastUsedAt: new Date() })
 			.where(eq(passkeys.id, cred.id));
-		await resetFailures(pending.personId);
+		await fehlversucheLoeschen(pending.personId);
 		return true;
 	} catch (err) {
-		console.error('Passkey-Anmeldung abgelehnt:', err);
+		console.error('Passkey-Anmeldung abgelehnt:', meldung(err));
 		return false;
 	}
 }
@@ -167,7 +201,7 @@ export async function verifyDirect(
 	challenge: string,
 	origin: string
 ): Promise<{ ok: true; personId: string; passkeyId: string } | { ok: false }> {
-	if (!response || typeof response.id !== 'string') return { ok: false };
+	if (typeof response?.id !== 'string' || response.id.includes('\0')) return { ok: false };
 	const [cred] = await db
 		.select({
 			id: passkeys.id,
@@ -201,10 +235,10 @@ export async function verifyDirect(
 			.update(passkeys)
 			.set({ counter: result.authenticationInfo.newCounter, lastUsedAt: new Date() })
 			.where(eq(passkeys.id, cred.id));
-		await resetFailures(cred.personId);
+		await fehlversucheLoeschen(cred.personId);
 		return { ok: true, personId: cred.personId, passkeyId: cred.id };
 	} catch (err) {
-		console.error('Passwortlose Passkey-Anmeldung abgelehnt:', err);
+		console.error('Passwortlose Passkey-Anmeldung abgelehnt:', meldung(err));
 		return { ok: false };
 	}
 }
